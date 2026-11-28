@@ -310,7 +310,7 @@ function accesos(nPend){
   if(esRecep())return `<div class="accesos">${[RB].map(([v,i,t,n])=>`<a class="acc2" href="#${v}"><span class="ai">${i}</span><b>${t}</b>${n?`<small>${n}</small>`:''}</a>`).join('')}</div>`;
   if(esMant())return `<div class="accesos">${[MB].map(([v,i,t,n])=>`<a class="acc2" href="#${v}"><span class="ai">${i}</span><b>${t}</b>${n?`<small>${n}</small>`:''}</a>`).join('')}</div>`;
   const nav=L<=2?avisosData().reduce((a,g)=>a+g.rows.reduce((b,r)=>b+(r[4]?0:r[1]),0),0):0;
-  const EB=['eventos','📅','Eventos',(()=>{const h=dayKey(Date.now()),n=[...(S.presup||[]).filter(p=>p.fecha===h&&p.estado==='confirmado'),...(S.res||[]).filter(r=>r.tipo==='evento'&&r.fuente==='drive'&&r.fecha===h)].length;return n?`Hoy: ${n} evento${n===1?'':'s'}`:'Calendario'})()];
+  const EB=['eventos','📅','Eventos',(()=>{const h=dayKey(Date.now()),n=[...(S.presup||[]).filter(p=>p.fecha===h&&p.estado==='confirmado'),...evDrive().filter(r=>r.fecha===h)].length;return n?`Hoy: ${n} evento${n===1?'':'s'}`:'Calendario'})()];
   if(canPresup())ensurePresup();
   const B=[...(canRes()?[RB]:[]),...(canPresup()?[EB]:[]),[soloVer()?'pedidos':'ped','📦','Pedidos',nPend?`${nPend} por recibir`:''],L<=2?['avisos','🔔','Solicitudes',nav?`${nav} pendiente${nav>1?'s':''}`:'Todo al día']:['solicitudes','📥','Solicitudes',ns?`${ns} pendiente${ns>1?'s':''}`:''],
     ...(esAdm()?[['admin','🏢','Administración','']]:L<=3?[['stock','📊','Stock',''],['catalogo','📒','Catálogo','']]:[]),...(canMant()?[MB]:[]),...(S.owner?[['equipo','👥','Equipo','']]:[])];
@@ -590,6 +590,17 @@ function vAvisos(){
   ${G.map(g=>{const tot=g.rows.reduce((a,r)=>a+(r[4]?0:r[1]),0),info=g.rows.some(r=>r[4]&&r[1]);return `<div class="panel" style="margin-bottom:12px"><h3 style="margin:0 0 6px;display:flex;justify-content:space-between">${g.t}<span class="badge ${tot?'b-pendiente':info?'':'b-recibido'}">${tot?tot+' pendiente'+(tot>1?'s':''):info?'Para completar':'Al día ✓'}</span></h3>
     ${g.rows.filter(r=>r[1]).map(([t,n,v,f])=>`<button class="crow" data-act="irA" data-id="${v}" data-f="${f}"><span><b>${t}</b></span><span class="cpre">${n} ›</span></button>`).join('')||'<p class="meta" style="margin:4px 0 0">Nada pendiente.</p>'}</div>`}).join('')}`;
 }
+// ---- Eventos desde la planilla de Drive (se actualiza solo) ----
+const EV_URL='https://script.google.com/macros/s/AKfycbxlqe7PpGjTpeu9TXX74AFTaY74vMQeSpMMIMN-3OKzdrehRx5Q8mALsTiKMG0e2H3r/exec';
+const EV_LUG={MARA:'Mara',CHIQUITA:'Chiquita',ALUMINE:'Villa Aluminé','SALON EVENTOS':'Salón Falucho'};
+const evH24=x=>{const m=String(x||'').trim().match(/^(\d{1,2}):(\d{2})(?::\d{2})?\s*([ap])?\.?\s*m?/i);if(!m)return '';let h=+m[1];const ap=(m[3]||'').toLowerCase();if(ap==='p'&&h<12)h+=12;if(ap==='a'&&h===12)h=0;return String(h).padStart(2,'0')+':'+m[2]};
+const evTit=s=>String(s||'').toLowerCase().replace(/(^|\s|-|\()(\S)/g,(m,a,b)=>a+b.toUpperCase());
+function evParse(j){return (j.ev||[]).map((e,i)=>{const [d,m,y0]=String(e.f).split('/').map(Number);if(!d||!m||!y0)return null;const y=Math.max(y0,+e.y||y0),hi=evH24(e.hi),hf=evH24(e.hf),hh=hi?+hi.slice(0,2):null;
+  return {id:'drv_'+i,tipo:'evento',fuente:'drive',drive:true,fecha:`${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`,cliente:evTit(e.n),sector:EV_LUG[String(e.l).toUpperCase()]||evTit(e.l),hora:hi?hi+(hf?' a '+hf:''):'',horaIni:hi,invitados:e.p||'',nota:e.o||'',turno:hh!=null?(hh>=6&&hh<18?'villa':'mara'):(String(e.l).toUpperCase()==='ALUMINE'?'villa':'mara'),estado:'confirmado'}}).filter(Boolean)}
+let evTimer=null,evCargando=false;
+async function evCargar(){if(evCargando)return;evCargando=true;try{const j=await fetch(EV_URL).then(r=>r.json()),k=JSON.stringify(j.ev||[]);if(k===S.evDriveK)return;S.evDriveK=k;S.evDrive=evParse(j);try{localStorage.setItem('cocina.evDrive',JSON.stringify(j))}catch(x){}const ae=document.activeElement;if(!(ae&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName)))render()}catch(e){console.warn('eventos drive',e)}finally{evCargando=false}}
+function ensureEvDrive(){if(evTimer)return;try{const c=localStorage.getItem('cocina.evDrive');if(c){const j=JSON.parse(c);S.evDriveK=JSON.stringify(j.ev||[]);S.evDrive=evParse(j)}}catch(x){}evTimer=setInterval(()=>{if(!document.hidden)evCargar()},120000);setTimeout(evCargar,0);document.addEventListener('visibilitychange',()=>{if(!document.hidden)evCargar()})}
+const evDrive=()=>{ensureEvDrive();return S.evDrive||[]};
 // ======== RESERVAS (Mara de noche) ========
 const RES_ROLES=['Administración','Gerente','Encargado/a','Recepción'];
 const canRes=()=>S.owner||RES_ROLES.includes(me()?.rol);
@@ -710,7 +721,7 @@ async function rvListaPDF(dia){
 }
 const SECT_ORD=['Villa Aluminé','Salón Falucho','Chiquita','Mara'];
 const evTurno=e=>{if(e.turno)return e.turno;const m=String(e.hora||'').match(/(\d{1,2})/);if(m){const h=+m[1];return h>=6&&h<18?'villa':'mara'}return e.sector==='Villa Aluminé'?'villa':'mara'};
-const rvEventos=dia=>(S.res||[]).filter(r=>r.tipo==='evento'&&r.fecha===dia&&evTurno(r)===rvLoc()&&(r.estado==='confirmado'||r.estado==='enviado')).sort((a,b)=>{const i=x=>{const k=SECT_ORD.indexOf(x);return k<0?99:k};return i(a.sector)-i(b.sector)||(a.hora||'').localeCompare(b.hora||'')});
+const rvEventos=dia=>[...(S.res||[]).filter(r=>r.fuente!=='drive'),...evDrive()].filter(r=>r.tipo==='evento'&&r.fecha===dia&&evTurno(r)===rvLoc()&&(r.estado==='confirmado'||r.estado==='enviado')).sort((a,b)=>{const i=x=>{const k=SECT_ORD.indexOf(x);return k<0?99:k};return i(a.sector)-i(b.sector)||(a.hora||'').localeCompare(b.hora||'')});
 const rvEvTxt=e=>[e.titulo||e.cliente,e.invitados?`${e.invitados} invitados`:'',e.menuTipo||'',e.hora?e.hora+(/hs$/.test(e.hora)?'':' hs'):'',e.nota||''].filter(Boolean).join(' · ')+(e.estado==='confirmado'?'':' (a confirmar)');
 function rvEvHTML(dia){const E=rvEventos(dia);if(!E.length)return '';const G={};E.forEach(e=>(G[e.sector||'Sin sector']=G[e.sector||'Sin sector']||[]).push(e));
   return `<div class="rv-ev"><h4>${dia===dayKey(Date.now())?'Hoy hay ':''}${E.length} evento${E.length===1?'':'s'}${dia===dayKey(Date.now())?'':' este día'}</h4>${Object.entries(G).map(([sec,L])=>`<div class="rv-evs"><b>${esc(sec)}</b>${L.map(e=>`<div class="rv-evr${e.estado==='confirmado'?'':' rv-evp'}">${esc(rvEvTxt(e))}</div>`).join('')}</div>`).join('')}</div>`}
@@ -1000,7 +1011,7 @@ function vEventos(){
   const head=`<div class="head"><div><h2>📅 Eventos</h2><p class="sub">Todos los eventos presupuestados, por fecha. Tocá uno para abrirlo.</p></div><a class="btn" href="#presup">🧾 Presupuestos</a></div>`;
   if(!S.presup)return head+'<p class="empty">Cargando…</p>';
   const hoy=new Date(),mk=S.calM||`${hoy.getFullYear()}-${String(hoy.getMonth()+1).padStart(2,'0')}`,[Y,Mo]=mk.split('-').map(Number);
-  const drv=(S.res||[]).filter(r=>r.tipo==='evento'&&r.fuente==='drive').map(r=>({...r,drive:true}));
+  const drv=evDrive();
   const ver=[...(S.calPerd?S.presup:S.presup.filter(p=>p.estado!=='perdido')),...drv];
   const delMes=ver.filter(p=>p.fecha&&p.fecha.startsWith(mk)).sort((a,b)=>a.fecha.localeCompare(b.fecha));
   const porDia={};delMes.forEach(p=>{(porDia[p.fecha]=porDia[p.fecha]||[]).push(p)});
@@ -1820,7 +1831,7 @@ document.addEventListener('click',e=>{
   if(a==='irA'){const f=b.dataset.f||'';if(f.startsWith('est:')){S.fEstado=f.slice(4);S.fProv='';S.fDia='';S.pVer=true;S.pOpen=null}if(f.startsWith('mant:'))S.fMant=f.slice(5);if(f.startsWith('pe:')){S.peF=f.slice(3);S.peElegir=false}location.hash=id;return}
   if(/^(pe|pl)[A-Z]/.test(a)){peAccion(a,b,id);return}
   if(a==='calDia'){S.calDia=id;render(true);return}
-  if(a==='evVer'){const e=(S.res||[]).find(x=>x.id===id);if(e)$('#sheet').innerHTML=`<div class="sheet" data-act="closeSheet"><div><h3>${esc(e.cliente)}</h3><p class="meta">${esc(fEv(e.fecha))} · ${esc(e.sector)}${e.hora?' · '+esc(e.hora)+' hs':''}${e.invitados?' · '+esc(e.invitados)+' invitados':''}</p>${e.tel?`<p>Tel: ${esc(e.tel)}</p>`:''}${e.nota?`<p>${esc(e.nota)}</p>`:''}<p class="meta">Cargado desde la planilla de eventos de Drive.</p><button style="width:100%" data-act="closeSheet">Cerrar</button></div></div>`;return}
+  if(a==='evVer'){const e=evDrive().find(x=>x.id===id);if(e)$('#sheet').innerHTML=`<div class="sheet" data-act="closeSheet"><div><h3>${esc(e.cliente)}</h3><p class="meta">${esc(fEv(e.fecha))} · ${esc(e.sector)}${e.hora?' · '+esc(e.hora)+' hs':''}${e.invitados?' · '+esc(e.invitados)+' invitados':''}</p>${e.tel?`<p>Tel: ${esc(e.tel)}</p>`:''}${e.nota?`<p>${esc(e.nota)}</p>`:''}<p class="meta">Viene de la planilla de eventos de Drive (se actualiza sola).</p><button style="width:100%" data-act="closeSheet">Cerrar</button></div></div>`;return}
   if(/^rv[A-Z]/.test(a)){if(a==='rvShare')return;if(a==='rvMsg'){setTimeout(()=>{if(b.closest('#sheet'))$('#sheet').innerHTML='';rvAccion(a,b,id)},400);return}e.preventDefault?.();rvAccion(a,b,id);return}
   if(a==='calM'){S.calM=id;render(true);return}
   if(a==='calPerd'){S.calPerd=!S.calPerd;render(true);return}
@@ -1996,7 +2007,7 @@ function subscribe(){
 }
 try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')}catch(e){}
 // Versión de la app: si se publica una nueva, aparece el aviso para actualizar
-const APP_V='2026-11-29p';
+const APP_V='2026-11-29q';
 async function chequearVersion(){
   try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const APP_V='([^']+)'/);
     if(m&&m[1]!==APP_V&&!document.querySelector('#nuevaV')){const d=document.createElement('button');d.id='nuevaV';d.dataset.act='recargar';d.innerHTML='✨ Hay una versión nueva de la app · <b>Actualizar</b>';document.body.appendChild(d)}}catch(e){}
