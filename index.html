@@ -1624,22 +1624,23 @@ function vEquipo(){
   if(!S.owner)return '<p class="empty">Solo el dueño administra el equipo.</p>';
   const ms=Object.entries(S.equipo).filter(([id])=>id!==S.uid).sort((a,b)=>(b[1].activo?1:0)-(a[1].activo?1:0)||a[1].nombre.localeCompare(b[1].nombre));
   const locOpts=v=>locales().map(l=>`<option value="${l.id}" ${v===l.id?'selected':''}>Solo ${esc(l.nombre)}</option>`).join('')+`<option value="todos" ${v==='todos'?'selected':''}>Los dos locales</option>`;
-  return `<div class="head"><div><h2>Equipo</h2><p class="sub">Vos das de alta a cada persona con su mail y una clave inicial, le elegís el puesto y a qué local entra. Si alguien se va, lo desactivás y no entra más.</p></div></div>
-  <details class="panel" style="margin-bottom:16px"><summary><b>Qué puede hacer cada puesto</b></summary><ul class="meta" style="margin:8px 0 0;padding-left:18px">
-  <li><b>Administrador (vos):</b> todo, en los dos locales.</li><li><b>Gerente:</b> ve todo de los dos locales juntos (pedidos, solicitudes, stock, catálogo, mantenimiento), sin modificar nada.</li><li><b>Encargado/a y Administración:</b> Panel, mandar pedidos a proveedores, recibir, stock y editar proveedores y precios.</li>
-  <li><b>Jefe/a de cocina y Jefe/a de pedidos:</b> mandar pedidos a proveedores (con las solicitudes del equipo), recibir, stock y conteos. Ve el catálogo pero no lo edita.</li><li><b>Cocinero/a y Bartender:</b> le piden al jefe (solicitudes) y reciben mercadería.</li><li><b>Mantenimiento:</b> ve los trabajos que cargan vos y los encargados, y los marca como empezados y hechos.</li></ul></details>
-  <div class="cols"><section><div class="list">${ms.map(([id,m])=>`<div class="li" style="flex-wrap:wrap"><div style="flex:1 1 180px">${esc(m.nombre)}${m.activo?'':' <span class="badge">Desactivado</span>'}<small>${usuarioDe(m)?`Usuario: <b>${esc(usuarioDe(m))}</b> · Contraseña: ${S.verClave===id?`<b>${esc(S.claves?.[id]||'(no guardada)')}</b>`:`<button class="linkbtn" data-act="verClave" data-id="${id}">ver</button>`}`:esc(m.email)}</small></div>
-  <div class="row" style="flex:2 1 300px"><select style="flex:1 1 140px" aria-label="Puesto" data-eq="${id}" data-f="rol">${ROLES.map(r=>`<option ${m.rol===r?'selected':''}>${r}</option>`).join('')}</select><select style="flex:1 1 120px" aria-label="Local" data-eq="${id}" data-f="local">${locOpts(m.local)}</select>
-  <button data-act="activo" data-id="${id}">${m.activo?'Desactivar':'Reactivar'}</button>${usuarioDe(m)?'':`<button data-act="reset" data-id="${id}">Mail para cambiar clave</button>`}</div></div>`).join('')||'<p class="empty">Todavía no diste de alta a nadie.</p>'}</div></section>
-  <aside>
-  <form class="panel" data-form="alta"><h3>Dar de alta</h3>
-  <label for="e-n" style="margin-top:10px">Nombre</label><input id="e-n" name="nombre" required placeholder="Como le dicen en la cocina">
-  <label for="e-e" style="margin-top:10px">Usuario (para entrar)</label><input id="e-e" name="usuario" required autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="off" placeholder="Ej: pedro" data-usrchk><small class="meta" id="usrmsg"></small>
+  const altaF=`<form class="panel" data-form="alta"><h3 style="margin-top:0">Dar de alta</h3>
+  <label for="e-n" style="margin-top:10px">Nombre</label><input id="e-n" name="nombre" required placeholder="Como le dicen en el trabajo">
+  <label for="e-e" style="margin-top:10px">Usuario (para entrar)</label><input id="e-e" name="usuario" required autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="off" placeholder="Ej: recepcionmara" data-usrchk><small class="meta" id="usrmsg"></small>
   <label for="e-p" style="margin-top:10px">Contraseña (mínimo 6)</label><input id="e-p" name="clave" required minlength="6" autocomplete="off">
   <label for="e-r" style="margin-top:10px">Puesto</label><select id="e-r" name="rol">${ROLES.map(r=>`<option>${r}</option>`).join('')}</select>
   <label for="e-l" style="margin-top:10px">Local</label><select id="e-l" name="local">${locOpts(locales()[0].id)}</select>
   <button class="pri" style="width:100%;margin-top:16px" type="submit">Dar de alta</button>
-  <p class="sample">Pasale el link de la app, su usuario y su contraseña. Las contraseñas quedan guardadas acá, solo vos las ves.</p></form></aside></div>`;
+  <p class="sample">Pasale el link de la app, su usuario y su contraseña. Las contraseñas quedan guardadas acá, solo vos las ves.</p></form>`;
+  if(S.eqAlta)return `<div class="head"><div><h2>Nueva persona</h2></div></div>`+altaF;
+  return `<div class="head"><div><h2>Equipo</h2><p class="sub">Tocá una persona para cambiarle el puesto o el local. Si alguien se va, lo eliminás y no entra más.</p></div><button class="pri" data-act="eqAlta">+ Dar de alta</button></div>
+  <details class="panel" style="margin-bottom:16px"><summary><b>Qué puede hacer cada puesto</b></summary><ul class="meta" style="margin:8px 0 0;padding-left:18px">
+  <li><b>Administrador (vos):</b> todo, en los dos locales.</li><li><b>Gerente:</b> ve todo de los dos locales juntos (pedidos, solicitudes, stock, catálogo, mantenimiento), sin modificar nada.</li><li><b>Encargado/a y Administración:</b> Panel, mandar pedidos a proveedores, recibir, stock y editar proveedores y precios.</li>
+  <li><b>Jefe/a de cocina y Jefe/a de pedidos:</b> mandar pedidos a proveedores (con las solicitudes del equipo), recibir, stock y conteos. Ve el catálogo pero no lo edita.</li><li><b>Cocinero/a y Bartender:</b> le piden al jefe (solicitudes) y reciben mercadería.</li><li><b>Recepción:</b> solo Reservas, del local que le elijas (Villa o Mara).</li><li><b>Mantenimiento:</b> ve los trabajos que cargan vos y los encargados, y los marca como empezados y hechos.</li></ul></details>
+  <div><section><div class="list">${ms.map(([id,m])=>`<div class="li" style="flex-wrap:wrap"><div style="flex:1 1 180px">${esc(m.nombre)}${m.activo?'':' <span class="badge">Desactivado</span>'}<small>${usuarioDe(m)?`Usuario: <b>${esc(usuarioDe(m))}</b> · Contraseña: ${S.verClave===id?`<b>${esc(S.claves?.[id]||'(no guardada)')}</b>`:`<button class="linkbtn" data-act="verClave" data-id="${id}">ver</button>`}`:esc(m.email)}</small></div>
+  <div class="row" style="flex:2 1 300px"><select style="flex:1 1 140px" aria-label="Puesto" data-eq="${id}" data-f="rol">${ROLES.map(r=>`<option ${m.rol===r?'selected':''}>${r}</option>`).join('')}</select><select style="flex:1 1 120px" aria-label="Local" data-eq="${id}" data-f="local">${locOpts(m.local)}</select>
+  <button data-act="eqElim" data-id="${id}" style="color:#b42318">Eliminar</button>${usuarioDe(m)?'':`<button data-act="reset" data-id="${id}">Mail para cambiar clave</button>`}</div></div>`).join('')||'<p class="empty">Todavía no diste de alta a nadie.</p>'}</div></section>
+  </div>`;
 }
 
 function vInicio(){
@@ -1677,9 +1678,9 @@ function render(force){
   const html=pid?vPedido(pid):{panel:vPanel,recetario:vRecetario,mant:vMant,pedir:vPedir,solicitudes:vSolicitudes,pedidos:vPedidos,stock:vStock,catalogo:vCatalogo,equipo:vEquipo,copia:vCopia,admin:vAdmin,ped:vPed,presup:vPresup,pe:vPe,eventos:vEventos,avisos:vAvisos,cartas:vCartas,ventas:vVentas,reservas:vReservas}[v]();
   $('#main').innerHTML=(v!=='panel'&&!pid?volverBtn():'')+(S.note?`<p class="note">${esc(S.note)}</p>`:'')+html;
 }
-const volverBtn=()=>location.hash.slice(1)==='reservas'&&(S.rvD||S.rvComps||S.rvCfgOn||S.rvRes||S.rvVL)?'<button class="btn volver" data-act="rvCerrar">‹ Reservas</button>':location.hash.slice(1)==='reservas'&&S.rvLoc&&!rvLocFijo()?'<button class="btn volver" data-act="rvLocSalir">‹ Villa / Mara</button>':location.hash.slice(1)==='pe'?(S.peDesde==='eventos'?'<a class="btn volver" href="#eventos">‹ Eventos</a>':'<a class="btn volver" href="#presup">‹ Presupuestos</a>'):location.hash.slice(1)==='presup'&&S.presupDesde==='eventos'?'<a class="btn volver" href="#eventos">‹ Eventos</a>':lvl()<=2&&location.hash.slice(1)==='solicitudes'?'<a class="btn volver" href="#avisos">‹ Solicitudes</a>':!soloVer()&&['pedir','pedidos'].includes(location.hash.slice(1))?'<a class="btn volver" href="#ped">‹ Pedidos</a>':esAdm()&&ADMIN_V.includes(location.hash.slice(1))?'<a class="btn volver" href="#admin">‹ Administración</a>':'<a class="btn volver" href="#panel">‹ Inicio</a>';
+const volverBtn=()=>location.hash.slice(1)==='equipo'&&S.eqAlta?'<button class="btn volver" data-act="eqCerrar">‹ Equipo</button>':location.hash.slice(1)==='reservas'&&(S.rvD||S.rvComps||S.rvCfgOn||S.rvRes||S.rvVL)?'<button class="btn volver" data-act="rvCerrar">‹ Reservas</button>':location.hash.slice(1)==='reservas'&&S.rvLoc&&!rvLocFijo()?'<button class="btn volver" data-act="rvLocSalir">‹ Villa / Mara</button>':location.hash.slice(1)==='pe'?(S.peDesde==='eventos'?'<a class="btn volver" href="#eventos">‹ Eventos</a>':'<a class="btn volver" href="#presup">‹ Presupuestos</a>'):location.hash.slice(1)==='presup'&&S.presupDesde==='eventos'?'<a class="btn volver" href="#eventos">‹ Eventos</a>':lvl()<=2&&location.hash.slice(1)==='solicitudes'?'<a class="btn volver" href="#avisos">‹ Solicitudes</a>':!soloVer()&&['pedir','pedidos'].includes(location.hash.slice(1))?'<a class="btn volver" href="#ped">‹ Pedidos</a>':esAdm()&&ADMIN_V.includes(location.hash.slice(1))?'<a class="btn volver" href="#admin">‹ Administración</a>':'<a class="btn volver" href="#panel">‹ Inicio</a>';
 document.addEventListener('focusout',()=>setTimeout(()=>{const a=document.activeElement;if(S.pending&&!(a&&a.closest&&a.closest('#main')&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)))render()},50));
-addEventListener('hashchange',ev=>{S.recOpen=null;{const vo=(String(ev.oldURL||'').split('#')[1]||''),vn=location.hash.slice(1);if(vn==='presup'&&vo!=='pe')S.presupDesde=vo==='eventos'?'eventos':'';}if(location.hash==='#reservas'){S.rvLoc=null;S.rvD=null;S.rvRes=false;S.rvVL=false}S.note='';render(true);scrollTo(0,0)});
+addEventListener('hashchange',ev=>{S.recOpen=null;S.eqAlta=false;{const vo=(String(ev.oldURL||'').split('#')[1]||''),vn=location.hash.slice(1);if(vn==='presup'&&vo!=='pe')S.presupDesde=vo==='eventos'?'eventos':'';}if(location.hash==='#reservas'){S.rvLoc=null;S.rvD=null;S.rvRes=false;S.rvVL=false}S.note='';render(true);scrollTo(0,0)});
 $('#localSel').addEventListener('change',e=>{S.local=e.target.value;try{localStorage.setItem('cocina.local',S.local)}catch(x){}render(true)});
 $('#salir').addEventListener('click',()=>signOut(auth));
 
@@ -1750,7 +1751,7 @@ async function darAlta(f){
   let cred;
   try{cred=await createUserWithEmailAndPassword(auth2,m.email,clave)}catch(e){S.note=e?.code==='auth/email-already-in-use'?`Ya existe el usuario "${usuario}". Elegí otro.`:errMsg(e);render(true);return}
   await signOut(auth2).catch(()=>{});
-  await w(async()=>{await setDoc(doc(db,'equipo',cred.user.uid),m);await setDoc(doc(db,'claves',cred.user.uid),{clave,t:Date.now()})},`${m.nombre} ya puede entrar. Usuario: ${usuario} · Contraseña: ${clave}`);
+  await w(async()=>{await setDoc(doc(db,'equipo',cred.user.uid),m);await setDoc(doc(db,'claves',cred.user.uid),{clave,t:Date.now()})},`${m.nombre} ya puede entrar. Usuario: ${usuario} · Contraseña: ${clave}`);S.eqAlta=false;render(true);
 }
 
 /* ---------- eventos ---------- */
@@ -1879,6 +1880,10 @@ document.addEventListener('click',e=>{
   if(a==='copyTopic'){navigator.clipboard?.writeText(S.cat.avisos.ntfy).then(()=>{b.textContent='Copiado'},()=>{});return}
   if(a==='activarPush'){activarPush().finally(()=>{if($('#perfilAv'))setTimeout(()=>{abrirPerfil();if(S.note){const p=$('.perfil');if(p)p.insertAdjacentHTML('afterbegin',`<p class="note">${esc(S.note)}</p>`)}},400)});return}
   if(a==='probarPush'){push('🔔 Prueba de la cocina','Si ves esto, las notificaciones funcionan.',['bell']).then(()=>toast('Prueba enviada. En unos segundos te tiene que llegar la notificación.'));return}
+  if(a==='eqAlta'){S.eqAlta=true;render(true);scrollTo(0,0);setTimeout(()=>$('#e-n')?.focus(),60);return}
+  if(a==='eqCerrar'){S.eqAlta=false;render(true);return}
+  if(a==='eqElim'){const m=S.equipo[id];$('#sheet').innerHTML=`<div class="sheet" data-act="closeSheet"><div><h3>¿Eliminar a ${esc(m?.nombre||'')}?</h3><p class="meta">Ya no va a poder entrar a la app. No se puede deshacer.</p><div class="row" style="margin-top:14px"><button class="del" style="flex:1" data-act="eqElimOk" data-id="${id}">Sí, eliminar</button><button style="flex:1" data-act="closeSheet">No</button></div></div></div>`;return}
+  if(a==='eqElimOk'){$('#sheet').innerHTML='';const n=S.equipo[id]?.nombre||'';w(async()=>{await deleteDoc(doc(db,'equipo',id));await deleteDoc(doc(db,'claves',id)).catch(()=>{})},`${n} fue eliminado.`).catch(()=>{});return}
   if(a==='activo'){const m=S.equipo[id];w(()=>updateDoc(doc(db,'equipo',id),{activo:!m.activo})).catch(()=>{});return}
   if(a==='verClave'){S.verClave=S.verClave===id?null:id;render(true);return}
   if(a==='reset'){const m=S.equipo[id];sendPasswordResetEmail(auth,m.email).then(()=>toast(`Le mandamos a ${m.nombre} un mail para cambiar la clave.`),er=>{S.note=errMsg(er);render(true)});return}
@@ -1991,7 +1996,7 @@ function subscribe(){
 }
 try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')}catch(e){}
 // Versión de la app: si se publica una nueva, aparece el aviso para actualizar
-const APP_V='2026-11-29o';
+const APP_V='2026-11-29p';
 async function chequearVersion(){
   try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const APP_V='([^']+)'/);
     if(m&&m[1]!==APP_V&&!document.querySelector('#nuevaV')){const d=document.createElement('button');d.id='nuevaV';d.dataset.act='recargar';d.innerHTML='✨ Hay una versión nueva de la app · <b>Actualizar</b>';document.body.appendChild(d)}}catch(e){}
