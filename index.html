@@ -117,6 +117,7 @@ nav.tabs a{position:relative}.tabn{position:absolute;top:2px;right:2px;backgroun
 .rv-locs{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0}.rv-loc{display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:22px 16px;border-radius:16px;min-height:110px;text-align:left}.rv-loc b{font:700 26px "Barlow Condensed",sans-serif}.rv-loc small{color:#6b7280;font-size:14px}.rv-loc-villa{border-left:6px solid #f93604}.rv-loc-mara{border-left:6px solid #a17a57}
 .rl-sec{margin:16px 0 8px}.rl-card{margin-bottom:10px;padding:12px 14px}.rl-t{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}.rl-t span{color:#6b7280}.rl-n{margin:8px 0 4px;padding-left:24px;columns:2;column-gap:20px}.rl-n li{padding:2px 0;break-inside:avoid}.rl-v{color:#9ca3af}
 .rv-sena-auto{margin:10px 0 0;padding:10px 12px;border-radius:12px;background:#e7f5ec;border:1px solid #9fd3b0;color:#1f5e33;display:grid;gap:3px;font-size:14.5px}.rv-sena-big{font-size:18px;margin-top:4px}
+.cal-dd{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;cursor:pointer;font:inherit;color:inherit}.cal-sel{outline:3px solid #e5532d;outline-offset:-3px}.cal-dots{display:flex;gap:3px;flex-wrap:wrap}.cal-dot{width:8px;height:8px;border-radius:50%;background:#9ca3af}.cal-dot.cal-confirmado{background:#1f7a3a}.cal-dot.cal-enviado{background:#e6b85c}.cal-cnt{font-size:11px;opacity:.75}
 .rv-an{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin:6px 0 12px}.rv-an h4{margin:0 0 8px;font:700 19px "Barlow Condensed",sans-serif}.rv-an p{margin:6px 0 0}.rv-bar{height:12px;border-radius:99px;background:var(--line);overflow:hidden}.rv-bar i{display:block;height:100%;border-radius:99px}.rv-bar2{display:flex}.rv-bar2 i{border-radius:0}.rv-an-st{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.rv-sec{background:#e8eef7;color:#24303f}
 .rv-exp{width:100%;margin:0 0 12px;font-weight:700}
 .rv-cocina{display:block;width:100%;text-align:left;cursor:pointer}.rs-card h3{display:flex;justify-content:space-between;align-items:baseline;margin:0 0 4px}.rs-card h3 small{font-weight:400;font-size:13px}.rs-dl{margin:0 0 6px;color:#1f7a3a;font-weight:600}.rs-r{display:flex;flex-direction:column;padding:6px 0;border-top:1px solid var(--line)}.rs-r small{font-size:13.5px}
@@ -976,7 +977,7 @@ async function peAccion(a,b,id){
     if(a==='peNuevo'){S.peElegir=true;location.hash='presup';render(true);return}
     if(a==='peElegirNo'){S.peElegir=false;render(true);return}
     if(a==='peElegir'){const pl=S.presPl.find(x=>x.id===id);S.pe=peDesdePl(pl);S.peId=null;S.peKind='p';S.peElegir=false;location.hash='pe';render(true);return}
-    if(a==='peAbrir'){const p=S.presup.find(x=>x.id===id);S.pe=JSON.parse(JSON.stringify(p));delete S.pe.id;S.peId=id;S.peKind='p';location.hash='pe';render(true);return}
+    if(a==='peAbrir'){S.peDesde=location.hash.slice(1)==='eventos'?'eventos':'presup';const p=S.presup.find(x=>x.id===id);S.pe=JSON.parse(JSON.stringify(p));delete S.pe.id;S.peId=id;S.peKind='p';location.hash='pe';render(true);return}
     if(a==='plAbrir'){const p=S.presPl.find(x=>x.id===id);S.pe=JSON.parse(JSON.stringify(p));delete S.pe.id;S.peId=id;S.peKind='pl';location.hash='pe';render(true);return}
     if(a==='peF'){S.peF=id;render(true);return}
     if(a==='peItAdd'){const bl=S.pe.bloques[+b.dataset.b];bl.items=[...(bl.items||[]),{t:'',x:''}];render(true);return}
@@ -1004,17 +1005,19 @@ function vEventos(){
   const delMes=ver.filter(p=>p.fecha&&p.fecha.startsWith(mk)).sort((a,b)=>a.fecha.localeCompare(b.fecha));
   const porDia={};delMes.forEach(p=>{(porDia[p.fecha]=porDia[p.fecha]||[]).push(p)});
   const choque=ps=>{const c={};ps.filter(p=>p.estado==='confirmado').forEach(p=>c[p.sector]=(c[p.sector]||0)+1);return Object.values(c).some(n=>n>1)};
+  const hk=dayKey(Date.now()),selDia=S.calDia&&S.calDia.startsWith(mk)?S.calDia:(hk.startsWith(mk)?hk:(delMes[0]?.fecha||`${mk}-01`));
   const primero=(new Date(Y,Mo-1,1).getDay()+6)%7,dias=new Date(Y,Mo,0).getDate(),celdas=[];
   for(let i=0;i<primero;i++)celdas.push('<div class="cal-d cal-v"></div>');
   for(let d=1;d<=dias;d++){const f=`${mk}-${String(d).padStart(2,'0')}`,ps=porDia[f]||[],es=hoy.getFullYear()===Y&&hoy.getMonth()+1===Mo&&hoy.getDate()===d;
-    celdas.push(`<div class="cal-d${es?' cal-hoy':''}${choque(ps)?' cal-choque':''}"><span class="cal-n">${d}</span>${ps.map(p=>`<button class="cal-e cal-${p.estado}${p.drive?' cal-drv':''}" data-act="${p.drive?'evVer':'peAbrir'}" data-id="${p.id}" title="${esc(p.cliente)} · ${esc(p.sector)}">${esc((p.cliente||'').split(' ')[0])}<small>${esc(p.sector||'')}</small></button>`).join('')}</div>`)}
+    celdas.push(`<button class="cal-d cal-dd${es?' cal-hoy':''}${f===selDia?' cal-sel':''}${choque(ps)?' cal-choque':''}" data-act="calDia" data-id="${f}"><span class="cal-n">${d}</span>${ps.length?`<span class="cal-dots">${ps.slice(0,4).map(p=>`<i class="cal-dot cal-${p.estado}"></i>`).join('')}</span><small class="cal-cnt">${ps.length} ev.</small>`:''}</button>`)}
   const mes=new Date(Y,Mo-1,1).toLocaleDateString('es-AR',{month:'long',year:'numeric'});
   const prev=Mo===1?`${Y-1}-12`:`${Y}-${String(Mo-1).padStart(2,'0')}`,next=Mo===12?`${Y+1}-01`:`${Y}-${String(Mo+1).padStart(2,'0')}`;
   return head+`<div class="row" style="align-items:center;gap:8px;margin-bottom:10px"><button data-act="calM" data-id="${prev}">‹</button><h3 style="margin:0;flex:1;text-align:center;text-transform:capitalize">${mes}</h3><button data-act="calM" data-id="${next}">›</button></div>
   <div class="cal-ley"><span class="cal-e cal-confirmado">Confirmado</span><span class="cal-e cal-enviado">Enviado</span><span class="cal-e cal-borrador">Borrador</span><label class="meta" style="margin-left:auto"><input type="checkbox" data-act="calPerd" ${S.calPerd?'checked':''} style="width:auto;min-height:0;height:auto;margin:0 4px 0 0;vertical-align:middle"> Ver los que no se hicieron</label></div>
   <div class="cal">${['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'].map(d=>`<div class="cal-h">${d}</div>`).join('')}${celdas.join('')}</div>
   ${Object.keys(porDia).some(f=>choque(porDia[f]))?'<p class="note" style="margin-top:10px">⚠️ Hay días con dos eventos confirmados en el mismo sector (marcados en rojo).</p>':''}
-  <h3 style="margin:18px 0 8px">Este mes</h3>${delMes.length?`<div class="panel" style="padding-top:4px">${delMes.map(p=>{const [et,ec]=PE_EST[p.estado]||['',''];return `<button class="crow" data-act="${p.drive?'evVer':'peAbrir'}" data-id="${p.id}"><span><b>${fEv(p.fecha)} · ${esc(p.cliente||'')}</b><small>${esc(p.sector||'')} · ${esc(p.plNombre||'')}${p.hora?` · ${esc(p.hora)}`:''}${p.invitados?` · ${esc(p.invitados)} invitados`:''}</small></span><span class="badge ${ec}">${et}</span></button>`}).join('')}</div>`:'<p class="empty">No hay eventos este mes.</p>'}`;
+  ${(()=>{const L=(porDia[selDia]||[]);return `<h3 style="margin:16px 0 8px;text-transform:capitalize">${esc(fEv(selDia))}</h3>${L.length?`<div class="panel" style="padding-top:4px">${L.map(p=>{const [et,ec]=PE_EST[p.estado]||['',''];return `<button class="crow" data-act="${p.drive?'evVer':'peAbrir'}" data-id="${p.id}"><span><b>${esc(p.cliente||'')}</b><small>${esc(p.sector||'')}${p.hora?` · ${esc(p.hora)}`:''}${p.invitados?` · ${esc(p.invitados)} invitados`:''}${p.plNombre?` · ${esc(p.plNombre)}`:''}</small></span><span class="badge ${p.drive?'b-recibido':ec}">${p.drive?'Confirmado ✓':et}</span></button>`}).join('')}</div>`:'<p class="empty">No hay eventos este día.</p>'}`})()}
+  <h3 style="margin:18px 0 8px">Todo el mes</h3>${delMes.length?`<div class="panel" style="padding-top:4px">${delMes.map(p=>{const [et,ec]=PE_EST[p.estado]||['',''];return `<button class="crow" data-act="${p.drive?'evVer':'peAbrir'}" data-id="${p.id}"><span><b>${fEv(p.fecha)} · ${esc(p.cliente||'')}</b><small>${esc(p.sector||'')} · ${esc(p.plNombre||'')}${p.hora?` · ${esc(p.hora)}`:''}${p.invitados?` · ${esc(p.invitados)} invitados`:''}</small></span><span class="badge ${ec}">${et}</span></button>`}).join('')}</div>`:'<p class="empty">No hay eventos este mes.</p>'}`;
 }
 function vPed(){
   const n=S.pedidos.filter(inLocal).filter(p=>p.estado==='enviado'||p.estado==='pendiente').length;
@@ -1673,9 +1676,9 @@ function render(force){
   const html=pid?vPedido(pid):{panel:vPanel,recetario:vRecetario,mant:vMant,pedir:vPedir,solicitudes:vSolicitudes,pedidos:vPedidos,stock:vStock,catalogo:vCatalogo,equipo:vEquipo,copia:vCopia,admin:vAdmin,ped:vPed,presup:vPresup,pe:vPe,eventos:vEventos,avisos:vAvisos,cartas:vCartas,ventas:vVentas,reservas:vReservas}[v]();
   $('#main').innerHTML=(v!=='panel'&&!pid?volverBtn():'')+(S.note?`<p class="note">${esc(S.note)}</p>`:'')+html;
 }
-const volverBtn=()=>location.hash.slice(1)==='reservas'&&(S.rvD||S.rvComps||S.rvCfgOn||S.rvRes||S.rvVL)?'<button class="btn volver" data-act="rvCerrar">‹ Reservas</button>':location.hash.slice(1)==='reservas'&&S.rvLoc&&!rvLocFijo()?'<button class="btn volver" data-act="rvLocSalir">‹ Villa / Mara</button>':location.hash.slice(1)==='pe'?'<a class="btn volver" href="#presup">‹ Presupuestos</a>':lvl()<=2&&location.hash.slice(1)==='solicitudes'?'<a class="btn volver" href="#avisos">‹ Solicitudes</a>':!soloVer()&&['pedir','pedidos'].includes(location.hash.slice(1))?'<a class="btn volver" href="#ped">‹ Pedidos</a>':esAdm()&&ADMIN_V.includes(location.hash.slice(1))?'<a class="btn volver" href="#admin">‹ Administración</a>':'<a class="btn volver" href="#panel">‹ Inicio</a>';
+const volverBtn=()=>location.hash.slice(1)==='reservas'&&(S.rvD||S.rvComps||S.rvCfgOn||S.rvRes||S.rvVL)?'<button class="btn volver" data-act="rvCerrar">‹ Reservas</button>':location.hash.slice(1)==='reservas'&&S.rvLoc&&!rvLocFijo()?'<button class="btn volver" data-act="rvLocSalir">‹ Villa / Mara</button>':location.hash.slice(1)==='pe'?(S.peDesde==='eventos'?'<a class="btn volver" href="#eventos">‹ Eventos</a>':'<a class="btn volver" href="#presup">‹ Presupuestos</a>'):location.hash.slice(1)==='presup'&&S.presupDesde==='eventos'?'<a class="btn volver" href="#eventos">‹ Eventos</a>':lvl()<=2&&location.hash.slice(1)==='solicitudes'?'<a class="btn volver" href="#avisos">‹ Solicitudes</a>':!soloVer()&&['pedir','pedidos'].includes(location.hash.slice(1))?'<a class="btn volver" href="#ped">‹ Pedidos</a>':esAdm()&&ADMIN_V.includes(location.hash.slice(1))?'<a class="btn volver" href="#admin">‹ Administración</a>':'<a class="btn volver" href="#panel">‹ Inicio</a>';
 document.addEventListener('focusout',()=>setTimeout(()=>{const a=document.activeElement;if(S.pending&&!(a&&a.closest&&a.closest('#main')&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)))render()},50));
-addEventListener('hashchange',()=>{S.recOpen=null;if(location.hash==='#reservas'){S.rvLoc=null;S.rvD=null;S.rvRes=false;S.rvVL=false}S.note='';render(true);scrollTo(0,0)});
+addEventListener('hashchange',ev=>{S.recOpen=null;{const vo=(String(ev.oldURL||'').split('#')[1]||''),vn=location.hash.slice(1);if(vn==='presup'&&vo!=='pe')S.presupDesde=vo==='eventos'?'eventos':'';}if(location.hash==='#reservas'){S.rvLoc=null;S.rvD=null;S.rvRes=false;S.rvVL=false}S.note='';render(true);scrollTo(0,0)});
 $('#localSel').addEventListener('change',e=>{S.local=e.target.value;try{localStorage.setItem('cocina.local',S.local)}catch(x){}render(true)});
 $('#salir').addEventListener('click',()=>signOut(auth));
 
@@ -1814,6 +1817,7 @@ document.addEventListener('click',e=>{
   if(a==='recBorrarOk'){$('#sheet').innerHTML='';const rid0=S.recOpen;S.recOpen=null;S.recEdit=false;S.recDraft=null;deleteDoc(doc(db,'recetas',rid0)).then(()=>toast('Receta borrada.')).catch(e=>{S.note=errMsg(e)});render(true);return}
   if(a==='irA'){const f=b.dataset.f||'';if(f.startsWith('est:')){S.fEstado=f.slice(4);S.fProv='';S.fDia='';S.pVer=true;S.pOpen=null}if(f.startsWith('mant:'))S.fMant=f.slice(5);if(f.startsWith('pe:')){S.peF=f.slice(3);S.peElegir=false}location.hash=id;return}
   if(/^(pe|pl)[A-Z]/.test(a)){peAccion(a,b,id);return}
+  if(a==='calDia'){S.calDia=id;render(true);return}
   if(a==='evVer'){const e=(S.res||[]).find(x=>x.id===id);if(e)$('#sheet').innerHTML=`<div class="sheet" data-act="closeSheet"><div><h3>${esc(e.cliente)}</h3><p class="meta">${esc(fEv(e.fecha))} · ${esc(e.sector)}${e.hora?' · '+esc(e.hora)+' hs':''}${e.invitados?' · '+esc(e.invitados)+' invitados':''}</p>${e.tel?`<p>Tel: ${esc(e.tel)}</p>`:''}${e.nota?`<p>${esc(e.nota)}</p>`:''}<p class="meta">Cargado desde la planilla de eventos de Drive.</p><button style="width:100%" data-act="closeSheet">Cerrar</button></div></div>`;return}
   if(/^rv[A-Z]/.test(a)){if(a==='rvShare')return;if(a==='rvMsg'){setTimeout(()=>{if(b.closest('#sheet'))$('#sheet').innerHTML='';rvAccion(a,b,id)},400);return}e.preventDefault?.();rvAccion(a,b,id);return}
   if(a==='calM'){S.calM=id;render(true);return}
@@ -1986,7 +1990,7 @@ function subscribe(){
 }
 try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')}catch(e){}
 // Versión de la app: si se publica una nueva, aparece el aviso para actualizar
-const APP_V='2026-11-29k';
+const APP_V='2026-11-29m';
 async function chequearVersion(){
   try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const APP_V='([^']+)'/);
     if(m&&m[1]!==APP_V&&!document.querySelector('#nuevaV')){const d=document.createElement('button');d.id='nuevaV';d.dataset.act='recargar';d.innerHTML='✨ Hay una versión nueva de la app · <b>Actualizar</b>';document.body.appendChild(d)}}catch(e){}
