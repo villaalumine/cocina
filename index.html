@@ -601,7 +601,8 @@ const rvMenuTxt=k=>([...RV_MENUS,...RV_MENUS_V].find(m=>m[0]===k)||[])[1]||'';
 const rvDietTxt=r=>RV_DIET.filter(([k])=>num(r[k])>0).map(([k,i,t])=>`${num(r[k])} ${t.toLowerCase().replace('tacc','TACC')}`).join(' · ');
 const RV_QUIEN=['Mara Reservas','Matías Cochi','Mossstro','Quimey','Joni','Fran Ludueña','Manu','Leo Lucente','Fran Cochi','Polaco','Palomo'];
 const RV_TIPOS={resto:['','Restaurante'],vip:['','Mesas boliche'],an:['','Año Nuevo']};
-const AN_F='2026-12-31',AN_CUPO=250;
+const AN_F='2026-12-31',AN_CUPO=250,AN_PRECIOS=[260000];
+const anTotal=r=>num(r.precioPP)*(num(r.adultos)+num(r.men413)*.5);
 const RV_LOCS={mara:{n:'Mara',full:'Mara Social Club',sect:['Mara','Chiquita','Salón Falucho'],tipos:['resto','vip']},villa:{n:'Villa Aluminé',full:'Villa Aluminé',sect:['Villa Aluminé'],tipos:['resto','an']}};
 const rvLocFijo=()=>esRecep()&&['mara','villa'].includes(me()?.local)?me().local:null;
 const rvLoc=()=>rvLocFijo()||S.rvLoc||'mara',rvL=()=>RV_LOCS[rvLoc()];
@@ -651,19 +652,19 @@ function rvCard(r){
   const diet=rvDietTxt(r);
   const falta=can?[]:[vip?(!r.pagoOk?'pago':''):(num(r.sena)>0&&!r.senaOk?'seña':''),!r.conf?'confirmar':''].filter(Boolean);
   const estTag=can?'':falta.length?`<span class="rv-falta">Falta ${falta.join(' y ')}</span>`:'<span class="rv-ok2">Todo listo ✓</span>';
-  const sub=[r.tel?`${esc(r.tel)}`:'',r.tipo==='an'&&num(r.precioPP)?`Total ${money(num(r.precioPP)*num(r.personas))}`:'',vip&&num(r.precio)?`Mesa ${money(r.precio)}${num(r.consumo)?` · consumo ${money(r.consumo)}`:''}`:'',r.de?`Pasó: ${esc(r.de)}`:'',r.comp?'con comprobante':'',(()=>{const n=rvNombres(r).length,p=num(r.personas);return n?`${n}${p?'/'+p:''} nombres`:p?'sin nombres':''})()].filter(Boolean).join(' · ');
+  const sub=[r.tel?`${esc(r.tel)}`:'',r.tipo==='an'&&num(r.precioPP)?`${num(r.adultos)||num(r.personas)} adultos${num(r.men413)?` · ${num(r.men413)} de 4-13`:''}${num(r.men03)?` · ${num(r.men03)} de 0-3`:''} · total ${money(anTotal({...r,adultos:num(r.adultos)||(num(r.men413)||num(r.men03)?0:num(r.personas))}))}`:'',vip&&num(r.precio)?`Mesa ${money(r.precio)}${num(r.consumo)?` · consumo ${money(r.consumo)}`:''}`:'',r.de?`Pasó: ${esc(r.de)}`:'',r.comp?'con comprobante':'',(()=>{const n=rvNombres(r).length,p=num(r.personas);return n?`${n}${p?'/'+p:''} nombres`:p?'sin nombres':''})()].filter(Boolean).join(' · ');
   return `<div class="rv-card${can?' rv-can':''}${!can&&!rvPend(r)?' rv-full':''}"><button class="rv-top" data-act="rvEdit" data-id="${r.id}">${estTag}<span>${info}${can?' <span class="badge b-dif">Cancelada</span>':''}</span><small>${sub}</small>${rvSushiTxt(r)?`<small>Sushi: ${rvSushiTxt(r)}</small>`:''}${diet?`<small class="rv-diet">${diet}</small>`:''}${r.nota?`<small class="rv-nota">${esc(r.nota)}</small>`:''}</button>${acts}</div>`;
 }
 function rvForm(){
   const d=S.rvD,vip=d.tipo==='vip',an=d.tipo==='an',f=(k,l,ph,t)=>`<label>${l}<input data-rv="${k}" value="${esc(d[k]??'')}" placeholder="${esc(ph||'')}"${t==='n'?' inputmode="numeric"':t==='m'?' inputmode="numeric" data-money':t==='tel'?' type="tel" inputmode="tel"':''}></label>`;
   return `<div class="panel rv-form"><h3 style="margin-top:0">${S.rvId?'Editar':'Nueva'} reserva · ${RV_TIPOS[d.tipo][1]}</h3>
   <div class="pe-g">${an?'':`<label>Día<input type="date" data-rv="fecha" value="${esc(d.fecha||'')}"></label>`}${vip||an?'':f('hora','Horario','Ej: 21:30')}
-  ${f('nombre','Nombre y apellido','')}${f('personas','Personas','Ej: 4','n')}${f('tel','Teléfono (WhatsApp)','Ej: 223 555 1234','tel')}
-  ${vip?f('precio','Precio de la mesa','Ej: $ 150.000','m')+f('consumo','Consumo incluido','Ej: $ 100.000','m'):(an?f('precioPP','Precio por persona','Ej: $ 80.000','m'):'')+f('sena','Seña a pedir','Ej: $ 20.000 (vacío si no pide)','m')}
+  ${f('nombre','Nombre y apellido','')}${an?f('adultos','Adultos','Ej: 4','n')+f('men413','Menores 4 a 13 años (50%)','0','n')+f('men03','Menores 0 a 3 años (sin cargo)','0','n'):f('personas','Personas','Ej: 4','n')}${f('tel','Teléfono (WhatsApp)','Ej: 223 555 1234','tel')}
+  ${vip?f('precio','Precio de la mesa','Ej: $ 150.000','m')+f('consumo','Consumo incluido','Ej: $ 100.000','m'):(an?`<label>Precio tarjeta adulto<select data-rv="precioPP">${[...AN_PRECIOS,...(num(d.precioPP)&&!AN_PRECIOS.includes(num(d.precioPP))?[num(d.precioPP)]:[])].map(p=>`<option value="${p}" ${num(d.precioPP)===p?'selected':''}>${money(p)}</option>`).join('')}</select></label>`:'')+f('sena','Seña a pedir','Ej: $ 20.000 (vacío si no pide)','m')}
   <label>¿Quién la pasó?<select data-rv="de"><option value="">— Elegí —</option>${[...RV_QUIEN,...(d.de&&!RV_QUIEN.includes(d.de)?[d.de]:[])].map(n=>`<option ${d.de===n?'selected':''}>${esc(n)}</option>`).join('')}</select></label></div>
   ${vip||an?'':`<p class="rv-lbl">¿Qué van a comer?</p><div class="chips">${rvMenus(d.local).map(([k,t])=>`<button class="chip ${d.menu===k?'on':''}" data-act="rvMenu" data-id="${k}">${t}</button>`).join('')}</div>${d.menu==='sushi'?`<div class="rv-sushi"><p class="rv-lbl" style="margin-top:4px">Opciones del menú sushi (cuántas personas)</p><div class="rv-diets">${RV_SUSHI.map(([k,t])=>`<div class="rv-dt2${num(d[k])>0?' on':''}"><span>${t}</span><span class="rv-stp"><button data-act="rvDiet" data-id="${k}" data-n="-1">−</button><b>${num(d[k])||0}</b><button data-act="rvDiet" data-id="${k}" data-n="1">+</button></span></div>`).join('')}</div>${(()=>{const t=RV_SUSHI.reduce((a,[k])=>a+num(d[k]),0),p=num(d.personas);return p&&t&&t!==p?`<p class="meta" style="color:#b42318;margin:6px 0 0">Suman ${t} y la reserva es de ${p} personas.</p>`:''})()}</div>`:''}`}
   <p class="rv-lbl">Restricciones (cuántas personas)</p><div class="rv-diets">${RV_DIET.map(([k,i,t])=>`<div class="rv-dt2${num(d[k])>0?' on':''}"><span>${t}</span><span class="rv-stp"><button data-act="rvDiet" data-id="${k}" data-n="-1">−</button><b>${num(d[k])||0}</b><button data-act="rvDiet" data-id="${k}" data-n="1">+</button></span></div>`).join('')}</div>
-  ${an&&num(d.precioPP)&&num(d.personas)?`<p class="meta" style="margin:6px 0 0">Total de la reserva: <b>${money(num(d.precioPP)*num(d.personas))}</b>${num(d.sena)?` · seña ${money(num(d.sena))} · resta ${money(num(d.precioPP)*num(d.personas)-num(d.sena))}`:''}</p>`:''}
+  ${an&&num(d.precioPP)&&(num(d.adultos)||num(d.men413))?`<p class="meta" style="margin:6px 0 0">${num(d.adultos)} adulto${num(d.adultos)===1?'':'s'} × ${money(num(d.precioPP))}${num(d.men413)?` + ${num(d.men413)} menor${num(d.men413)===1?'':'es'} × ${money(num(d.precioPP)*.5)}`:''}${num(d.men03)?` + ${num(d.men03)} sin cargo`:''} = <b>${money(anTotal(d))}</b>${num(d.sena)?` · seña ${money(num(d.sena))} · resta ${money(anTotal(d)-num(d.sena))}`:''}</p>`:''}
   ${vip&&num(d.precio)?`<p class="meta" style="margin:6px 0 0">Ganancia de la mesa: <b>${money(num(d.precio)-num(d.consumo))}</b></p>`:''}
   <div class="rv-lbl">Comprobante de ${vip?'pago':'la seña'} (opcional)</div>${S.rvId&&d.comp?'<p class="meta" style="margin:0">Ya tiene comprobante cargado.</p>':`<label class="btn rv-up" style="display:inline-flex">${S.rvCompFile?'Cambiar archivo':'Subir comprobante'}<input type="file" accept="image/*,application/pdf" data-rvcompform hidden></label>${S.rvCompFile?` <span class="rv-diet">✓ ${esc(S.rvCompFile.name||'archivo')} listo</span>`:''}`}
   <label style="display:block;margin-top:12px">Nombres y apellidos de la reserva <small class="meta">(uno por renglón · se pueden pegar del WhatsApp)</small><textarea data-rv="invitados" rows="${Math.min(12,Math.max(3,num(d.personas)||3))}" placeholder="Juan Pérez&#10;Ana Gómez&#10;…">${esc(d.invitados||'')}</textarea></label>
@@ -768,7 +769,7 @@ function vReservas(){
   const diets=T!=='resto'?dietDe(A):'';
   const prox=[...Array(7)].map((_,i)=>rvMas(hoy,i)).map(f=>[f,rvActivas(rvLista(T,f))]);
   return head+`<input type="search" placeholder="Buscar por nombre o teléfono…" value="" data-rvbus style="margin:10px 0">
-  ${T==='an'?(()=>{const p=pers,pct=Math.min(100,Math.round(p/AN_CUPO*100)),tot=A.reduce((s,r)=>s+num(r.precioPP)*num(r.personas),0),sen=A.filter(r=>r.senaOk).reduce((s,r)=>s+num(r.sena),0);return `<div class="rv-an"><h4>Cena de Año Nuevo · jueves 31 de diciembre</h4><div class="rv-bar"><i style="width:${pct}%;background:${p>=AN_CUPO?'#b42318':p>=AN_CUPO*.85?'#e6b85c':'#1f7a3a'}"></i></div><p><b>${p}</b> de ${AN_CUPO} lugares · ${p>=AN_CUPO?'<b style="color:#b42318">COMPLETO</b>':`quedan <b>${AN_CUPO-p}</b>`}${canResCfg()&&tot?` · total ${money(tot)} · señas cobradas ${money(sen)}`:''}</p></div>`})():`<div class="rv-dia"><button data-act="rvDia" data-id="${rvMas(dia,-1)}">‹</button><label class="rv-dt"><b>${esc(rvDiaTxt(dia))}</b><input type="date" data-rvdia value="${dia}"></label><button data-act="rvDia" data-id="${rvMas(dia,1)}">›</button></div>`}
+  ${T==='an'?(()=>{const p=pers,pct=Math.min(100,Math.round(p/AN_CUPO*100)),tot=A.reduce((s,r)=>s+anTotal(r),0),sen=A.filter(r=>r.senaOk).reduce((s,r)=>s+num(r.sena),0);return `<div class="rv-an"><h4>Cena de Año Nuevo · jueves 31 de diciembre</h4><div class="rv-bar"><i style="width:${pct}%;background:${p>=AN_CUPO?'#b42318':p>=AN_CUPO*.85?'#e6b85c':'#1f7a3a'}"></i></div><p><b>${p}</b> de ${AN_CUPO} lugares · ${p>=AN_CUPO?'<b style="color:#b42318">COMPLETO</b>':`quedan <b>${AN_CUPO-p}</b>`}${canResCfg()&&tot?` · total ${money(tot)} · señas cobradas ${money(sen)}`:''}</p></div>`})():`<div class="rv-dia"><button data-act="rvDia" data-id="${rvMas(dia,-1)}">‹</button><label class="rv-dt"><b>${esc(rvDiaTxt(dia))}</b><input type="date" data-rvdia value="${dia}"></label><button data-act="rvDia" data-id="${rvMas(dia,1)}">›</button></div>`}
   ${T==='an'?'':`<div class="rv-sem">${prox.map(([f,l])=>{const [y,m,d]=f.split('-').map(Number);return `<button class="${f===dia?'on':''}" data-act="rvDia" data-id="${f}"><small>${new Date(y,m-1,d).toLocaleDateString('es-AR',{weekday:'short'})}</small><b>${d}</b><small>${l.length?l.length+(T==='vip'?' m':' r'):'–'}</small></button>`}).join('')}</div>`}
   <div class="rv-res"><span><b>${A.length}</b> ${T==='vip'?'mesa'+(A.length===1?'':'s'):'reserva'+(A.length===1?'':'s')}</span><span><b>${pers}</b> personas</span>${pend?`<span class="rv-pend"><b>${pend}</b> por confirmar</span>`:A.length?'<span class="rv-allok">Todo confirmado ✓</span>':''}${T==='vip'&&tot&&canResCfg()?`<span>Mesas <b>${money(tot)}</b> · ganancia <b>${money(gan)}</b></span>`:''}</div>
   ${rvEvHTML(dia)}
@@ -813,14 +814,14 @@ async function rvAccion(a,b,id){
     if(a==='rvLocSalir'){S.rvLoc=null;S.rvD=null;S.rvRes=false;S.rvVL=false;render(true);scrollTo(0,0);return}
     if(a==='rvTipo'){S.rvTipo=id;S.rvD=null;S.rvComps=false;S.rvRes=false;render(true);return}
     if(a==='rvDia'){S.rvDia=id;render(true);return}
-    if(a==='rvNueva'){S.rvCompFile=null;const T=S.rvTipo||'resto';let pp='';try{pp=localStorage.getItem('cocina.anPP')||''}catch(x){}S.rvD={tipo:T,precioPP:T==='an'&&num(pp)?pp:'',fecha:rvDia()<dayKey(Date.now())?dayKey(Date.now()):rvDia(),hora:'',menu:'',nombre:'',personas:T==='vip'?'10':'',tel:'',sena:'',precio:'',consumo:'',de:esRecep()?'Mara Reservas':S.owner?'Matías Cochi':(RV_QUIEN.find(n=>n.toLowerCase().startsWith(String(me()?.nombre||'~').toLowerCase()))||''),nota:''};S.rvId=null;location.hash='reservas';render(true);scrollTo(0,0);setTimeout(()=>$('[data-rv=nombre]')?.focus(),60);return}
+    if(a==='rvNueva'){S.rvCompFile=null;const T=S.rvTipo||'resto';S.rvD={tipo:T,precioPP:T==='an'?AN_PRECIOS[AN_PRECIOS.length-1]:'',fecha:rvDia()<dayKey(Date.now())?dayKey(Date.now()):rvDia(),hora:'',menu:'',nombre:'',personas:T==='vip'?'10':'',tel:'',sena:'',precio:'',consumo:'',de:esRecep()?'Mara Reservas':S.owner?'Matías Cochi':(RV_QUIEN.find(n=>n.toLowerCase().startsWith(String(me()?.nombre||'~').toLowerCase()))||''),nota:''};S.rvId=null;location.hash='reservas';render(true);scrollTo(0,0);setTimeout(()=>$('[data-rv=nombre]')?.focus(),60);return}
     if(a==='rvEdit'){S.rvCompFile=null;const r=S.res.find(x=>x.id===id);S.rvD=JSON.parse(JSON.stringify(r));delete S.rvD.id;S.rvId=id;render(true);scrollTo(0,0);return}
     if(a==='rvMenu'){S.rvD.menu=S.rvD.menu===id?'':id;render(true);return}
     if(a==='rvDiet'){S.rvD[id]=Math.max(0,num(S.rvD[id])+ +b.dataset.n);render(true);return}
     if(a==='rvCerrar'){if(S.rvD&&S.rvVL){S.rvD=null;S.rvId=null;render(true);return}S.rvD=null;S.rvId=null;S.rvCompFile=null;S.rvComps=false;S.rvCfgOn=false;S.rvRes=false;S.rvVL=false;render(true);scrollTo(0,0);return}
     if(a==='rvGuardar'){const d=S.rvD;
       if(!d.nombre.trim()){alert('Falta el nombre.');return}if(!d.fecha){alert('Falta el día.');return}
-      if(d.tipo==='an'){d.fecha=AN_F;d.hora='';try{localStorage.setItem('cocina.anPP',String(num(d.precioPP)))}catch(x){}}
+      if(d.tipo==='an'){d.fecha=AN_F;d.hora='';d.precioPP=num(d.precioPP)||AN_PRECIOS[AN_PRECIOS.length-1];d.adultos=num(d.adultos);d.men413=num(d.men413);d.men03=num(d.men03);d.personas=String(d.adultos+d.men413+d.men03)}
       const o={...d,precioPP:num(d.precioPP),...Object.fromEntries(RV_SUSHI.map(([k])=>[k,d.menu==='sushi'?num(d[k]):0])),celiaco:num(d.celiaco),vegetariano:num(d.vegetariano),vegano:num(d.vegano),nombre:d.nombre.trim(),personas:String(d.personas||'').trim(),tel:String(d.tel||'').trim(),sena:num(d.sena),precio:num(d.precio),consumo:num(d.consumo),local:rvLoc(),editado:Date.now(),editadoPor:S.uid};
       let rid=S.rvId;if(S.rvId){await updateDoc(doc(db,'reservas',S.rvId),o)}else{o.creado=Date.now();o.por=S.uid;o.estado='activa';rid=(await addDoc(collection(db,'reservas'),o)).id}
       const cf=S.rvCompFile;S.rvCompFile=null;if(cf)await rvComprobante(cf,rid,{...o,id:rid});
@@ -1918,7 +1919,7 @@ document.addEventListener('change',e=>{
   if(t.matches('input[data-rvcompform]')&&t.files?.[0]){S.rvCompFile=t.files[0];t.value='';render(true);return}
   if(t.matches('input[data-rvcomp]')&&t.files?.[0]){$('#sheet').innerHTML='';rvComprobante(t.files[0],t.dataset.rvcomp);t.value='';return}
   if(t.matches('[data-rvdia]')&&t.value){S.rvDia=t.value;render(true);return}
-  if(['precio','consumo','precioPP','personas','sena'].includes(t.dataset?.rv)&&S.rvD){render(true);return}
+  if(['precio','consumo','precioPP','personas','sena','adultos','men413','men03'].includes(t.dataset?.rv)&&S.rvD){render(true);return}
   if(t.matches('input[data-recfoto]')&&t.files?.[0]&&S.recDraft){fotoReceta(t.files[0]);t.value='';return}
   if(t.matches('[data-ri]')&&S.recDraft){S.recDraft.ing[+t.dataset.ri][t.dataset.rk]=t.value;recRowCosto(+t.dataset.ri);return}
   if(t.matches('select[data-au]')){const a=S.agr[S.addOpen];if(a)a.unit[t.dataset.au]=t.value}
@@ -1973,7 +1974,7 @@ function subscribe(){
 }
 try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')}catch(e){}
 // Versión de la app: si se publica una nueva, aparece el aviso para actualizar
-const APP_V='2026-11-29e';
+const APP_V='2026-11-29f';
 async function chequearVersion(){
   try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const APP_V='([^']+)'/);
     if(m&&m[1]!==APP_V&&!document.querySelector('#nuevaV')){const d=document.createElement('button');d.id='nuevaV';d.dataset.act='recargar';d.innerHTML='✨ Hay una versión nueva de la app · <b>Actualizar</b>';document.body.appendChild(d)}}catch(e){}
