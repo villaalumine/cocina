@@ -1396,6 +1396,7 @@ async function agregarItems(id){
   }else toast('Agregado al pedido. Acordate de mandarlo por WhatsApp.');
   render(true);
 }
+const CHAT_ON=false; // chat en pausa
 const chatSubs={};
 function ensureChat(room){
   if(!room||chatSubs[room])return;S.chat[room]=S.chat[room]||[];
@@ -1665,12 +1666,12 @@ function render(force){
   $('#brandImg').hidden=!sec||sec==='todos';$('#brandTxt').hidden=!!sec&&sec!=='todos';document.querySelector('#brand .back').hidden=!sec||sec==='todos'||(inApp&&myLocs().length<2);
   {const bt=$('#brandTxt');if(sec==='todos'){if(!bt.dataset.o)bt.dataset.o=bt.innerHTML;bt.innerHTML='Villa Aluminé · Mara'}else if(bt.dataset.o){bt.innerHTML=bt.dataset.o;delete bt.dataset.o}}
   if(sec&&sec!=='todos'){$('#brandImg').src=sec==='mara'?'logo-mara.png':'logo-villa-blanco.png';$('#brandImg').alt=locName(sec)}
-  $('#chatBtn').hidden=!sec;if(sec){(sec==='todos'?['villa','mara']:[sec]).forEach(ensureChat);updChatBadge()}
+  $('#chatBtn').hidden=!sec||!CHAT_ON;if(sec&&CHAT_ON){(sec==='todos'?['villa','mara']:[sec]).forEach(ensureChat);updChatBadge()}
   if(!inApp){$('#tabs').hidden=true;$('#main').innerHTML=vAcceso();return}
   if(!sec){$('#main').innerHTML=(S.note?`<p class="note">${esc(S.note)}</p>`:'')+vInicio();return}
   const L=lvl();const views=esRecep()?['panel','reservas']:esMant()?['panel','mant']:[...(canRes()?['reservas']:[]),'panel',...(canRec()?['recetario']:[]),...(canMant()?['mant']:[]),...(soloVer()?[]:['pedir','ped']),...(lvl()<=2?['avisos']:[]),'solicitudes','pedidos',...(L<=3?['stock','catalogo']:[]),...(S.owner?['equipo','copia']:[]),...(esAdm()?['admin','cartas','ventas']:[]),...(canPresup()?['presup','pe','eventos']:[])];
   document.querySelectorAll('#tabs a').forEach(x=>x.hidden=!views.includes(x.dataset.v));
-  let v=location.hash.slice(1),pid=null;if(v==='chat'){S.view='chat';document.querySelectorAll('#tabs a').forEach(x=>x.classList.remove('on'));$('#chatBtn').hidden=true;$('#main').innerHTML=volverBtn()+(S.note?`<p class="note">${esc(S.note)}</p>`:'')+vChat();return}if(v.startsWith('p-')){pid=v.slice(2);v='pedidos'}if(!views.includes(v))v='panel';
+  let v=location.hash.slice(1),pid=null;if(!CHAT_ON&&(v==='chat'||v.startsWith('chat-'))){history.replaceState(null,'','#panel');v='panel'}if(v==='chat'){S.view='chat';document.querySelectorAll('#tabs a').forEach(x=>x.classList.remove('on'));$('#chatBtn').hidden=true;$('#main').innerHTML=volverBtn()+(S.note?`<p class="note">${esc(S.note)}</p>`:'')+vChat();return}if(v.startsWith('p-')){pid=v.slice(2);v='pedidos'}if(!views.includes(v))v='panel';
   {const n=solsPend(S.local).length,b=$('#solN');b.hidden=!n||!canSend();b.textContent=n>9?'9+':n}
   S.view=v;document.querySelectorAll('#tabs a').forEach(x=>x.classList.toggle('on',x.dataset.v===v));
   const html=pid?vPedido(pid):{panel:vPanel,recetario:vRecetario,mant:vMant,pedir:vPedir,solicitudes:vSolicitudes,pedidos:vPedidos,stock:vStock,catalogo:vCatalogo,equipo:vEquipo,copia:vCopia,admin:vAdmin,ped:vPed,presup:vPresup,pe:vPe,eventos:vEventos,avisos:vAvisos,cartas:vCartas,ventas:vVentas,reservas:vReservas}[v]();
@@ -1990,7 +1991,7 @@ function subscribe(){
 }
 try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')}catch(e){}
 // Versión de la app: si se publica una nueva, aparece el aviso para actualizar
-const APP_V='2026-11-29n';
+const APP_V='2026-11-29o';
 async function chequearVersion(){
   try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const APP_V='([^']+)'/);
     if(m&&m[1]!==APP_V&&!document.querySelector('#nuevaV')){const d=document.createElement('button');d.id='nuevaV';d.dataset.act='recargar';d.innerHTML='✨ Hay una versión nueva de la app · <b>Actualizar</b>';document.body.appendChild(d)}}catch(e){}
