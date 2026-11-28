@@ -706,10 +706,11 @@ async function rvListaPDF(dia){
   await guardarPDF(pdf,`Lista ingreso ${dia}.pdf`);
 }
 const SECT_ORD=['Villa Aluminé','Salón Falucho','Chiquita','Mara'];
-const rvEventos=dia=>(S.res||[]).filter(r=>r.tipo==='evento'&&r.fecha===dia&&rvL().sect.includes(r.sector)&&(r.estado==='confirmado'||r.estado==='enviado')).sort((a,b)=>{const i=x=>{const k=SECT_ORD.indexOf(x);return k<0?99:k};return i(a.sector)-i(b.sector)||(a.hora||'').localeCompare(b.hora||'')});
-const rvEvTxt=e=>[e.titulo||e.cliente,e.invitados?`${e.invitados} invitados`:'',e.menuTipo||'',e.hora||''].filter(Boolean).join(' · ')+(e.estado==='confirmado'?'':' (a confirmar)');
+const evTurno=e=>{if(e.turno)return e.turno;const m=String(e.hora||'').match(/(\d{1,2})/);if(m){const h=+m[1];return h>=6&&h<18?'villa':'mara'}return e.sector==='Villa Aluminé'?'villa':'mara'};
+const rvEventos=dia=>(S.res||[]).filter(r=>r.tipo==='evento'&&r.fecha===dia&&evTurno(r)===rvLoc()&&(r.estado==='confirmado'||r.estado==='enviado')).sort((a,b)=>{const i=x=>{const k=SECT_ORD.indexOf(x);return k<0?99:k};return i(a.sector)-i(b.sector)||(a.hora||'').localeCompare(b.hora||'')});
+const rvEvTxt=e=>[e.titulo||e.cliente,e.invitados?`${e.invitados} invitados`:'',e.menuTipo||'',e.hora?e.hora+(/hs$/.test(e.hora)?'':' hs'):'',e.nota||''].filter(Boolean).join(' · ')+(e.estado==='confirmado'?'':' (a confirmar)');
 function rvEvHTML(dia){const E=rvEventos(dia);if(!E.length)return '';const G={};E.forEach(e=>(G[e.sector||'Sin sector']=G[e.sector||'Sin sector']||[]).push(e));
-  return `<div class="rv-ev"><h4>Eventos del día</h4>${Object.entries(G).map(([sec,L])=>`<div class="rv-evs"><b>${esc(sec)}</b>${L.map(e=>`<div class="rv-evr${e.estado==='confirmado'?'':' rv-evp'}">${esc(rvEvTxt(e))}</div>`).join('')}</div>`).join('')}</div>`}
+  return `<div class="rv-ev"><h4>${dia===dayKey(Date.now())?'Hoy hay ':''}${E.length} evento${E.length===1?'':'s'}${dia===dayKey(Date.now())?'':' este día'}</h4>${Object.entries(G).map(([sec,L])=>`<div class="rv-evs"><b>${esc(sec)}</b>${L.map(e=>`<div class="rv-evr${e.estado==='confirmado'?'':' rv-evp'}">${esc(rvEvTxt(e))}</div>`).join('')}</div>`).join('')}</div>`}
 function rvResumenData(dia){
   const A=rvActivas(rvLista('resto',dia)).sort(rvOrd);
   const grupos=[...rvMenus(),['','Sin menú elegido']].map(([k,t])=>{const L=A.filter(r=>(r.menu||'')===k);return {k,t,L,pers:L.reduce((s,r)=>s+num(r.personas),0),diet:RV_DIET.map(([dk,i,dt])=>[i,dt,L.reduce((s,r)=>s+num(r[dk]),0)]).filter(x=>x[2]),su:k==='sushi'?RV_SUSHI.map(([sk,st])=>[st,L.reduce((s,r)=>s+num(r[sk]),0)]).filter(x=>x[1]):[]}}).filter(g=>g.L.length);
@@ -992,25 +993,26 @@ async function peAccion(a,b,id){
   }catch(e){if(e.message!=='sin cliente'){S.note=errMsg(e);render(true)}}
 }
 function vEventos(){
-  ensurePresup();
+  ensurePresup();ensureRes();
   const head=`<div class="head"><div><h2>📅 Eventos</h2><p class="sub">Todos los eventos presupuestados, por fecha. Tocá uno para abrirlo.</p></div><a class="btn" href="#presup">🧾 Presupuestos</a></div>`;
   if(!S.presup)return head+'<p class="empty">Cargando…</p>';
   const hoy=new Date(),mk=S.calM||`${hoy.getFullYear()}-${String(hoy.getMonth()+1).padStart(2,'0')}`,[Y,Mo]=mk.split('-').map(Number);
-  const ver=S.calPerd?S.presup:S.presup.filter(p=>p.estado!=='perdido');
+  const drv=(S.res||[]).filter(r=>r.tipo==='evento'&&r.fuente==='drive').map(r=>({...r,drive:true}));
+  const ver=[...(S.calPerd?S.presup:S.presup.filter(p=>p.estado!=='perdido')),...drv];
   const delMes=ver.filter(p=>p.fecha&&p.fecha.startsWith(mk)).sort((a,b)=>a.fecha.localeCompare(b.fecha));
   const porDia={};delMes.forEach(p=>{(porDia[p.fecha]=porDia[p.fecha]||[]).push(p)});
   const choque=ps=>{const c={};ps.filter(p=>p.estado==='confirmado').forEach(p=>c[p.sector]=(c[p.sector]||0)+1);return Object.values(c).some(n=>n>1)};
   const primero=(new Date(Y,Mo-1,1).getDay()+6)%7,dias=new Date(Y,Mo,0).getDate(),celdas=[];
   for(let i=0;i<primero;i++)celdas.push('<div class="cal-d cal-v"></div>');
   for(let d=1;d<=dias;d++){const f=`${mk}-${String(d).padStart(2,'0')}`,ps=porDia[f]||[],es=hoy.getFullYear()===Y&&hoy.getMonth()+1===Mo&&hoy.getDate()===d;
-    celdas.push(`<div class="cal-d${es?' cal-hoy':''}${choque(ps)?' cal-choque':''}"><span class="cal-n">${d}</span>${ps.map(p=>`<button class="cal-e cal-${p.estado}" data-act="peAbrir" data-id="${p.id}" title="${esc(p.cliente)} · ${esc(p.sector)}">${esc((p.cliente||'').split(' ')[0])}<small>${esc(p.sector||'')}</small></button>`).join('')}</div>`)}
+    celdas.push(`<div class="cal-d${es?' cal-hoy':''}${choque(ps)?' cal-choque':''}"><span class="cal-n">${d}</span>${ps.map(p=>`<button class="cal-e cal-${p.estado}${p.drive?' cal-drv':''}" data-act="${p.drive?'evVer':'peAbrir'}" data-id="${p.id}" title="${esc(p.cliente)} · ${esc(p.sector)}">${esc((p.cliente||'').split(' ')[0])}<small>${esc(p.sector||'')}</small></button>`).join('')}</div>`)}
   const mes=new Date(Y,Mo-1,1).toLocaleDateString('es-AR',{month:'long',year:'numeric'});
   const prev=Mo===1?`${Y-1}-12`:`${Y}-${String(Mo-1).padStart(2,'0')}`,next=Mo===12?`${Y+1}-01`:`${Y}-${String(Mo+1).padStart(2,'0')}`;
   return head+`<div class="row" style="align-items:center;gap:8px;margin-bottom:10px"><button data-act="calM" data-id="${prev}">‹</button><h3 style="margin:0;flex:1;text-align:center;text-transform:capitalize">${mes}</h3><button data-act="calM" data-id="${next}">›</button></div>
   <div class="cal-ley"><span class="cal-e cal-confirmado">Confirmado</span><span class="cal-e cal-enviado">Enviado</span><span class="cal-e cal-borrador">Borrador</span><label class="meta" style="margin-left:auto"><input type="checkbox" data-act="calPerd" ${S.calPerd?'checked':''} style="width:auto;min-height:0;height:auto;margin:0 4px 0 0;vertical-align:middle"> Ver los que no se hicieron</label></div>
   <div class="cal">${['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'].map(d=>`<div class="cal-h">${d}</div>`).join('')}${celdas.join('')}</div>
   ${Object.keys(porDia).some(f=>choque(porDia[f]))?'<p class="note" style="margin-top:10px">⚠️ Hay días con dos eventos confirmados en el mismo sector (marcados en rojo).</p>':''}
-  <h3 style="margin:18px 0 8px">Este mes</h3>${delMes.length?`<div class="panel" style="padding-top:4px">${delMes.map(p=>{const [et,ec]=PE_EST[p.estado]||['',''];return `<button class="crow" data-act="peAbrir" data-id="${p.id}"><span><b>${fEv(p.fecha)} · ${esc(p.cliente||'')}</b><small>${esc(p.sector||'')} · ${esc(p.plNombre||'')}${p.hora?` · ${esc(p.hora)}`:''}${p.invitados?` · ${esc(p.invitados)} invitados`:''}</small></span><span class="badge ${ec}">${et}</span></button>`}).join('')}</div>`:'<p class="empty">No hay eventos este mes.</p>'}`;
+  <h3 style="margin:18px 0 8px">Este mes</h3>${delMes.length?`<div class="panel" style="padding-top:4px">${delMes.map(p=>{const [et,ec]=PE_EST[p.estado]||['',''];return `<button class="crow" data-act="${p.drive?'evVer':'peAbrir'}" data-id="${p.id}"><span><b>${fEv(p.fecha)} · ${esc(p.cliente||'')}</b><small>${esc(p.sector||'')} · ${esc(p.plNombre||'')}${p.hora?` · ${esc(p.hora)}`:''}${p.invitados?` · ${esc(p.invitados)} invitados`:''}</small></span><span class="badge ${ec}">${et}</span></button>`}).join('')}</div>`:'<p class="empty">No hay eventos este mes.</p>'}`;
 }
 function vPed(){
   const n=S.pedidos.filter(inLocal).filter(p=>p.estado==='enviado'||p.estado==='pendiente').length;
@@ -1810,6 +1812,7 @@ document.addEventListener('click',e=>{
   if(a==='recBorrarOk'){$('#sheet').innerHTML='';const rid0=S.recOpen;S.recOpen=null;S.recEdit=false;S.recDraft=null;deleteDoc(doc(db,'recetas',rid0)).then(()=>toast('Receta borrada.')).catch(e=>{S.note=errMsg(e)});render(true);return}
   if(a==='irA'){const f=b.dataset.f||'';if(f.startsWith('est:')){S.fEstado=f.slice(4);S.fProv='';S.fDia='';S.pVer=true;S.pOpen=null}if(f.startsWith('mant:'))S.fMant=f.slice(5);if(f.startsWith('pe:')){S.peF=f.slice(3);S.peElegir=false}location.hash=id;return}
   if(/^(pe|pl)[A-Z]/.test(a)){peAccion(a,b,id);return}
+  if(a==='evVer'){const e=(S.res||[]).find(x=>x.id===id);if(e)$('#sheet').innerHTML=`<div class="sheet" data-act="closeSheet"><div><h3>${esc(e.cliente)}</h3><p class="meta">${esc(fEv(e.fecha))} · ${esc(e.sector)}${e.hora?' · '+esc(e.hora)+' hs':''}${e.invitados?' · '+esc(e.invitados)+' invitados':''}</p>${e.tel?`<p>Tel: ${esc(e.tel)}</p>`:''}${e.nota?`<p>${esc(e.nota)}</p>`:''}<p class="meta">Cargado desde la planilla de eventos de Drive.</p><button style="width:100%" data-act="closeSheet">Cerrar</button></div></div>`;return}
   if(/^rv[A-Z]/.test(a)){if(a==='rvShare')return;if(a==='rvMsg'){setTimeout(()=>{if(b.closest('#sheet'))$('#sheet').innerHTML='';rvAccion(a,b,id)},400);return}e.preventDefault?.();rvAccion(a,b,id);return}
   if(a==='calM'){S.calM=id;render(true);return}
   if(a==='calPerd'){S.calPerd=!S.calPerd;render(true);return}
@@ -1981,7 +1984,7 @@ function subscribe(){
 }
 try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')}catch(e){}
 // Versión de la app: si se publica una nueva, aparece el aviso para actualizar
-const APP_V='2026-11-29i';
+const APP_V='2026-11-29j';
 async function chequearVersion(){
   try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const APP_V='([^']+)'/);
     if(m&&m[1]!==APP_V&&!document.querySelector('#nuevaV')){const d=document.createElement('button');d.id='nuevaV';d.dataset.act='recargar';d.innerHTML='✨ Hay una versión nueva de la app · <b>Actualizar</b>';document.body.appendChild(d)}}catch(e){}
