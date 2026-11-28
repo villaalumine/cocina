@@ -601,7 +601,8 @@ const rvDietTxt=r=>RV_DIET.filter(([k])=>num(r[k])>0).map(([k,i,t])=>`${num(r[k]
 const RV_QUIEN=['Mara Reservas','Matías Cochi','Mossstro','Quimey','Joni','Fran Ludueña','Manu','Leo Lucente','Fran Cochi','Polaco','Palomo'];
 const RV_TIPOS={resto:['','Restaurante'],vip:['','Mesas boliche']};
 const RV_LOCS={mara:{n:'Mara',full:'Mara Social Club',sect:['Mara','Chiquita','Salón Falucho'],tipos:['resto','vip']},villa:{n:'Villa Aluminé',full:'Villa Aluminé',sect:['Villa Aluminé'],tipos:['resto']}};
-const rvLoc=()=>S.rvLoc||'mara',rvL=()=>RV_LOCS[rvLoc()];
+const rvLocFijo=()=>esRecep()&&['mara','villa'].includes(me()?.local)?me().local:null;
+const rvLoc=()=>rvLocFijo()||S.rvLoc||'mara',rvL=()=>RV_LOCS[rvLoc()];
 const RV_VILLA={msgSena:'Hola {nombre}! Te escribimos de Villa Aluminé por tu reserva del {fecha} a las {hora} para {personas} personas. Para dejarla confirmada deberás hacer una seña de {seña}.\n\nCuando la hagas mandanos el comprobante por acá. ¡Gracias!',
   msgConf:'Hola {nombre}! Te escribimos de *Villa Aluminé* para reconfirmar tu reserva:\n\nDía: {fecha}\nHora: {hora}\nPersonas: {personas}\n\n¿Nos confirmás que vienen? Respondé este mensaje y listo.\n\nFalucho 32, Mar del Plata.\n\n¡Te esperamos!'};
 const RV_CFG0={sena:'',msgSena:'Hola {nombre}! Te escribimos de Mara Social Club por tu reserva del {fecha} a las {hora} para {personas} personas. Para dejarla confirmada deberás hacer una seña de {seña}.\n\nALIAS: SOCIALCLUBMARA.MDP\n\nCuando la hagas mandanos el comprobante por acá. ¡Gracias!',
@@ -731,7 +732,7 @@ function vRvResumen(){
 }
 function vReservas(){
   ensureRes();
-  if(!S.rvLoc){const h=dayKey(Date.now()),c=l=>(S.res||[]).filter(r=>r.fecha===h&&r.tipo!=='evento'&&r.estado!=='cancelada'&&(r.local||'mara')===l).length;
+  if(!S.rvLoc&&!rvLocFijo()){const h=dayKey(Date.now()),c=l=>(S.res||[]).filter(r=>r.fecha===h&&r.tipo!=='evento'&&r.estado!=='cancelada'&&(r.local||'mara')===l).length;
     return `<div class="head"><div><h2>Reservas</h2><p class="sub">Elegí el negocio.</p></div></div><div class="rv-locs">${[['villa','logo-villa.png','Villa Aluminé'],['mara','logo-mara.png','Mara']].map(([k,img,t])=>`<button class="rv-loc rv-loc-${k}" data-act="rvLoc" data-id="${k}"><b>${t}</b><small>${S.res?`Hoy: ${c(k)} reserva${c(k)===1?'':'s'}`:''}</small></button>`).join('')}</div>`}
   if(!rvL().tipos.includes(S.rvTipo||'resto'))S.rvTipo='resto';
   const T=S.rvTipo||'resto',dia=rvDia(),hoy=dayKey(Date.now());
@@ -1654,7 +1655,7 @@ function render(force){
   const html=pid?vPedido(pid):{panel:vPanel,recetario:vRecetario,mant:vMant,pedir:vPedir,solicitudes:vSolicitudes,pedidos:vPedidos,stock:vStock,catalogo:vCatalogo,equipo:vEquipo,copia:vCopia,admin:vAdmin,ped:vPed,presup:vPresup,pe:vPe,eventos:vEventos,avisos:vAvisos,cartas:vCartas,ventas:vVentas,reservas:vReservas}[v]();
   $('#main').innerHTML=(v!=='panel'&&!pid?volverBtn():'')+(S.note?`<p class="note">${esc(S.note)}</p>`:'')+html;
 }
-const volverBtn=()=>location.hash.slice(1)==='reservas'&&(S.rvD||S.rvComps||S.rvCfgOn||S.rvRes||S.rvVL)?'<button class="btn volver" data-act="rvCerrar">‹ Reservas</button>':location.hash.slice(1)==='reservas'&&S.rvLoc?'<button class="btn volver" data-act="rvLocSalir">‹ Villa / Mara</button>':location.hash.slice(1)==='pe'?'<a class="btn volver" href="#presup">‹ Presupuestos</a>':lvl()<=2&&location.hash.slice(1)==='solicitudes'?'<a class="btn volver" href="#avisos">‹ Solicitudes</a>':!soloVer()&&['pedir','pedidos'].includes(location.hash.slice(1))?'<a class="btn volver" href="#ped">‹ Pedidos</a>':esAdm()&&ADMIN_V.includes(location.hash.slice(1))?'<a class="btn volver" href="#admin">‹ Administración</a>':'<a class="btn volver" href="#panel">‹ Inicio</a>';
+const volverBtn=()=>location.hash.slice(1)==='reservas'&&(S.rvD||S.rvComps||S.rvCfgOn||S.rvRes||S.rvVL)?'<button class="btn volver" data-act="rvCerrar">‹ Reservas</button>':location.hash.slice(1)==='reservas'&&S.rvLoc&&!rvLocFijo()?'<button class="btn volver" data-act="rvLocSalir">‹ Villa / Mara</button>':location.hash.slice(1)==='pe'?'<a class="btn volver" href="#presup">‹ Presupuestos</a>':lvl()<=2&&location.hash.slice(1)==='solicitudes'?'<a class="btn volver" href="#avisos">‹ Solicitudes</a>':!soloVer()&&['pedir','pedidos'].includes(location.hash.slice(1))?'<a class="btn volver" href="#ped">‹ Pedidos</a>':esAdm()&&ADMIN_V.includes(location.hash.slice(1))?'<a class="btn volver" href="#admin">‹ Administración</a>':'<a class="btn volver" href="#panel">‹ Inicio</a>';
 document.addEventListener('focusout',()=>setTimeout(()=>{const a=document.activeElement;if(S.pending&&!(a&&a.closest&&a.closest('#main')&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)))render()},50));
 addEventListener('hashchange',()=>{S.recOpen=null;if(location.hash==='#reservas'){S.rvLoc=null;S.rvD=null;S.rvRes=false;S.rvVL=false}S.note='';render(true);scrollTo(0,0)});
 $('#localSel').addEventListener('change',e=>{S.local=e.target.value;try{localStorage.setItem('cocina.local',S.local)}catch(x){}render(true)});
@@ -1966,7 +1967,7 @@ function subscribe(){
 }
 try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')}catch(e){}
 // Versión de la app: si se publica una nueva, aparece el aviso para actualizar
-const APP_V='2026-11-29c';
+const APP_V='2026-11-29d';
 async function chequearVersion(){
   try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const APP_V='([^']+)'/);
     if(m&&m[1]!==APP_V&&!document.querySelector('#nuevaV')){const d=document.createElement('button');d.id='nuevaV';d.dataset.act='recargar';d.innerHTML='✨ Hay una versión nueva de la app · <b>Actualizar</b>';document.body.appendChild(d)}}catch(e){}
