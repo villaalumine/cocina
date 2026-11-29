@@ -890,7 +890,7 @@ const fEv=f=>{if(!f)return 'Sin fecha';const [y,m,d]=f.split('-').map(Number);re
 const diasDesde=t=>{const d=Math.floor((Date.now()-t)/864e5);return d<=0?'hoy':d===1?'ayer':`hace ${d} días`};
 const telWA=t=>{let n=String(t||'').replace(/\D/g,'');if(!n)return '';if(n.startsWith('00'))n=n.slice(2);if(n.startsWith('54')){if(!n.startsWith('549'))n='549'+n.slice(2)}else{if(n.startsWith('0'))n=n.slice(1);n='549'+n}return n};
 const randId=()=>{const a='ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789',b=crypto.getRandomValues(new Uint8Array(20));return [...b].map(x=>a[x%a.length]).join('')};
-const PUB_K=['marca','formato','cliente','tel','fecha','hora','invitados','sector','menuTipo','bloques','propina','precio','precioEf','precioOtros','nota','menores','extraPago'];
+const PUB_K=['marca','formato','cliente','tel','fecha','hora','invitados','sector','menuTipo','bloques','propina','precio','precioEf','precioOtros','nota','menores','men413','men03','extraPago'];
 const pubData=p=>{const o={t:Date.now()};PUB_K.forEach(k=>{if(p[k]!==undefined)o[k]=p[k]});return o};
 const linkPresup=pub=>`${location.origin}${location.pathname.replace(/[^/]*$/,'')}presupuesto.html?id=${pub}`;
 function peDesdePl(pl){
@@ -929,7 +929,10 @@ function vPe(){
   ${esPl?`<div class="panel"><h3 style="margin-top:0">Plantilla</h3><div class="pe-g"><label>Nombre${pfAttr('nombre',p.nombre)}</label><label>Encabezado<select data-pf="marca">${[['mara','Mara Social Club'],['villa','Villa Aluminé'],['ambos','Villa + Mara']].map(([v,t])=>`<option value="${v}" ${p.marca===v?'selected':''}>${t}</option>`).join('')}</select></label><label>Tamaño de hoja<select data-pf="formato"><option value="a4" ${p.formato!=='largo'?'selected':''}>A4</option><option value="largo" ${p.formato==='largo'?'selected':''}>Larga (como Finger food)</option></select></label><label>Tipo de menú${pfAttr('menuTipo',p.menuTipo)}</label><label>Propina${pfAttr('propina',p.propina)}</label><label>Precios<select data-pf="precio.modo"><option value="dos" ${dos?'selected':''}>Efectivo y otros medios</option><option value="uno" ${!dos?'selected':''}>Un solo valor (+IVA con tarjeta)</option></select></label></div><label style="display:block;margin-top:8px">Aviso abajo (opcional)${pfAttr('nota',p.nota,'Ej: El acceso a la discoteca MARA no está incluido…','ta')}</label></div>`
   :`<div class="panel"><h3 style="margin-top:0">Cliente y evento</h3><label style="display:block;margin-bottom:10px">Nombre del presupuesto (para vos y para el mensaje; no sale en el PDF)${pfAttr('titulo',p.titulo,'Ej: Coca-Cola · Fin de año')}</label><div class="pe-g"><label>Cliente${pfAttr('cliente',p.cliente,'Nombre')}</label><label>Teléfono (WhatsApp)${pfAttr('tel',p.tel,'Ej: 223 537 2414')}</label><label>Fecha<input type="date" data-pf="fecha" value="${esc(p.fecha||'')}"></label><label>Horario${pfAttr('hora',p.hora,'Ej: 21hs a 02hs')}</label><label>Invitados<input type="number" inputmode="numeric" data-pf="invitados" value="${esc(p.invitados||'')}"></label><label>Sector<select data-pf="sector">${[...new Set([...SECTORES,p.sector].filter(Boolean))].map(s=>`<option ${p.sector===s?'selected':''}>${esc(s)}</option>`).join('')}</select></label><label>Menú${pfAttr('menuTipo',p.menuTipo)}</label></div>
   <h3>Precios</h3><div class="pe-g">${dos?`<label>Efectivo, por persona<input inputmode="numeric" data-money data-pf="precioEf" value="${esc(p.precioEf||'')}" placeholder="Ej: 120000"></label><label>Otros medios, por persona<input inputmode="numeric" data-money data-pf="precioOtros" value="${esc(p.precioOtros||'')}" placeholder="Ej: 125000"></label>`:`<label>Valor por persona (efectivo)<input inputmode="numeric" data-money data-pf="precioEf" value="${esc(p.precioEf||'')}"></label>`}<label>Propina<input inputmode="numeric" data-money data-pf="propina" value="${esc(p.propina||'')}"></label></div>
-  ${p.invitados&&num(p.precioEf)?`<p class="meta" style="margin:8px 0 0">Total en efectivo: <b>${money(num(p.precioEf)*num(p.invitados))}</b>${dos&&num(p.precioOtros)?` · con otros medios: <b>${money(num(p.precioOtros)*num(p.invitados))}</b>`:''} (sin propina)</p>`:''}
+  <h4 style="margin:14px 0 6px">Menores</h4><div class="pe-g"><label>De 4 a 13 años (cantidad)<input inputmode="numeric" data-pf="men413" value="${esc(p.men413||'')}" placeholder="0"></label><label>De 0 a 3 años (cantidad)<input inputmode="numeric" data-pf="men03" value="${esc(p.men03||'')}" placeholder="0"></label></div>
+  <p class="meta" style="margin:6px 0 0">${num(p.precioEf)?`Menores de 4 a 13: <b>${money(num(p.precioEf)/2)}</b> c/u en efectivo${dos&&num(p.precioOtros)?` · <b>${money(num(p.precioOtros)/2)}</b> con otros medios`:''} (50%). De 0 a 3: sin cargo.`:'Cargá el precio por persona y se calcula solo el de los menores (50%).'}</p>
+  <label class="row" style="gap:8px;align-items:center;margin-top:8px;font-weight:400"><input type="checkbox" data-pf="menores" ${p.menores||num(p.men413)||num(p.men03)?'checked':''} style="width:auto;min-height:0"> Mostrar el precio de menores en el presupuesto</label>
+  ${(()=>{const inv=num(p.invitados),m4=num(p.men413),m0=num(p.men03),ad=Math.max(0,inv-m4-m0),t=x=>ad*x+m4*x/2;return inv&&num(p.precioEf)?`<p class="meta" style="margin:8px 0 0">${m4||m0?`${ad} adultos${m4?` + ${m4} de 4-13`:''}${m0?` + ${m0} de 0-3`:''} (de ${inv} invitados) · `:''}Total en efectivo: <b>${money(t(num(p.precioEf)))}</b>${dos&&num(p.precioOtros)?` · con otros medios: <b>${money(t(num(p.precioOtros)))}</b>`:''} (sin propina)</p>`:''})()}
   <label style="display:block;margin-top:8px">Aviso abajo (opcional)${pfAttr('nota',p.nota,'','ta')}</label></div>`}
   <h3 style="margin:18px 0 8px">Menú, bebidas y extras</h3><p class="meta" style="margin-top:-4px">Cambiá lo que el cliente pidió distinto. Lo de la plantilla no se toca.</p>${bl}
   <div class="pe-bar">${esPl?`<button class="pri" data-act="plGuardar">Guardar plantilla</button><button data-act="pePrev">👁 Ver cómo queda</button>`:`<button class="pri" data-act="peWA">📲 Enviar por WhatsApp</button><button data-act="peGuardar">Guardar</button><button data-act="pePrev">👁 Ver cómo queda</button><button data-act="pePDF">📄 PDF</button>`}</div>
@@ -941,7 +944,7 @@ function peSet(path,val){
   const p=S.pe,k=path.split('.');
   if(k[0]==='b'){const b=p.bloques[+k[1]];if(k[2]==='titulo')b.titulo=val;else if(k[2]==='x')b.x=val;else if(k[2]==='lista')b.items=val.split('\n').map(s=>s.trim()).filter(Boolean);else b.items[+k[2]][k[3]]=val;return}
   if(path==='precio.modo'){p.precio={...(p.precio||{}),modo:val};render(true);return}
-  p[path]=['propina','precioEf','precioOtros'].includes(path)?num(String(val).replace(/\./g,'').replace(/\D/g,'')):val;
+  p[path]=['propina','precioEf','precioOtros','men413','men03'].includes(path)?num(String(val).replace(/\./g,'').replace(/\D/g,'')):val;
 }
 const evDoc=(id,p)=>({tipo:'evento',pid:id,fecha:p.fecha||'0000',cliente:p.cliente||'',titulo:p.titulo||'',sector:p.sector||'',hora:p.hora||'',invitados:p.invitados||'',menuTipo:p.menuTipo||p.plNombre||'',plNombre:p.plNombre||'',estado:p.estado||'borrador',editado:Date.now()});
 async function evSync(id,p){if(!p||!p.fecha||p.estado==='borrador'||p.estado==='perdido')return deleteDoc(doc(db,'reservas','ev_'+id)).catch(()=>{});return setDoc(doc(db,'reservas','ev_'+id),evDoc(id,p))}
@@ -1918,7 +1921,7 @@ document.addEventListener('input',e=>{const t=e.target;if(!t.matches||!t.matches
  const mo=new MutationObserver(ms=>ms.forEach(m=>m.addedNodes.forEach(n=>{if(n.nodeType===1){if(n.matches('input[data-money]'))fmtAll(n.parentNode);else fmtAll(n)}})));
  ['#main','#sheet'].forEach(q=>{const el=document.querySelector(q);if(el)mo.observe(el,{childList:true,subtree:true})});}
 document.addEventListener('input',e=>{
-  if(e.target.dataset&&e.target.dataset.pf!==undefined&&S.pe){peSet(e.target.dataset.pf,e.target.value);return}
+  if(e.target.dataset&&e.target.dataset.pf!==undefined&&S.pe){peSet(e.target.dataset.pf,e.target.type==='checkbox'?e.target.checked:e.target.value);return}
   if(e.target.dataset?.rv!==undefined&&S.rvD){S.rvD[e.target.dataset.rv]=e.target.value;return}
   if(e.target.dataset?.rvc!==undefined&&S.rvCfgD){S.rvCfgD[e.target.dataset.rvc]=e.target.value;return}
   if(e.target.matches('[data-rvbus]')){S.rvBus=e.target.value;const p=e.target.selectionStart;render(true);const n=$('[data-rvbus]');if(n){n.focus();try{n.setSelectionRange(p,p)}catch(x){}}return}
@@ -1949,6 +1952,7 @@ document.addEventListener('input',e=>{
 });
 document.addEventListener('change',e=>{
   const t=e.target;
+  if(S.pe&&t.dataset?.pf!==undefined){if(t.type==='checkbox')peSet(t.dataset.pf,t.checked);if(['men413','men03','precioEf','precioOtros','invitados','menores'].includes(t.dataset.pf)){render(true);return}}
   if(t.matches('input[data-rvcompform]')&&t.files?.[0]){S.rvCompFile=t.files[0];t.value='';render(true);return}
   if(t.matches('input[data-rvcomp]')&&t.files?.[0]){$('#sheet').innerHTML='';rvComprobante(t.files[0],t.dataset.rvcomp);t.value='';return}
   if(t.matches('[data-rvdia]')&&t.value){S.rvDia=t.value;render(true);return}
@@ -2007,7 +2011,7 @@ function subscribe(){
 }
 try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')}catch(e){}
 // Versión de la app: si se publica una nueva, aparece el aviso para actualizar
-const APP_V='2026-11-29q';
+const APP_V='2026-11-29r';
 async function chequearVersion(){
   try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const APP_V='([^']+)'/);
     if(m&&m[1]!==APP_V&&!document.querySelector('#nuevaV')){const d=document.createElement('button');d.id='nuevaV';d.dataset.act='recargar';d.innerHTML='✨ Hay una versión nueva de la app · <b>Actualizar</b>';document.body.appendChild(d)}}catch(e){}

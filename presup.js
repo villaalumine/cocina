@@ -30,13 +30,15 @@ export function lineasCliente(p) {
     `Invitados: ${p.invitados || ''}   Sector: ${p.sector || ''} - Menú: ${p.menuTipo || ''}`,
   ];
 }
+export const hayMenores = p => !!(p.menores || Number(p.men413) || Number(p.men03));
+const lineaMenores = (p, dos) => hayMenores(p) && Number(p.precioEf) ? [`Menores de 4 a 13 años: ${pesos(Number(p.precioEf) / 2)}${dos && Number(p.precioOtros) ? ` en efectivo / ${pesos(Number(p.precioOtros) / 2)} otros medios` : ''} · de 0 a 3 años: sin cargo`] : [];
 export function lineasPrecio(p) {
   if ((p.precio?.modo || 'dos') === 'uno') return {
-    bold: [`VALOR POR PERSONA ${pesos(p.precioEf)}* (precio promocional pagando en efectivo)`],
+    bold: [`VALOR POR PERSONA ${pesos(p.precioEf)}* (precio promocional pagando en efectivo)`, ...lineaMenores(p, false)],
     ita: ['(*) En caso de abonar con tarjeta de crédito, débito, transferencia bancaria o requerir Factura A, se deberá SUMAR el IVA correspondiente (21%).'],
   };
   return {
-    bold: [`Pagando en efectivo valor por persona ${pesos(p.precioEf)}*`, `Pagando con otros medios de pago valor por persona ${pesos(p.precioOtros)}*`],
+    bold: [`Pagando en efectivo valor por persona ${pesos(p.precioEf)}*`, `Pagando con otros medios de pago valor por persona ${pesos(p.precioOtros)}*`, ...lineaMenores(p, true)],
     ita: ['Formas de pago: crédito 1 pago, débito, transferencia bancaria.', '(*) En caso de requerir Factura A, se deberá SUMAR el IVA correspondiente (21%).'],
   };
 }
@@ -112,7 +114,7 @@ async function armar(p, logos, K) {
   caja([[propinaTxt(p), 'reg', 10.6 * K, 'c']]);
   if (p.nota) caja([[p.nota, 'reg', 10.6 * K, 'c']]);
   const pr = lineasPrecio(p);
-  const F = 9.6 * K; caja([...pr.bold.map(t => [t, 'bold', 11.4 * K, 'c']), ...pr.ita.map(t => [t, 'itb', F, 'c']), ['CONDICIONES DE PAGO', 'bold', F, 'left'], [CONDICIONES, 'itb', F, 'left'], ...(p.menores ? [[MENORES, 'itb', F, 'left']] : []), ...(p.extraPago ? [[p.extraPago, 'itb', F, 'left']] : [])], CAJA2);
+  const F = 9.6 * K; caja([...pr.bold.map(t => [t, 'bold', 11.4 * K, 'c']), ...pr.ita.map(t => [t, 'itb', F, 'c']), ['CONDICIONES DE PAGO', 'bold', F, 'left'], [CONDICIONES, 'itb', F, 'left'], ...(hayMenores(p) ? [[MENORES, 'itb', F, 'left']] : []), ...(p.extraPago ? [[p.extraPago, 'itb', F, 'left']] : [])], CAJA2);
   pie();
   return pdf;
 }
@@ -142,7 +144,7 @@ export function presupHTML(p, logos = {}) {
   }
   const pr = lineasPrecio(p);
   s += `<div class="pz-b">${esc(propinaTxt(p))}</div>${p.nota ? `<div class="pz-b">${esc(p.nota)}</div>` : ''}
-  <div class="pz-p">${pr.bold.map(t => `<b>${esc(t)}</b>`).join('')}${pr.ita.map(t => `<div class="c">${esc(t)}</div>`).join('')}<u>CONDICIONES DE PAGO</u><div>${esc(CONDICIONES)}</div>${p.menores ? `<div style="margin-top:6px">${esc(MENORES)}</div>` : ''}${p.extraPago ? `<div style="margin-top:6px">${esc(p.extraPago)}</div>` : ''}</div>
+  <div class="pz-p">${pr.bold.map(t => `<b>${esc(t)}</b>`).join('')}${pr.ita.map(t => `<div class="c">${esc(t)}</div>`).join('')}<u>CONDICIONES DE PAGO</u><div>${esc(CONDICIONES)}</div>${hayMenores(p) ? `<div style="margin-top:6px">${esc(MENORES)}</div>` : ''}${p.extraPago ? `<div style="margin-top:6px">${esc(p.extraPago)}</div>` : ''}</div>
   <div class="pz-f"><span>Falucho N.º 32</span><span>Cabo Corrientes</span><span>Mar del Plata</span></div></div>`;
   return s;
 }
