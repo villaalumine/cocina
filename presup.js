@@ -30,8 +30,8 @@ export function lineasCliente(p) {
     `Invitados: ${p.invitados || ''}   Sector: ${p.sector || ''} - Menú: ${p.menuTipo || ''}`,
   ];
 }
-export const hayMenores = p => !!(p.menores || Number(p.men413) || Number(p.men03));
-const lineaMenores = (p, dos) => hayMenores(p) && Number(p.precioEf) ? [`Menores de 4 a 13 años: ${pesos(Number(p.precioEf) / 2)}${dos && Number(p.precioOtros) ? ` en efectivo / ${pesos(Number(p.precioOtros) / 2)} otros medios` : ''} · de 0 a 3 años: sin cargo`] : [];
+export const hayMenores = p => !!p.menores;
+const lineaMenores = () => [];
 export function lineasPrecio(p) {
   if ((p.precio?.modo || 'dos') === 'uno') return {
     bold: [`VALOR POR PERSONA ${pesos(p.precioEf)}* (precio promocional pagando en efectivo)`, ...lineaMenores(p, false)],
@@ -43,7 +43,7 @@ export function lineasPrecio(p) {
   };
 }
 export const CONDICIONES = 'El valor del presupuesto tiene una validez de 5 días corridos; vencido dicho plazo, la cotización deberá ser actualizada. Para confirmar la fecha del evento, se deberá abonar una seña mínima del 50% del valor total. El saldo restante podrá cancelarse en dólares estadounidenses o en pesos argentinos calculados al tipo de cambio "compra dólar MEP" vigente al día de abonarlo.';
-export const MENORES = 'Precio menores: 0 a 3 años: sin cargo / 4 a 13 años: 50% del valor de la tarjeta de adulto / desde 14 años: tarjeta completa (valor adulto).';
+export const MENORES = 'Precio menores: 0 a 3 años: sin cargo / 4 a 13 años: 50% del valor de la tarjeta de adulto.';
 export const propinaTxt = p => `Propina no incluida: la propina destinada a nuestro equipo de trabajo (${pesos(p.propina)}) es de carácter obligatorio y se cobrará de manera anticipada. ¡Desde ya, muchas gracias por su comprensión!`;
 
 // Bloques sin contenido no se muestran (para que no quede un título solo)
