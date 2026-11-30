@@ -605,6 +605,7 @@ const evDrive=()=>{ensureEvDrive();return S.evDrive||[]};
 // ======== RESERVAS (Mara de noche) ========
 const RES_ROLES=['Administración','Gerente','Encargado/a','Recepción'];
 const canRes=()=>S.owner||RES_ROLES.includes(me()?.rol);
+const canResEd=()=>S.owner||['Administración','Encargado/a','Recepción'].includes(me()?.rol);
 const esRecep=()=>!S.owner&&me()?.rol==='Recepción';
 const canResCfg=()=>S.owner||me()?.rol==='Administración';
 const RV_MENUS=[['carta','A la carta'],['finger','Finger food'],['pasos','Menú pasos'],['sushi','Menú sushi']];
@@ -670,14 +671,14 @@ function rvCard(r){
     if(!r.conf&&tel)ch.push(`<a class="rv-ch wa" href="${esc(rvWA(r,'conf'))}" target="_blank" rel="noopener" data-act="rvMsg" data-id="${r.id}" data-k="confPedida">${r.tipo==='an'?'Enviar confirmación':'Reconfirmar'}</a>`);
     ch.push(`<button class="rv-ch ${r.conf?'ok':'pe'}" data-act="rvTog" data-id="${r.id}" data-k="conf">${r.conf?'✓ Confirmado':'Confirmado'}</button>`);
     ch.push(`<button class="rv-ch del" data-act="rvElim" data-id="${r.id}">Eliminar</button>`);
-    acts=`<div class="rv-chs">${ch.join('')}</div>`;
+    acts=canResEd()?`<div class="rv-chs">${ch.join('')}</div>`:'';
   }
   const info=[vip?'':r.hora?`<b class="rv-h">${esc(rvHora(r.hora))}</b>`:'',`<b>${esc(r.nombre||'(sin nombre)')}</b>`,`${esc(r.personas||'?')} pers.`].filter(Boolean).join(' · ')+(!vip&&rvMenuStr(r)?` <span class="rv-menu">${esc(rvMenuStr(r))}</span>`:'')+(r.sectorV?` <span class="rv-menu rv-sec">${esc(r.sectorV)}</span>`:'');
   const diet=rvDietTxt(r);
   const falta=can?[]:[vip?(!r.pagoOk?'pago':''):(num(r.sena)>0&&!r.senaOk?'seña':''),!r.conf?'confirmar':''].filter(Boolean);
   const estTag=can?'':falta.length?`<span class="rv-falta">Falta ${falta.join(' y ')}</span>`:'<span class="rv-ok2">Todo listo ✓</span>';
   const sub=[r.tel?`${esc(r.tel)}`:'',r.tipo==='an'&&num(r.sena)?`Seña ${money(r.sena)}${r.medioSena?' ('+esc(r.medioSena.toLowerCase())+')':''}${r.senaOk?` · saldo ${money(anTotal({...r,adultos:num(r.adultos)||(num(r.men413)||num(r.men03)?0:num(r.personas))})-num(r.sena))}`:''}`:'',r.tipo==='an'&&num(r.precioPP)?`${num(r.adultos)||num(r.personas)} adultos${num(r.men413)?` · ${num(r.men413)} de 4-13`:''}${num(r.men03)?` · ${num(r.men03)} de 0-3`:''} · total ${money(anTotal({...r,adultos:num(r.adultos)||(num(r.men413)||num(r.men03)?0:num(r.personas))}))}`:'',vip&&num(r.precio)?`Mesa ${money(r.precio)}${num(r.consumo)?` · consumo ${money(r.consumo)}`:''}`:'',r.de?`Pasó: ${esc(r.de)}`:'',r.comp?'con comprobante':'',(()=>{const n=rvNombres(r).length,p=num(r.personas);return n?`${n}${p?'/'+p:''} nombres`:p?'sin nombres':''})()].filter(Boolean).join(' · ');
-  return `<div class="rv-card${can?' rv-can':''}${!can&&!rvPend(r)?' rv-full':''}"><button class="rv-top" data-act="rvEdit" data-id="${r.id}">${estTag}<span>${info}${can?' <span class="badge b-dif">Cancelada</span>':''}</span><small>${sub}</small>${rvSushiTxt(r)?`<small>Sushi: ${rvSushiTxt(r)}</small>`:''}${diet?`<small class="rv-diet">${diet}</small>`:''}${r.nota?`<small class="rv-nota">${esc(r.nota)}</small>`:''}</button>${acts}</div>`;
+  return `<div class="rv-card${can?' rv-can':''}${!can&&!rvPend(r)?' rv-full':''}"><button class="rv-top" ${canResEd()?`data-act="rvEdit" data-id="${r.id}"`:''}>${estTag}<span>${info}${can?' <span class="badge b-dif">Cancelada</span>':''}</span><small>${sub}</small>${rvSushiTxt(r)?`<small>Sushi: ${rvSushiTxt(r)}</small>`:''}${diet?`<small class="rv-diet">${diet}</small>`:''}${r.nota?`<small class="rv-nota">${esc(r.nota)}</small>`:''}</button>${acts}</div>`;
 }
 function rvForm(){
   const d=S.rvD,vip=d.tipo==='vip',an=d.tipo==='an',f=(k,l,ph,t)=>`<label>${l}<input data-rv="${k}" value="${esc(d[k]??'')}" placeholder="${esc(ph||'')}"${t==='n'?' inputmode="numeric"':t==='m'?' inputmode="numeric" data-money':t==='tel'?' type="tel" inputmode="tel"':''}></label>`;
@@ -771,7 +772,7 @@ function vReservas(){
     return `<div class="head"><div><h2>Reservas</h2><p class="sub">Elegí el negocio.</p></div></div><div class="rv-locs">${[['villa','logo-villa.png','Villa Aluminé'],['mara','logo-mara.png','Mara']].map(([k,img,t])=>`<button class="rv-loc rv-loc-${k}" data-act="rvLoc" data-id="${k}"><b>${t}</b><small>${S.res?`Hoy: ${c(k)} reserva${c(k)===1?'':'s'}`:''}</small></button>`).join('')}</div>`}
   if(!rvL().tipos.includes(S.rvTipo||'resto'))S.rvTipo='resto';
   const T=S.rvTipo||'resto',dia=rvDia(),hoy=dayKey(Date.now());
-  const head=`<div class="head"><div><h2>Reservas · ${esc(rvL().n)}</h2><p class="sub">Cargá acá las reservas que llegan por WhatsApp. Todos ven lo mismo al instante.</p></div><div class="row" style="gap:8px;flex-wrap:wrap"><button class="pri" data-act="rvNueva">+ Nueva reserva</button></div></div>
+  const head=`<div class="head"><div><h2>Reservas · ${esc(rvL().n)}</h2><p class="sub">Cargá acá las reservas que llegan por WhatsApp. Todos ven lo mismo al instante.</p></div><div class="row" style="gap:8px;flex-wrap:wrap">${canResEd()?'<button class="pri" data-act="rvNueva">+ Nueva reserva</button>':'<span class="meta">Solo lectura</span>'}</div></div>
   <div class="chips rv-tabs">${Object.entries(RV_TIPOS).filter(([k])=>rvL().tipos.includes(k)).map(([k,[i,t]])=>`<button class="chip ${T===k?'on':''}" data-act="rvTipo" data-id="${k}">${t}</button>`).join('')}</div>`;
   if(S.resErr==='permission-denied')return head+'<p class="note">Todavía no está habilitado el permiso para Reservas. Avisale a Matías.</p>';
   if(!S.res)return head+'<p class="empty">Cargando…</p>';
@@ -806,7 +807,7 @@ function vReservas(){
   ${menus||diets?`<button class="rv-cocina" data-act="rvResumen"><h4>Resumen de reservas <small>(personas) · tocá para ver el detalle ›</small></h4>${menus?`<div class="rs-g">${menus}</div>`:''}${diets?`<div class="rs-d">${diets}</div>`:''}</button>`:''}
   ${rvActivas([...rvLista('resto',dia),...rvLista('vip',dia),...rvLista('an',dia)]).length?`<button class="rv-exp" data-act="rvVerLista">Ver lista de ingreso</button>`:''}
   ${L.length?L.map(rvCard).join(''):`<p class="empty">No hay ${T==='vip'?'mesas vendidas':'reservas'}${T==='an'?' para Año Nuevo todavía':' para este día'}.</p>`}
-  ${dia<hoy?'':`<button class="rv-add" data-act="rvNueva">+ Agregar ${T==='vip'?'mesa':'reserva'} para ${esc(rvDiaTxt(dia).toLowerCase())}</button>`}`;
+  ${dia<hoy?'':`<button class="rv-add" data-act="rvNueva" ${canResEd()?'':'hidden'}>+ Agregar ${T==='vip'?'mesa':'reserva'} para ${esc(rvDiaTxt(dia).toLowerCase())}</button>`}`;
 }
 async function rvComprobante(file,id,r0){
   const r=r0||S.res.find(x=>x.id===id);if(!r)return;let data='',tipo='img';
@@ -839,6 +840,7 @@ function vComprobantes(){
   ${Object.keys(porDia).map(k=>`<h4 style="margin:14px 0 6px">Subidos ${esc(rvDiaTxt(k).toLowerCase())} · ${money(porDia[k].reduce((s,r)=>s+(r.tipo==='vip'?num(r.precio):num(r.sena)),0))}</h4>${porDia[k].map(r=>`<button class="crow" data-act="rvVer" data-id="${r.id}"><span><b>${esc(r.nombre)}</b><small>Reserva ${esc(rvDiaTxt(r.fecha).toLowerCase())} · subió ${esc(nameOf(r.comp.por))} ${hora(r.comp.t)}${r.estado==='cancelada'?' · CANCELADA':''}</small></span><span class="cpre">${money(r.tipo==='vip'?num(r.precio):num(r.sena))} ›</span></button>`).join('')}`).join('')||'<p class="empty">No hay comprobantes en este período.</p>'}</div>`;
 }
 async function rvAccion(a,b,id){
+  if(!canResEd()&&/^rv(Nueva|Edit|Guardar|Cancelar|Reactivar|Borrar|Tog|TogC|Elim|ElimOk|Sena|MC|Diet|Menu|Medio|CompBorrar|CfgGuardar)$/.test(a)){toast('Solo recepción, encargados y administración pueden cargar o cambiar reservas.');return}
   try{
     if(a==='rvLoc'){S.rvLoc=id;try{localStorage.setItem('cocina.rvLoc',id)}catch(x){}S.rvD=null;S.rvRes=false;render(true);scrollTo(0,0);return}
     if(a==='rvLocSalir'){S.rvLoc=null;S.rvD=null;S.rvRes=false;S.rvVL=false;render(true);scrollTo(0,0);return}
@@ -2024,7 +2026,7 @@ function subscribe(){
 }
 try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')}catch(e){}
 // Versión de la app: si se publica una nueva, aparece el aviso para actualizar
-const APP_V='2026-11-30g';
+const APP_V='2026-11-30h';
 async function chequearVersion(){
   try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const APP_V='([^']+)'/);
     if(m&&m[1]!==APP_V&&!document.querySelector('#nuevaV')){const d=document.createElement('button');d.id='nuevaV';d.dataset.act='recargar';d.innerHTML='✨ Hay una versión nueva de la app · <b>Actualizar</b>';document.body.appendChild(d)}}catch(e){}
