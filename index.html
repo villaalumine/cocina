@@ -118,6 +118,7 @@ nav.tabs a{position:relative}.tabn{position:absolute;top:2px;right:2px;backgroun
 .rl-sec{margin:16px 0 8px}.rl-card{margin-bottom:10px;padding:12px 14px}.rl-t{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}.rl-t span{color:#6b7280}.rl-n{margin:8px 0 4px;padding-left:24px;columns:2;column-gap:20px}.rl-n li{padding:2px 0;break-inside:avoid}.rl-v{color:#9ca3af}
 .rv-sena-auto{margin:10px 0 0;padding:10px 12px;border-radius:12px;background:#e7f5ec;border:1px solid #9fd3b0;color:#1f5e33;display:grid;gap:3px;font-size:14.5px}.rv-sena-big{font-size:18px;margin-top:4px}
 .cal-dd{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;cursor:pointer;font:inherit;color:inherit}.cal-sel{outline:3px solid #e5532d;outline-offset:-3px}.cal-dots{display:flex;gap:3px;flex-wrap:wrap}.cal-dot{width:8px;height:8px;border-radius:50%;background:#9ca3af}.cal-dot.cal-confirmado{background:#1f7a3a}.cal-dot.cal-enviado{background:#e6b85c}.cal-cnt{font-size:11px;opacity:.75}
+.ev-sec{margin:14px 0 6px;font:700 17px "Barlow Condensed",sans-serif;border-bottom:2px solid var(--line);padding-bottom:2px}.ev-libre{margin:0 0 4px;opacity:.6}
 .rv-an{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin:6px 0 12px}.rv-an h4{margin:0 0 8px;font:700 19px "Barlow Condensed",sans-serif}.rv-an p{margin:6px 0 0}.rv-bar{height:12px;border-radius:99px;background:var(--line);overflow:hidden}.rv-bar i{display:block;height:100%;border-radius:99px}.rv-bar2{display:flex}.rv-bar2 i{border-radius:0}.rv-an-st{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.rv-sec{background:#e8eef7;color:#24303f}
 .rv-exp{width:100%;margin:0 0 12px;font-weight:700}
 .rv-cocina{display:block;width:100%;text-align:left;cursor:pointer}.rs-card h3{display:flex;justify-content:space-between;align-items:baseline;margin:0 0 4px}.rs-card h3 small{font-weight:400;font-size:13px}.rs-dl{margin:0 0 6px;color:#1f7a3a;font-weight:600}.rs-r{display:flex;flex-direction:column;padding:6px 0;border-top:1px solid var(--line)}.rs-r small{font-size:13.5px}
@@ -1027,7 +1028,8 @@ function vEventos(){
   const ver=[...(S.calPerd?S.presup:S.presup.filter(p=>p.estado!=='perdido')),...drv];
   const delMes=ver.filter(p=>p.fecha&&p.fecha.startsWith(mk)).sort((a,b)=>a.fecha.localeCompare(b.fecha));
   const porDia={};delMes.forEach(p=>{(porDia[p.fecha]=porDia[p.fecha]||[]).push(p)});
-  const choque=ps=>{const c={};ps.filter(p=>p.estado==='confirmado').forEach(p=>c[p.sector]=(c[p.sector]||0)+1);return Object.values(c).some(n=>n>1)};
+  const rng=p=>{const m=String(p.hora||'').match(/(\d{1,2})(?::(\d{2}))?(?:\s*a\s*(\d{1,2})(?::(\d{2}))?)?/);if(!m)return null;const a=+m[1]*60+(+m[2]||0);let b=m[3]!=null?+m[3]*60+(+m[4]||0):a+240;if(b<=a)b+=1440;return [a,b]};
+  const choque=ps=>{const C=ps.filter(p=>p.estado==='confirmado'&&p.sector&&p.sector!=='Mara');for(let i=0;i<C.length;i++)for(let j=i+1;j<C.length;j++){if(C[i].sector!==C[j].sector)continue;const x=rng(C[i]),y=rng(C[j]);if(!x||!y||(x[0]<y[1]&&y[0]<x[1]))return true}return false};
   const hk=dayKey(Date.now()),selDia=S.calDia&&S.calDia.startsWith(mk)?S.calDia:(hk.startsWith(mk)?hk:(delMes[0]?.fecha||`${mk}-01`));
   const primero=(new Date(Y,Mo-1,1).getDay()+6)%7,dias=new Date(Y,Mo,0).getDate(),celdas=[];
   for(let i=0;i<primero;i++)celdas.push('<div class="cal-d cal-v"></div>');
@@ -1039,7 +1041,7 @@ function vEventos(){
   <div class="cal-ley"><span class="cal-e cal-confirmado">Confirmado</span><span class="cal-e cal-enviado">Enviado</span><span class="cal-e cal-borrador">Borrador</span><label class="meta" style="margin-left:auto"><input type="checkbox" data-act="calPerd" ${S.calPerd?'checked':''} style="width:auto;min-height:0;height:auto;margin:0 4px 0 0;vertical-align:middle"> Ver los que no se hicieron</label></div>
   <div class="cal">${['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'].map(d=>`<div class="cal-h">${d}</div>`).join('')}${celdas.join('')}</div>
   ${Object.keys(porDia).some(f=>choque(porDia[f]))?'<p class="note" style="margin-top:10px">⚠️ Hay días con dos eventos confirmados en el mismo sector (marcados en rojo).</p>':''}
-  ${(()=>{const L=(porDia[selDia]||[]);return `<h3 style="margin:16px 0 8px;text-transform:capitalize">${esc(fEv(selDia))}</h3>${L.length?`<div class="panel" style="padding-top:4px">${L.map(p=>{const [et,ec]=PE_EST[p.estado]||['',''];return `<button class="crow" data-act="${p.drive?'evVer':'peAbrir'}" data-id="${p.id}"><span><b>${esc(p.cliente||'')}</b><small>${esc(p.sector||'')}${p.hora?` · ${esc(p.hora)}`:''}${p.invitados?` · ${esc(p.invitados)} invitados`:''}${p.plNombre?` · ${esc(p.plNombre)}`:''}</small></span><span class="badge ${p.drive?'b-recibido':ec}">${p.drive?'Confirmado ✓':et}</span></button>`}).join('')}</div>`:'<p class="empty">No hay eventos este día.</p>'}`})()}
+  ${(()=>{const L=(porDia[selDia]||[]);return `<h3 style="margin:16px 0 8px;text-transform:capitalize">${esc(fEv(selDia))}</h3>${L.length?['Villa Aluminé','Mara','Chiquita','Salón Falucho',...[...new Set(L.map(p=>p.sector||'Sin sector'))].filter(x=>!['Villa Aluminé','Mara','Chiquita','Salón Falucho'].includes(x))].map(sec=>{const X=L.filter(p=>(p.sector||'Sin sector')===sec).sort((a,b)=>String(a.hora||'').localeCompare(String(b.hora||'')));return `<h4 class="ev-sec">${esc(sec)}</h4>${X.length?`<div class="panel" style="padding-top:4px">${X.map(p=>{const [et,ec]=PE_EST[p.estado]||['',''];return `<button class="crow" data-act="${p.drive?'evVer':'peAbrir'}" data-id="${p.id}"><span><b>${esc(p.cliente||'')}</b><small>${p.hora?`${esc(p.hora)}`:'Sin horario'}${p.invitados?` · ${esc(p.invitados)} invitados`:''}${p.plNombre?` · ${esc(p.plNombre)}`:''}</small></span><span class="badge ${p.drive?'b-recibido':ec}">${p.drive?'Confirmado ✓':et}</span></button>`}).join('')}</div>`:'<p class="meta ev-libre">Libre</p>'}`}).join(''):'<p class="empty">No hay eventos este día.</p>'}`})()}
   `;
 }
 function vPed(){
@@ -2020,7 +2022,7 @@ function subscribe(){
 }
 try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')}catch(e){}
 // Versión de la app: si se publica una nueva, aparece el aviso para actualizar
-const APP_V='2026-11-30e';
+const APP_V='2026-11-30f';
 async function chequearVersion(){
   try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const APP_V='([^']+)'/);
     if(m&&m[1]!==APP_V&&!document.querySelector('#nuevaV')){const d=document.createElement('button');d.id='nuevaV';d.dataset.act='recargar';d.innerHTML='✨ Hay una versión nueva de la app · <b>Actualizar</b>';document.body.appendChild(d)}}catch(e){}
