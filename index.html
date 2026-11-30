@@ -846,7 +846,8 @@ async function rvAccion(a,b,id){
     if(a==='rvNueva'){S.rvCompFile=null;const T=S.rvTipo||'resto';S.rvD={tipo:T,precioPP:T==='an'?AN_PRECIOS[AN_PRECIOS.length-1]:'',fecha:rvDia()<dayKey(Date.now())?dayKey(Date.now()):rvDia(),hora:'',menu:'',nombre:'',personas:T==='vip'?'10':'',tel:'',sena:'',precio:'',consumo:'',de:esRecep()?(rvLoc()==='villa'?'Reservas Villa Aluminé':'Mara Reservas'):S.owner?'Matías Cochi':(RV_QUIEN.find(n=>n.toLowerCase().startsWith(String(me()?.nombre||'~').toLowerCase()))||''),nota:''};S.rvId=null;location.hash='reservas';render(true);scrollTo(0,0);setTimeout(()=>$('[data-rv=nombre]')?.focus(),60);return}
     if(a==='rvEdit'){S.rvCompFile=null;setTimeout(()=>{const d=S.rvD;if(d&&!d.menuCant&&d.menu){d.menuCant={[d.menu]:num(d.personas)||1};render(true)}},0);setTimeout(()=>{const d=S.rvD;if(d&&d.tipo==='an'&&num(d.sena)&&num(d.sena)!==Math.round(anTotal(d)/2))d.senaMan=true},0);const r=S.res.find(x=>x.id===id);S.rvD=JSON.parse(JSON.stringify(r));delete S.rvD.id;S.rvId=id;render(true);scrollTo(0,0);return}
     if(a==='rvMedio'){S.rvD.medioSena=S.rvD.medioSena===id?'':id;render(true);return}
-    if(a==='rvMC'){const mc=S.rvD.menuCant={...(S.rvD.menuCant||{})};mc[id]=Math.max(0,num(mc[id])+ +b.dataset.n);if(!mc[id])delete mc[id];render(true);return}
+    if(a==='rvMC'){const p=num(S.rvD.personas),tot=Object.values(S.rvD.menuCant||{}).reduce((x,v)=>x+num(v),0);if(+b.dataset.n>0&&p&&tot>=p){toast(`La reserva es de ${p} personas. Cambiá la cantidad de personas para sumar más.`);return}const mc=S.rvD.menuCant={...(S.rvD.menuCant||{})};mc[id]=Math.max(0,num(mc[id])+ +b.dataset.n);if(!mc[id])delete mc[id];render(true);return}
+    if(a==='rvDiet'&&+b.dataset.n>0&&RV_SUSHI.some(x=>x[0]===id)){const q=num((S.rvD.menuCant||{}).sushi),t=RV_SUSHI.reduce((x,[k])=>x+num(S.rvD[k]),0);if(q&&t>=q){toast(`Son ${q} de sushi. Sumá más en Menú sushi para agregar.`);return}}
     if(a==='rvDiet'){S.rvD[id]=Math.max(0,num(S.rvD[id])+ +b.dataset.n);render(true);return}
     if(a==='rvCerrar'){if(S.rvD&&S.rvVL){S.rvD=null;S.rvId=null;render(true);return}S.rvD=null;S.rvId=null;S.rvCompFile=null;S.rvComps=false;S.rvCfgOn=false;S.rvRes=false;S.rvVL=false;render(true);scrollTo(0,0);return}
     if(a==='rvGuardar'){const d=S.rvD;
@@ -2019,7 +2020,7 @@ function subscribe(){
 }
 try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')}catch(e){}
 // Versión de la app: si se publica una nueva, aparece el aviso para actualizar
-const APP_V='2026-11-30d';
+const APP_V='2026-11-30e';
 async function chequearVersion(){
   try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const APP_V='([^']+)'/);
     if(m&&m[1]!==APP_V&&!document.querySelector('#nuevaV')){const d=document.createElement('button');d.id='nuevaV';d.dataset.act='recargar';d.innerHTML='✨ Hay una versión nueva de la app · <b>Actualizar</b>';document.body.appendChild(d)}}catch(e){}
