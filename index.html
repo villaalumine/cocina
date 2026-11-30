@@ -610,7 +610,11 @@ const RV_MENUS=[['carta','A la carta'],['finger','Finger food'],['pasos','Menú 
 const RV_MENUS_V=[['carta','A la carta'],['granhotel','Desayuno Gran Hotel'],['merienda11','Merienda 1+1'],['trattoria','Trattoria']];
 const rvMenus=l=>(l||rvLoc())==='villa'?RV_MENUS_V:RV_MENUS;
 const RV_SUSHI=[['suSushi','Sushi'],['suChow','Chow mein'],['suBondiola','Bondiola']];
-const rvSushiTxt=r=>r.menu==='sushi'?RV_SUSHI.filter(([k])=>num(r[k])>0).map(([k,t])=>`${num(r[k])} ${t.toLowerCase()}`).join(' · '):'';
+const rvMC=r=>{const m=r.menuCant||{},e=Object.entries(m).filter(([k,v])=>num(v)>0);if(e.length){const o=[...RV_MENUS,...RV_MENUS_V].map(x=>x[0]);e.sort((a,b)=>o.indexOf(a[0])-o.indexOf(b[0]));return Object.fromEntries(e.map(([k,v])=>[k,num(v)]))}return r.menu?{[r.menu]:num(r.personas)||0}:{}};
+const rvMenuStr=r=>{const e=Object.entries(rvMC(r));if(e.length===1&&e[0][1]===num(r.personas))return rvMenuTxt(e[0][0]);return e.map(([k,n])=>`${n} ${rvMenuTxt(k).toLowerCase()}`).join(' · ')};
+const rvSinMenu=r=>Math.max(0,num(r.personas)-Object.values(rvMC(r)).reduce((a,b)=>a+b,0));
+const rvSolo=r=>Object.keys(rvMC(r)).length===1;
+const rvSushiTxt=r=>(rvMC(r).sushi||0)>0?RV_SUSHI.filter(([k])=>num(r[k])>0).map(([k,t])=>`${num(r[k])} ${t.toLowerCase()}`).join(' · '):'';
 const RV_DIET=[['celiaco','','Sin TACC'],['vegetariano','','Vegetariano'],['vegano','','Vegano']];
 const rvMenuTxt=k=>([...RV_MENUS,...RV_MENUS_V].find(m=>m[0]===k)||[])[1]||'';
 const rvDietTxt=r=>RV_DIET.filter(([k])=>num(r[k])>0).map(([k,i,t])=>`${num(r[k])} ${t.toLowerCase().replace('tacc','TACC')}`).join(' · ');
@@ -667,7 +671,7 @@ function rvCard(r){
     ch.push(`<button class="rv-ch del" data-act="rvElim" data-id="${r.id}">Eliminar</button>`);
     acts=`<div class="rv-chs">${ch.join('')}</div>`;
   }
-  const info=[vip?'':r.hora?`<b class="rv-h">${esc(rvHora(r.hora))}</b>`:'',`<b>${esc(r.nombre||'(sin nombre)')}</b>`,`${esc(r.personas||'?')} pers.`].filter(Boolean).join(' · ')+(!vip&&r.menu?` <span class="rv-menu">${esc(rvMenuTxt(r.menu))}</span>`:'')+(r.sectorV?` <span class="rv-menu rv-sec">${esc(r.sectorV)}</span>`:'');
+  const info=[vip?'':r.hora?`<b class="rv-h">${esc(rvHora(r.hora))}</b>`:'',`<b>${esc(r.nombre||'(sin nombre)')}</b>`,`${esc(r.personas||'?')} pers.`].filter(Boolean).join(' · ')+(!vip&&rvMenuStr(r)?` <span class="rv-menu">${esc(rvMenuStr(r))}</span>`:'')+(r.sectorV?` <span class="rv-menu rv-sec">${esc(r.sectorV)}</span>`:'');
   const diet=rvDietTxt(r);
   const falta=can?[]:[vip?(!r.pagoOk?'pago':''):(num(r.sena)>0&&!r.senaOk?'seña':''),!r.conf?'confirmar':''].filter(Boolean);
   const estTag=can?'':falta.length?`<span class="rv-falta">Falta ${falta.join(' y ')}</span>`:'<span class="rv-ok2">Todo listo ✓</span>';
@@ -682,7 +686,7 @@ function rvForm(){
   ${vip?f('precio','Precio de la mesa','Ej: $ 150.000','m')+f('consumo','Consumo incluido','Ej: $ 100.000','m'):(an?`<label>Precio tarjeta adulto<select data-rv="precioPP">${[...AN_PRECIOS,...(num(d.precioPP)&&!AN_PRECIOS.includes(num(d.precioPP))?[num(d.precioPP)]:[])].map(p=>`<option value="${p}" ${num(d.precioPP)===p?'selected':''}>${money(p)}</option>`).join('')}</select></label>`+`<label>Total seña<input inputmode="numeric" data-money data-rv="sena" data-senaman value="${esc(d.sena===''||d.sena==null?(anTotal(d)?Math.round(anTotal(d)/2):''):d.sena)}" placeholder="50% del total"></label>`:'')+(an?'':f('sena','Seña a pedir','Ej: $ 20.000 (vacío si no pide)','m'))}
   ${(d.local||rvLoc())==='villa'?`<label>Sector<select data-rv="sectorV"><option value="">— Elegí —</option>${RV_SECT_V.map(x=>`<option ${d.sectorV===x?'selected':''}>${x}</option>`).join('')}</select></label>`:''}
   <label>¿Quién la pasó?<select data-rv="de"><option value="">— Elegí —</option>${[...RV_QUIEN,...(d.de&&!RV_QUIEN.includes(d.de)?[d.de]:[])].map(n=>`<option ${d.de===n?'selected':''}>${esc(n)}</option>`).join('')}</select></label></div>
-  ${vip||an?'':`<p class="rv-lbl">¿Qué van a comer?</p><div class="chips">${rvMenus(d.local).map(([k,t])=>`<button class="chip ${d.menu===k?'on':''}" data-act="rvMenu" data-id="${k}">${t}</button>`).join('')}</div>${d.menu==='sushi'?`<div class="rv-sushi"><p class="rv-lbl" style="margin-top:4px">Opciones del menú sushi (cuántas personas)</p><div class="rv-diets">${RV_SUSHI.map(([k,t])=>`<div class="rv-dt2${num(d[k])>0?' on':''}"><span>${t}</span><span class="rv-stp"><button data-act="rvDiet" data-id="${k}" data-n="-1">−</button><b>${num(d[k])||0}</b><button data-act="rvDiet" data-id="${k}" data-n="1">+</button></span></div>`).join('')}</div>${(()=>{const t=RV_SUSHI.reduce((a,[k])=>a+num(d[k]),0),p=num(d.personas);return p&&t&&t!==p?`<p class="meta" style="color:#b42318;margin:6px 0 0">Suman ${t} y la reserva es de ${p} personas.</p>`:''})()}</div>`:''}`}
+  ${vip||an?'':(()=>{const mc=d.menuCant||{},tot=Object.values(mc).reduce((a,v)=>a+num(v),0),p=num(d.personas);return `<p class="rv-lbl">¿Qué van a comer? <small class="meta">(cuántas personas cada menú)</small></p><div class="rv-diets">${rvMenus(d.local).map(([k,t])=>`<div class="rv-dt2${num(mc[k])>0?' on':''}"><span>${t}</span><span class="rv-stp"><button data-act="rvMC" data-id="${k}" data-n="-1">−</button><b>${num(mc[k])||0}</b><button data-act="rvMC" data-id="${k}" data-n="1">+</button></span></div>`).join('')}</div>${p&&tot&&tot!==p?`<p class="meta" style="color:#b42318;margin:6px 0 0">Suman ${tot} y la reserva es de ${p} personas.</p>`:''}${num(mc.sushi)>0?`<div class="rv-sushi"><p class="rv-lbl" style="margin-top:10px">Opciones del menú sushi (cuántas personas)</p><div class="rv-diets">${RV_SUSHI.map(([k,t])=>`<div class="rv-dt2${num(d[k])>0?' on':''}"><span>${t}</span><span class="rv-stp"><button data-act="rvDiet" data-id="${k}" data-n="-1">−</button><b>${num(d[k])||0}</b><button data-act="rvDiet" data-id="${k}" data-n="1">+</button></span></div>`).join('')}</div>${(()=>{const t=RV_SUSHI.reduce((a,[k])=>a+num(d[k]),0),q=num(mc.sushi);return q&&t&&t!==q?`<p class="meta" style="color:#b42318;margin:6px 0 0">Suman ${t} y son ${q} de sushi.</p>`:''})()}</div>`:''}`})()}
   <p class="rv-lbl">Restricciones (cuántas personas)</p><div class="rv-diets">${RV_DIET.map(([k,i,t])=>`<div class="rv-dt2${num(d[k])>0?' on':''}"><span>${t}</span><span class="rv-stp"><button data-act="rvDiet" data-id="${k}" data-n="-1">−</button><b>${num(d[k])||0}</b><button data-act="rvDiet" data-id="${k}" data-n="1">+</button></span></div>`).join('')}</div>
   ${an?`<p class="rv-lbl">¿Con qué pagó la seña?</p><div class="chips">${RV_MEDIOS.map(m=>`<button class="chip ${d.medioSena===m?'on':''}" data-act="rvMedio" data-id="${m}">${m}</button>`).join('')}</div>`:''}
   ${an?(()=>{const t=anTotal(d);return t?`<div class="rv-sena-auto"><div>${num(d.adultos)} adulto${num(d.adultos)===1?'':'s'} × ${money(num(d.precioPP))}${num(d.men413)?` + ${num(d.men413)} menor${num(d.men413)===1?'':'es'} × ${money(num(d.precioPP)*.5)}`:''}${num(d.men03)?` + ${num(d.men03)} sin cargo`:''}</div><div>Total: <b>${money(t)}</b></div>${(()=>{const sv=d.sena===''||d.sena==null?Math.round(t/2):num(d.sena);return `<div class="rv-sena-big">Seña: <b>${money(sv)}</b>${sv===Math.round(t/2)?' (50%)':''}</div><div>Saldo que le queda después de la seña: <b>${money(t-sv)}</b></div>`})()}</div>`:''})():''}
@@ -709,7 +713,7 @@ async function rvListaPDF(dia){
     if(r.tipo!==tipoAnt){lugar(20);tipoAnt=r.tipo;pdf.setFillColor(36,48,63);pdf.rect(M,y,W-2*M,8,'F');pdf.setTextColor(255);pdf.setFont('helvetica','bold');pdf.setFontSize(12);pdf.text(RV_TIPOS[r.tipo][1].toUpperCase(),M+3,y+5.6);pdf.setTextColor(0);y+=11}
     lugar(16+filas*7.5);
     pdf.setFont('helvetica','bold');pdf.setFontSize(13);
-    const tit=[r.tipo==='resto'&&r.hora?rvHora(r.hora):'',r.nombre,`${r.personas||'?'} pers.`,r.tipo==='resto'?rvMenuTxt(r.menu):'',r.sectorV||''].filter(Boolean).join('  ·  ');
+    const tit=[r.tipo==='resto'&&r.hora?rvHora(r.hora):'',r.nombre,`${r.personas||'?'} pers.`,r.tipo==='resto'?rvMenuStr(r):'',r.sectorV||''].filter(Boolean).join('  ·  ');
     pdf.text(tit,M,y+4);
     const d=[rvSushiTxt(r),rvDietTxt(r)].filter(Boolean).join('  ·  ').replace(/[^\x20-\xFF]/g,'').replace(/\s+/g,' ').trim();pdf.setFont('helvetica','normal');pdf.setFontSize(10);pdf.setTextColor(90);if(d||r.nota)pdf.text([d,r.nota].filter(Boolean).join('  ·  ').slice(0,110),M,y+9);pdf.setTextColor(0);
     y+=(d||r.nota)?16:11;pdf.setFontSize(11.5);
@@ -729,13 +733,15 @@ function rvEvHTML(dia){const E=rvEventos(dia);if(!E.length)return '';const G={};
   return `<div class="rv-ev"><h4>${dia===dayKey(Date.now())?'Hoy hay ':''}${E.length} evento${E.length===1?'':'s'}${dia===dayKey(Date.now())?'':' este día'}</h4>${Object.entries(G).map(([sec,L])=>`<div class="rv-evs"><b>${esc(sec)}</b>${L.map(e=>`<div class="rv-evr${e.estado==='confirmado'?'':' rv-evp'}">${esc(rvEvTxt(e))}</div>`).join('')}</div>`).join('')}</div>`}
 function rvResumenData(dia){
   const A=rvActivas(rvLista('resto',dia)).sort(rvOrd);
-  const grupos=[...rvMenus(),['','Sin menú elegido']].map(([k,t])=>{const L=A.filter(r=>(r.menu||'')===k);return {k,t,L,pers:L.reduce((s,r)=>s+num(r.personas),0),diet:RV_DIET.map(([dk,i,dt])=>[i,dt,L.reduce((s,r)=>s+num(r[dk]),0)]).filter(x=>x[2]),su:k==='sushi'?RV_SUSHI.map(([sk,st])=>[st,L.reduce((s,r)=>s+num(r[sk]),0)]).filter(x=>x[1]):[]}}).filter(g=>g.L.length);
+  const cnt=(r,k)=>k?(rvMC(r)[k]||0):rvSinMenu(r);
+  const grupos=[...rvMenus(),['','Sin menú elegido']].map(([k,t])=>{const L=A.filter(r=>cnt(r,k)>0);return {k,t,L,pers:L.reduce((s,r)=>s+cnt(r,k),0),diet:RV_DIET.map(([dk,i,dt])=>[i,dt,L.filter(r=>k&&rvSolo(r)).reduce((s,r)=>s+num(r[dk]),0)]).filter(x=>x[2]),su:k==='sushi'?RV_SUSHI.map(([sk,st])=>[st,L.reduce((s,r)=>s+num(r[sk]),0)]).filter(x=>x[1]):[]}}).filter(g=>g.L.length);
   return {A,grupos,pers:A.reduce((s,r)=>s+num(r.personas),0)};
 }
 function rvResumenTxt(dia){
   const {A,grupos,pers}=rvResumenData(dia),f=rvFechaMsg(dia);
   const L=[`*Resumen de reservas ${rvL().n} · ${f}*`,`${A.length} reserva${A.length===1?'':'s'} · ${pers} personas`];
   grupos.forEach(g=>{L.push('',`*${g.t}: ${g.pers}*`);g.su.forEach(([t,n])=>L.push(`   ${n} ${t.toLowerCase()}`));g.diet.forEach(([i,t,n])=>L.push(`   ${n} ${t.toLowerCase().replace('tacc','TACC')}`));g.L.filter(r=>r.nota).forEach(r=>L.push(`   ${r.nombre.split(' ')[0]} (${r.personas}): ${r.nota}`))});
+  {const mx=A.filter(r=>!rvSolo(r)&&rvDietTxt(r));if(mx.length){L.push('','*Restricciones (menús mezclados):*');mx.forEach(r=>L.push(`   ${r.nombre.split(' ')[0]} (${rvMenuStr(r)}): ${rvDietTxt(r)}`))}}
   const tot=RV_DIET.map(([k,i,t])=>[i,t,A.reduce((s,r)=>s+num(r[k]),0)]).filter(x=>x[2]);
   const E=rvEventos(dia);if(E.length){L.push('','*Eventos del día*');const G={};E.forEach(e=>(G[e.sector||'Sin sector']=G[e.sector||'Sin sector']||[]).push(e));Object.entries(G).forEach(([sec,X])=>{L.push(`${sec}:`);X.forEach(e=>L.push(`   ${rvEvTxt(e)}`))})}
   if(tot.length)L.push('','*Total restricciones:* '+tot.map(([i,t,n])=>`${n} ${t.toLowerCase().replace('tacc','TACC')}`).join(' · '));
@@ -747,7 +753,7 @@ function vRvLista(){
   return `<div class="head"><div><h2>Lista de ingreso · ${esc(rvL().n)}</h2><p class="sub" style="text-transform:capitalize">${esc(rvDiaTxt(dia))} · ${A.length} reservas · ${tp} personas · ${tn} nombres cargados</p></div></div>
   <button class="pri rv-exp" data-act="rvListaPDF">Exportar PDF</button>
   ${A.map(r=>{const N=rvNombres(r),c=Math.max(num(r.personas),N.length),sec=r.tipo!==ant?(ant=r.tipo,`<h3 class="rl-sec">${RV_TIPOS[r.tipo][1]}</h3>`):'';
-    return sec+`<div class="panel rl-card"><div class="rl-t"><b>${r.tipo==='resto'&&r.hora?esc(rvHora(r.hora))+' · ':''}${esc(r.nombre)}</b><span>${esc(r.personas||'?')} pers.${r.tipo==='resto'&&r.menu?' · '+esc(rvMenuTxt(r.menu)):''}${r.sectorV?' · '+esc(r.sectorV):''}</span></div>${[rvSushiTxt(r),rvDietTxt(r),r.nota].filter(Boolean).length?`<small class="rv-nota">${esc([rvSushiTxt(r),rvDietTxt(r),r.nota].filter(Boolean).join(' · '))}</small>`:''}
+    return sec+`<div class="panel rl-card"><div class="rl-t"><b>${r.tipo==='resto'&&r.hora?esc(rvHora(r.hora))+' · ':''}${esc(r.nombre)}</b><span>${esc(r.personas||'?')} pers.${r.tipo==='resto'&&rvMenuStr(r)?' · '+esc(rvMenuStr(r)):''}${r.sectorV?' · '+esc(r.sectorV):''}</span></div>${[rvSushiTxt(r),rvDietTxt(r),r.nota].filter(Boolean).length?`<small class="rv-nota">${esc([rvSushiTxt(r),rvDietTxt(r),r.nota].filter(Boolean).join(' · '))}</small>`:''}
     <ol class="rl-n">${[...Array(c)].map((_,i)=>`<li${N[i]?'':' class="rl-v"'}>${N[i]?esc(N[i]):'—'}</li>`).join('')}</ol>${N.length<num(r.personas)?`<button class="linkbtn" data-act="rvEdit" data-id="${r.id}">Faltan ${num(r.personas)-N.length} nombres · cargar</button>`:''}</div>`}).join('')||'<p class="empty">No hay reservas para este día.</p>'}`;
 }
 function vRvResumen(){
@@ -755,7 +761,7 @@ function vRvResumen(){
   return `<div class="head"><div><h2>Resumen de reservas · ${esc(rvL().n)}</h2><p class="sub" style="text-transform:capitalize">${esc(rvDiaTxt(dia))} · ${A.length} reserva${A.length===1?'':'s'} · ${pers} personas</p></div></div>
   ${rvEvHTML(dia)}
   ${grupos.length?grupos.map(g=>`<div class="panel rs-card"><h3><span>${esc(g.t)}</span><b>${g.pers} <small>pers.</small></b></h3>${g.su.length?`<p class="rs-dl" style="color:inherit">${g.su.map(([t,n])=>`${t}: <b>${n}</b>`).join(' · ')}</p>`:''}${g.diet.length?`<p class="rs-dl">${g.diet.map(([i,t,n])=>`${n} ${t.toLowerCase().replace('tacc','TACC')}`).join(' · ')}</p>`:''}
-    ${g.L.map(r=>`<div class="rs-r"><span>${r.hora?`<b>${esc(rvHora(r.hora))}</b> · `:''}${esc(r.nombre)} · ${esc(r.personas)}</span>${rvDietTxt(r)?`<small class="rv-diet">${rvDietTxt(r)}</small>`:''}${r.nota?`<small class="rv-nota">${esc(r.nota)}</small>`:''}</div>`).join('')}</div>`).join(''):'<p class="empty">No hay reservas del restaurante para este día.</p>'}
+    ${g.L.map(r=>{const c=g.k?(rvMC(r)[g.k]||0):rvSinMenu(r);return `<div class="rs-r"><span>${r.hora?`<b>${esc(rvHora(r.hora))}</b> · `:''}${esc(r.nombre)} · ${c===num(r.personas)?esc(r.personas):`${c} de ${esc(r.personas)}`}</span>${rvDietTxt(r)?`<small class="rv-diet">${rvDietTxt(r)}</small>`:''}${r.nota?`<small class="rv-nota">${esc(r.nota)}</small>`:''}</div>`}).join('')}</div>`).join(''):'<p class="empty">No hay reservas del restaurante para este día.</p>'}
   ${A.length||rvEventos(dia).length?`<div class="rv-sh" style="margin-bottom:20px"><a class="btn wa" href="https://wa.me/?text=${encodeURIComponent(rvResumenTxt(dia))}" target="_blank" rel="noopener" data-act="rvShare">Compartir por WhatsApp</a><button data-act="rvCopiarRes">Copiar texto</button></div>`:''}`;
 }
 function vReservas(){
@@ -784,10 +790,10 @@ function vReservas(){
   const L=rvLista(T,dia).sort((a,b)=>(a.estado==='cancelada')-(b.estado==='cancelada')||rvOrd(a,b)),A=rvActivas(L);
   const pers=A.reduce((s,r)=>s+num(r.personas),0),pend=A.filter(rvPend).length;
   const tot=T==='vip'?A.reduce((s,r)=>s+num(r.precio),0):0,gan=T==='vip'?A.reduce((s,r)=>s+num(r.precio)-num(r.consumo),0):0;
-  const sinM=A.filter(r=>!r.menu).reduce((s,r)=>s+num(r.personas),0);
+  const sinM=A.reduce((s,r)=>s+rvSinMenu(r),0);
   const dietDe=L=>RV_DIET.map(([k,i,t])=>[t,L.reduce((s,r)=>s+num(r[k]),0)]).filter(x=>x[1]).map(([t,n])=>`${n} ${t.toLowerCase().replace('tacc','TACC')}`).join(' · ');
-  const fila=(t,L,extra)=>{const n=L.reduce((s,r)=>s+num(r.personas),0),dd=dietDe(L);return `<div class="rs-f${n?'':' rs-0'}"><span>${t}${extra?`<small class="rs-sub">${extra}</small>`:''}${dd?`<small class="rs-sub rs-dt">${dd}</small>`:''}</span><b>${n}</b></div>`};
-  const menus=T!=='resto'||!A.length?'':rvMenus().map(([k,t])=>{const L=A.filter(r=>r.menu===k);const su=k==='sushi'&&L.length?RV_SUSHI.map(([sk,st])=>[st,L.reduce((s,r)=>s+num(r[sk]),0)]).filter(x=>x[1]).map(([st,x])=>`${x} ${st.toLowerCase()}`).join(' · '):'';return fila(t,L,su)}).join('')+(A.some(r=>!r.menu)?fila('Sin elegir',A.filter(r=>!r.menu)):'');
+  const fila=(t,L,extra,k)=>{const n=L.reduce((s,r)=>s+(k===undefined?num(r.personas):k?(rvMC(r)[k]||0):rvSinMenu(r)),0),dd=dietDe(L.filter(r=>k&&rvSolo(r)));return `<div class="rs-f${n?'':' rs-0'}"><span>${t}${extra?`<small class="rs-sub">${extra}</small>`:''}${dd?`<small class="rs-sub rs-dt">${dd}</small>`:''}</span><b>${n}</b></div>`};
+  const menus=T!=='resto'||!A.length?'':rvMenus().map(([k,t])=>{const L=A.filter(r=>(rvMC(r)[k]||0)>0);const su=k==='sushi'&&L.length?RV_SUSHI.map(([sk,st])=>[st,L.reduce((s,r)=>s+num(r[sk]),0)]).filter(x=>x[1]).map(([st,x])=>`${x} ${st.toLowerCase()}`).join(' · '):'';return fila(t,L,su,k)}).join('')+(sinM?fila('Sin elegir',A.filter(r=>rvSinMenu(r)>0),'',''):'')+(()=>{const m=A.filter(r=>!rvSolo(r)&&rvDietTxt(r));return m.length?`<div class="rs-sub rs-dt" style="margin-top:4px">${m.map(r=>`${esc(r.nombre.split(' ')[0])}: ${rvDietTxt(r)}`).join(' · ')}</div>`:''})();
   const diets=T!=='resto'?dietDe(A):'';
   const prox=[...Array(7)].map((_,i)=>rvMas(hoy,i)).map(f=>[f,rvActivas(rvLista(T,f))]);
   return head+`<input type="search" placeholder="Buscar por nombre o teléfono…" value="" data-rvbus style="margin:10px 0">
@@ -838,15 +844,16 @@ async function rvAccion(a,b,id){
     if(a==='rvTipo'){S.rvTipo=id;S.rvD=null;S.rvComps=false;S.rvRes=false;render(true);return}
     if(a==='rvDia'){S.rvDia=id;render(true);return}
     if(a==='rvNueva'){S.rvCompFile=null;const T=S.rvTipo||'resto';S.rvD={tipo:T,precioPP:T==='an'?AN_PRECIOS[AN_PRECIOS.length-1]:'',fecha:rvDia()<dayKey(Date.now())?dayKey(Date.now()):rvDia(),hora:'',menu:'',nombre:'',personas:T==='vip'?'10':'',tel:'',sena:'',precio:'',consumo:'',de:esRecep()?(rvLoc()==='villa'?'Reservas Villa Aluminé':'Mara Reservas'):S.owner?'Matías Cochi':(RV_QUIEN.find(n=>n.toLowerCase().startsWith(String(me()?.nombre||'~').toLowerCase()))||''),nota:''};S.rvId=null;location.hash='reservas';render(true);scrollTo(0,0);setTimeout(()=>$('[data-rv=nombre]')?.focus(),60);return}
-    if(a==='rvEdit'){S.rvCompFile=null;setTimeout(()=>{const d=S.rvD;if(d&&d.tipo==='an'&&num(d.sena)&&num(d.sena)!==Math.round(anTotal(d)/2))d.senaMan=true},0);const r=S.res.find(x=>x.id===id);S.rvD=JSON.parse(JSON.stringify(r));delete S.rvD.id;S.rvId=id;render(true);scrollTo(0,0);return}
+    if(a==='rvEdit'){S.rvCompFile=null;setTimeout(()=>{const d=S.rvD;if(d&&!d.menuCant&&d.menu){d.menuCant={[d.menu]:num(d.personas)||1};render(true)}},0);setTimeout(()=>{const d=S.rvD;if(d&&d.tipo==='an'&&num(d.sena)&&num(d.sena)!==Math.round(anTotal(d)/2))d.senaMan=true},0);const r=S.res.find(x=>x.id===id);S.rvD=JSON.parse(JSON.stringify(r));delete S.rvD.id;S.rvId=id;render(true);scrollTo(0,0);return}
     if(a==='rvMedio'){S.rvD.medioSena=S.rvD.medioSena===id?'':id;render(true);return}
-    if(a==='rvMenu'){S.rvD.menu=S.rvD.menu===id?'':id;render(true);return}
+    if(a==='rvMC'){const mc=S.rvD.menuCant={...(S.rvD.menuCant||{})};mc[id]=Math.max(0,num(mc[id])+ +b.dataset.n);if(!mc[id])delete mc[id];render(true);return}
     if(a==='rvDiet'){S.rvD[id]=Math.max(0,num(S.rvD[id])+ +b.dataset.n);render(true);return}
     if(a==='rvCerrar'){if(S.rvD&&S.rvVL){S.rvD=null;S.rvId=null;render(true);return}S.rvD=null;S.rvId=null;S.rvCompFile=null;S.rvComps=false;S.rvCfgOn=false;S.rvRes=false;S.rvVL=false;render(true);scrollTo(0,0);return}
     if(a==='rvGuardar'){const d=S.rvD;
       if(!d.nombre.trim()){alert('Falta el nombre.');return}if(!d.fecha){alert('Falta el día.');return}
       if(d.tipo==='an'){d.fecha=AN_F;d.hora='';d.precioPP=num(d.precioPP)||AN_PRECIOS[AN_PRECIOS.length-1];d.adultos=num(d.adultos);d.men413=num(d.men413);d.men03=num(d.men03);d.personas=String(d.adultos+d.men413+d.men03);d.sena=d.senaMan&&num(d.sena)?num(d.sena):Math.round(anTotal(d)/2)}
-      const o={...d,precioPP:num(d.precioPP),...Object.fromEntries(RV_SUSHI.map(([k])=>[k,d.menu==='sushi'?num(d[k]):0])),celiaco:num(d.celiaco),vegetariano:num(d.vegetariano),vegano:num(d.vegano),nombre:d.nombre.trim(),personas:String(d.personas||'').trim(),tel:String(d.tel||'').trim(),sena:num(d.sena),precio:num(d.precio),consumo:num(d.consumo),local:rvLoc(),editado:Date.now(),editadoPor:S.uid};
+      const mcS=Object.fromEntries(Object.entries(d.menuCant||{}).filter(([k,v])=>num(v)>0).map(([k,v])=>[k,num(v)]));if(d.tipo==='resto'){d.menuCant=mcS;d.menu=Object.keys(mcS).length===1?Object.keys(mcS)[0]:''}
+      const o={...d,precioPP:num(d.precioPP),...Object.fromEntries(RV_SUSHI.map(([k])=>[k,num(mcS.sushi)>0?num(d[k]):0])),celiaco:num(d.celiaco),vegetariano:num(d.vegetariano),vegano:num(d.vegano),nombre:d.nombre.trim(),personas:String(d.personas||'').trim(),tel:String(d.tel||'').trim(),sena:num(d.sena),precio:num(d.precio),consumo:num(d.consumo),local:rvLoc(),editado:Date.now(),editadoPor:S.uid};
       let rid=S.rvId;if(S.rvId){await updateDoc(doc(db,'reservas',S.rvId),o)}else{o.creado=Date.now();o.por=S.uid;o.estado='activa';rid=(await addDoc(collection(db,'reservas'),o)).id}
       const cf=S.rvCompFile;S.rvCompFile=null;if(cf)await rvComprobante(cf,rid,{...o,id:rid});
       S.rvDia=d.fecha;S.rvTipo=d.tipo;S.rvD=null;S.rvId=null;if(!cf)toast('Reserva guardada.');render(true);return}
@@ -2012,7 +2019,7 @@ function subscribe(){
 }
 try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')}catch(e){}
 // Versión de la app: si se publica una nueva, aparece el aviso para actualizar
-const APP_V='2026-11-30c';
+const APP_V='2026-11-30d';
 async function chequearVersion(){
   try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const APP_V='([^']+)'/);
     if(m&&m[1]!==APP_V&&!document.querySelector('#nuevaV')){const d=document.createElement('button');d.id='nuevaV';d.dataset.act='recargar';d.innerHTML='✨ Hay una versión nueva de la app · <b>Actualizar</b>';document.body.appendChild(d)}}catch(e){}
