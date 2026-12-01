@@ -926,11 +926,11 @@ function vPresup(){
   if(!S.presup||!S.presPl)return head+'<p class="empty">Cargando…</p>';
   if(S.peElegir)return head+`<div class="panel"><h3 style="margin-top:0">¿Qué tipo de evento?</h3><p class="meta">Elegí la plantilla. Después cambiás lo que haga falta.</p><div class="accesos" style="margin-top:10px">${S.presPl.map(pl=>`<button class="acc2" data-act="peElegir" data-id="${pl.id}"><span class="ai">${pl.marca==='villa'?'☀️':pl.marca==='ambos'?'🎉':'🌙'}</span><b>${esc(pl.nombre)}</b><small style="color:#6b7280">${pl.marca==='villa'?'Villa Aluminé':pl.marca==='ambos'?'Villa + Mara':'Mara'}</small></button>`).join('')}</div><button style="margin-top:12px" data-act="peElegirNo">Cancelar</button></div>`;
   const F=S.peF||'todos',q=(S.peBus||'').trim().toLowerCase(),L=S.presup;
-  if(!['todos','enviado','borrador','confirmado'].includes(F))S.peF='todos';const F2=S.peF||'todos';
+  if(!['todos','enviado','borrador','confirmado','perdido'].includes(F))S.peF='todos';const F2=S.peF||'todos';
   const n=k=>k==='todos'?L.length:L.filter(p=>p.estado===k).length;
   const fil=L.filter(p=>F2==='todos'||p.estado===F2).filter(p=>!q||[p.cliente,p.tel,p.plNombre,p.sector].join(' ').toLowerCase().includes(q))
     .sort((a,b)=>(aSeguir(b)-aSeguir(a))||((b.editado||b.creado||0)-(a.editado||a.creado||0)));
-  const chips=[['todos','Todos'],['enviado','En espera'],['borrador','Borradores'],['confirmado','Confirmados']];
+  const chips=[['todos','Todos'],['enviado','En espera'],['borrador','Borradores'],['confirmado','Confirmados'],['perdido','No se hicieron']];
   return head+`<div class="chips" style="margin-bottom:10px">${chips.map(([k,t])=>`<button class="chip ${F2===k?'on':''}" data-act="peF" data-id="${k}">${t}${n(k)?` (${n(k)})`:''}</button>`).join('')}</div>
   <input type="search" placeholder="Buscar por cliente, teléfono o tipo…" value="${esc(S.peBus||'')}" data-pebus style="margin-bottom:12px">
   ${fil.length?`<div class="panel" style="padding:4px 16px">${fil.map(p=>{const [et,ec]=p.estado==='enviado'&&p.espera?['En espera','b-pendiente']:PE_EST[p.estado]||[p.estado,''];const cl=String(p.cliente||'').trim(),ti=String(p.titulo||'').trim();const nom=ti&&ti.toLowerCase()!==cl.toLowerCase()?ti:(cl||'(sin nombre)');const sub=[ti&&ti.toLowerCase()!==cl.toLowerCase()?cl:'',p.plNombre].filter(Boolean).join(' · ');
@@ -2072,7 +2072,7 @@ function subscribe(){
 }
 try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')}catch(e){}
 // Versión de la app: si se publica una nueva, aparece el aviso para actualizar
-const APP_V='2026-12-01e';
+const APP_V='2026-12-01f';
 async function chequearVersion(){
   try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const APP_V='([^']+)'/);
     if(m&&m[1]!==APP_V&&!document.querySelector('#nuevaV')){const d=document.createElement('button');d.id='nuevaV';d.dataset.act='recargar';d.innerHTML='✨ Hay una versión nueva de la app · <b>Actualizar</b>';document.body.appendChild(d)}}catch(e){}
