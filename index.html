@@ -954,23 +954,35 @@ function vPe(){
   <div id="pePrevBox"></div>`;
 }
 function peSet(path,val){
-  const p=S.pe,k=path.split('.');
+  const p=S.pe,k=path.split('.');peMarcar();
   if(k[0]==='b'){const b=p.bloques[+k[1]];if(k[2]==='titulo')b.titulo=val;else if(k[2]==='x')b.x=val;else if(k[2]==='lista')b.items=val.split('\n').map(s=>s.trim()).filter(Boolean);else b.items[+k[2]][k[3]]=val;return}
   if(path==='precio.modo'){p.precio={...(p.precio||{}),modo:val};render(true);return}
   p[path]=['propina','precioEf','precioOtros','men413','men03'].includes(path)?num(String(val).replace(/\./g,'').replace(/\D/g,'')):val;
 }
 const evDoc=(id,p)=>({tipo:'evento',pid:id,fecha:p.fecha||'0000',cliente:p.cliente||'',titulo:p.titulo||'',sector:p.sector||'',hora:p.hora||'',invitados:p.invitados||'',menuTipo:p.menuTipo||p.plNombre||'',plNombre:p.plNombre||'',estado:p.estado||'borrador',editado:Date.now()});
 async function evSync(id,p){if(!p||!p.fecha||p.estado==='borrador'||p.estado==='perdido')return deleteDoc(doc(db,'reservas','ev_'+id)).catch(()=>{});return setDoc(doc(db,'reservas','ev_'+id),evDoc(id,p))}
-async function peGuardar(extra={},silencio){
-  const p=S.pe;if(!String(p.cliente||'').trim()){S.note='Poné el nombre del cliente.';render(true);throw new Error('sin cliente')}
-  const now=Date.now(),o={...p,...extra,editado:now,por:S.uid};
-  if(!S.peId){S.peId=doc(collection(db,'presupuestos')).id;o.creado=now;o.creadoPor=S.uid;o.hist=[...(o.hist||[]),{t:now,txt:'Presupuesto armado',por:S.uid}]}
-  delete o.id;
+async function peGuardar(extra={},silencio,auto){
+  const p=S.pe;if(!p)return;if(!auto&&!String(p.cliente||'').trim()){S.note='Poné el nombre del cliente.';render(true);throw new Error('sin cliente')}
+  clearTimeout(peT);peDirty=false;
+  const now=Date.now(),o=JSON.parse(JSON.stringify({...p,...extra,editado:now,por:S.uid}));
+  if(!S.peId){S.peId=doc(collection(db,'presupuestos')).id;o.creado=now;o.creadoPor=S.uid;o.estado=o.estado||'borrador';o.hist=[...(o.hist||[]),{t:now,txt:'Presupuesto armado',por:S.uid}]}
+  const id=S.peId;delete o.id;
+  Object.assign(p,extra,{editado:now,por:S.uid,estado:o.estado,hist:o.hist,...(o.creado?{creado:o.creado,creadoPor:o.creadoPor}:{})});
   if(o.pub)await setDoc(doc(db,'presupPub',o.pub),pubData(o));
-  await setDoc(doc(db,'presupuestos',S.peId),o);S.pe=o;
-  evSync(S.peId,o).catch(e=>console.warn('evSync',e));
+  await setDoc(doc(db,'presupuestos',id),o);
+  evSync(id,o).catch(e=>console.warn('evSync',e));
   if(!silencio)toast('Presupuesto guardado.');
 }
+// Guardado automático: si estás completando y salís, queda en Borradores
+let peDirty=false,peT=null;
+function peMarcar(){if(S.peKind!=='p'||!S.pe)return;peDirty=true;clearTimeout(peT);peT=setTimeout(()=>peAuto(),3000)}
+function peAuto(){
+  if(!peDirty||!S.pe||S.peKind!=='p')return Promise.resolve();
+  const p=S.pe;if(!S.peId&&![p.cliente,p.tel,p.fecha,p.titulo,p.invitados,p.precioEf,p.hora].some(x=>String(x??'').trim()))return Promise.resolve();
+  return peGuardar({},true,true).catch(e=>{peDirty=true;console.warn('autoguardado',e)});
+}
+addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')peAuto()});
+addEventListener('pagehide',()=>peAuto());
 async function pePrev(){
   const box=$('#pePrevBox');if(!box)return;if(box.innerHTML){box.innerHTML='';return}
   const m=await PR();if(!$('#pzcss')){const st=document.createElement('style');st.id='pzcss';st.textContent=m.PRESUP_CSS;document.head.appendChild(st)}
@@ -1001,25 +1013,26 @@ async function peSeguir(id){
 }
 async function peAccion(a,b,id){
   try{
-    if(a==='peNuevo'){S.peElegir=true;location.hash='presup';render(true);return}
+    if(a==='peNuevo'){await peAuto();S.peElegir=true;location.hash='presup';render(true);return}
     if(a==='peElegirNo'){S.peElegir=false;render(true);return}
-    if(a==='peElegir'){const pl=S.presPl.find(x=>x.id===id);S.pe=peDesdePl(pl);S.peId=null;S.peKind='p';S.peElegir=false;location.hash='pe';render(true);return}
-    if(a==='peAbrir'){S.peDesde=location.hash.slice(1)==='eventos'?'eventos':'presup';const p=S.presup.find(x=>x.id===id);S.pe=JSON.parse(JSON.stringify(p));delete S.pe.id;S.peId=id;S.peKind='p';location.hash='pe';render(true);return}
+    if(a==='peElegir'){await peAuto();const pl=S.presPl.find(x=>x.id===id);S.pe=peDesdePl(pl);S.peId=null;S.peKind='p';S.peElegir=false;location.hash='pe';render(true);return}
+    if(a==='peAbrir'){await peAuto();S.peDesde=location.hash.slice(1)==='eventos'?'eventos':'presup';const p=S.presup.find(x=>x.id===id);S.pe=JSON.parse(JSON.stringify(p));delete S.pe.id;S.peId=id;S.peKind='p';location.hash='pe';render(true);return}
     if(a==='plAbrir'){const p=S.presPl.find(x=>x.id===id);S.pe=JSON.parse(JSON.stringify(p));delete S.pe.id;S.peId=id;S.peKind='pl';location.hash='pe';render(true);return}
     if(a==='peF'){S.peF=id;render(true);return}
-    if(a==='peItAdd'){const bl=S.pe.bloques[+b.dataset.b];bl.items=[...(bl.items||[]),{t:'',x:''}];render(true);return}
-    if(a==='peItDel'){S.pe.bloques[+b.dataset.b].items.splice(+b.dataset.i,1);render(true);return}
-    if(a==='peBlDel'){if(!confirm('¿Quitar todo este bloque?'))return;S.pe.bloques.splice(+b.dataset.b,1);render(true);return}
+    if(a==='peItAdd'){peMarcar();const bl=S.pe.bloques[+b.dataset.b];bl.items=[...(bl.items||[]),{t:'',x:''}];render(true);return}
+    if(a==='peItDel'){peMarcar();S.pe.bloques[+b.dataset.b].items.splice(+b.dataset.i,1);render(true);return}
+    if(a==='peBlDel'){if(!confirm('¿Quitar todo este bloque?'))return;peMarcar();S.pe.bloques.splice(+b.dataset.b,1);render(true);return}
     if(a==='pePrev'){await pePrev();return}
     if(a==='pePDF'){await pePDF(b);return}
     if(a==='peWA'){peWA();return}
-    if(a==='peGuardar'){await peGuardar();render(true);return}
+    if(a==='peGuardar'){const t0=b.textContent;b.disabled=true;b.textContent='Guardando…';const lento=setTimeout(()=>{b.textContent='Guardando… (revisá internet)'},6000);
+      try{await peGuardar({},true);clearTimeout(lento);const est=(PE_EST[S.pe?.estado]||['Borradores'])[0];toast(`Guardado ✓ ${S.pe?.estado==='borrador'?'(está en Borradores)':'('+est+')'}`);S.peF='todos';location.hash='presup'}catch(e){clearTimeout(lento);b.disabled=false;b.textContent=t0;throw e}return}
     if(a==='plGuardar'){const o={...S.pe,editado:Date.now()};await setDoc(doc(db,'presupPl',S.peId),o);toast('Plantilla guardada.','presup');return}
     if(a==='peSeguir'){await peSeguir(id||null);render(true);return}
     if(a==='pePosponer'){await updateDoc(doc(db,'presupuestos',id),{seguirT:Date.now()+3*864e5});toast('Te lo recuerdo en 3 días.');return}
     if(a==='peEstado'){const now=Date.now(),txt={confirmado:'Confirmado (pagó la seña)',perdido:'Marcado como «no se hizo»',enviado:'Vuelto a «enviado»'}[id];await peGuardar({estado:id,...(id==='enviado'?{seguirT:now+3*864e5}:{}),hist:[...(S.pe.hist||[]),{t:now,txt,por:S.uid}]},true);toast(txt+'.');render(true);return}
-    if(a==='peDuplicar'){const c=JSON.parse(JSON.stringify(S.pe));['pub','titulo','enviadoT','seguirT','creado','creadoPor'].forEach(k=>delete c[k]);Object.assign(c,{cliente:'',tel:'',fecha:'',estado:'borrador',hist:[]});S.pe=c;S.peId=null;render(true);window.scrollTo(0,0);toast('Copia lista: completá los datos del nuevo cliente.');return}
-    if(a==='peBorrar'){if(!confirm('¿Eliminar este presupuesto? No se puede deshacer.'))return;if(S.pe.pub)await deleteDoc(doc(db,'presupPub',S.pe.pub)).catch(()=>{});await deleteDoc(doc(db,'presupuestos',S.peId));deleteDoc(doc(db,'reservas','ev_'+S.peId)).catch(()=>{});S.pe=null;S.peId=null;toast('Presupuesto eliminado.','presup');return}
+    if(a==='peDuplicar'){await peAuto();const c=JSON.parse(JSON.stringify(S.pe));['pub','titulo','enviadoT','seguirT','creado','creadoPor'].forEach(k=>delete c[k]);Object.assign(c,{cliente:'',tel:'',fecha:'',estado:'borrador',hist:[]});S.pe=c;S.peId=null;render(true);window.scrollTo(0,0);toast('Copia lista: completá los datos del nuevo cliente.');return}
+    if(a==='peBorrar'){if(!confirm('¿Eliminar este presupuesto? No se puede deshacer.'))return;clearTimeout(peT);peDirty=false;if(S.pe.pub)await deleteDoc(doc(db,'presupPub',S.pe.pub)).catch(()=>{});await deleteDoc(doc(db,'presupuestos',S.peId));deleteDoc(doc(db,'reservas','ev_'+S.peId)).catch(()=>{});S.pe=null;S.peId=null;toast('Presupuesto eliminado.','presup');return}
   }catch(e){if(e.message!=='sin cliente'){S.note=errMsg(e);render(true)}}
 }
 function vEventos(){
@@ -1709,7 +1722,7 @@ function render(force){
 }
 const volverBtn=()=>location.hash.slice(1)==='equipo'&&S.eqAlta?'<button class="btn volver" data-act="eqCerrar">‹ Equipo</button>':location.hash.slice(1)==='reservas'&&(S.rvD||S.rvComps||S.rvCfgOn||S.rvRes||S.rvVL)?'<button class="btn volver" data-act="rvCerrar">‹ Reservas</button>':location.hash.slice(1)==='reservas'&&S.rvLoc&&!rvLocFijo()?'<button class="btn volver" data-act="rvLocSalir">‹ Villa / Mara</button>':location.hash.slice(1)==='pe'?(S.peDesde==='eventos'?'<a class="btn volver" href="#eventos">‹ Eventos</a>':'<a class="btn volver" href="#presup">‹ Presupuestos</a>'):location.hash.slice(1)==='presup'&&S.presupDesde==='eventos'?'<a class="btn volver" href="#eventos">‹ Eventos</a>':lvl()<=2&&location.hash.slice(1)==='solicitudes'?'<a class="btn volver" href="#avisos">‹ Solicitudes</a>':!soloVer()&&['pedir','pedidos'].includes(location.hash.slice(1))?'<a class="btn volver" href="#ped">‹ Pedidos</a>':esAdm()&&ADMIN_V.includes(location.hash.slice(1))?'<a class="btn volver" href="#admin">‹ Administración</a>':'<a class="btn volver" href="#panel">‹ Inicio</a>';
 document.addEventListener('focusout',()=>setTimeout(()=>{const a=document.activeElement;if(S.pending&&!(a&&a.closest&&a.closest('#main')&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)))render()},50));
-addEventListener('hashchange',ev=>{S.recOpen=null;S.eqAlta=false;{const vo=(String(ev.oldURL||'').split('#')[1]||''),vn=location.hash.slice(1);if(vn==='presup'&&vo!=='pe')S.presupDesde=vo==='eventos'?'eventos':'';}if(location.hash==='#reservas'){S.rvLoc=null;S.rvD=null;S.rvRes=false;S.rvVL=false}S.note='';render(true);scrollTo(0,0)});
+addEventListener('hashchange',ev=>{if((String(ev.oldURL||'').split('#')[1]||'')==='pe'&&location.hash!=='#pe')peAuto();S.recOpen=null;S.eqAlta=false;{const vo=(String(ev.oldURL||'').split('#')[1]||''),vn=location.hash.slice(1);if(vn==='presup'&&vo!=='pe')S.presupDesde=vo==='eventos'?'eventos':'';}if(location.hash==='#reservas'){S.rvLoc=null;S.rvD=null;S.rvRes=false;S.rvVL=false}S.note='';render(true);scrollTo(0,0)});
 $('#localSel').addEventListener('change',e=>{S.local=e.target.value;try{localStorage.setItem('cocina.local',S.local)}catch(x){}render(true)});
 $('#salir').addEventListener('click',()=>signOut(auth));
 
@@ -2026,7 +2039,7 @@ function subscribe(){
 }
 try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')}catch(e){}
 // Versión de la app: si se publica una nueva, aparece el aviso para actualizar
-const APP_V='2026-11-30h';
+const APP_V='2026-12-01a';
 async function chequearVersion(){
   try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const APP_V='([^']+)'/);
     if(m&&m[1]!==APP_V&&!document.querySelector('#nuevaV')){const d=document.createElement('button');d.id='nuevaV';d.dataset.act='recargar';d.innerHTML='✨ Hay una versión nueva de la app · <b>Actualizar</b>';document.body.appendChild(d)}}catch(e){}
