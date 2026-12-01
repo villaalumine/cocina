@@ -637,7 +637,7 @@ const rvSushiTxt=r=>(rvMC(r).sushi||0)>0?RV_SUSHI.filter(([k])=>num(r[k])>0).map
 const RV_DIET=[['celiaco','','Sin TACC'],['vegetariano','','Vegetariano'],['vegano','','Vegano']];
 const rvMenuTxt=k=>([...RV_MENUS,...RV_MENUS_V].find(m=>m[0]===k)||[])[1]||'';
 const rvDietTxt=r=>RV_DIET.filter(([k])=>num(r[k])>0).map(([k,i,t])=>`${num(r[k])} ${t.toLowerCase().replace('tacc','TACC')}`).join(' · ');
-const RV_QUIEN=['Mara Reservas','Reservas Villa Aluminé','Mica','Matías Cochi','Mossstro','Quimey','Joni','Fran Ludueña','Manu','Leo Lucente','Fran Cochi','Polaco','Palomo'];
+const RV_QUIEN=['Mara Reservas','Reservas Villa Aluminé','Mica','Matías Cochi','Mossstro','Quimey','Joni','Fran Ludueña','Manu','Leo Lucente','Fran Cochi','Polaco','Palomo','Cristian Fasiglione','Tato','Jaqueline','Luchoivan','Juan Argibay','Pedro','Trompeta'];
 const RV_TIPOS={resto:['','Restaurante'],vip:['','Mesas boliche'],an:['','Año Nuevo']};
 const RV_SECT_V=['Salón principal','Deck','Pecera','Chimenea','Mesa 200'];
 const RV_SECT_M=['Salón principal','Deck','Pecera','Chimenea','Barra nueva'];
@@ -2306,7 +2306,7 @@ function subscribe(){
 }
 try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')}catch(e){}
 // Versión de la app: si se publica una nueva, aparece el aviso para actualizar
-const APP_V='2026-12-01zb';
+const APP_V='2026-12-01zc';
 async function chequearVersion(){
   try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const APP_V='([^']+)'/);
     if(m&&m[1]!==APP_V&&!document.querySelector('#nuevaV')){const d=document.createElement('button');d.id='nuevaV';d.dataset.act='recargar';d.innerHTML='✨ Hay una versión nueva de la app · <b>Actualizar</b>';document.body.appendChild(d)}}catch(e){}
