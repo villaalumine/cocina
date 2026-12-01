@@ -753,6 +753,17 @@ async function rvCamarerosPDF(dia){
   head();
   E.forEach(e=>fila([e.sector||'Evento',e.titulo||e.cliente||'',e.hora||'',e.menuTipo||'',evPers(e)||'','','',[e.nota,e.estado==='confirmado'?'':'a confirmar'].filter(Boolean).join(' · ')],true));
   R0.forEach(r=>fila([r.mesa||'',r.nombre,r.hora?rvHora(r.hora):'',[rvMenuStr(r),rvSushiTxt(r)].filter(Boolean).join(' · '),r.personas||'',num(r.sena)?money(r.sena)+(r.senaOk?'':' (falta)'):'',r.de||'',[rvDietTxt(r),r.nota].filter(Boolean).join(' · ')]));
+  // Debajo de la planilla: las listas de invitados de las reservas que tienen lista
+  const CL=R0.filter(r=>rvNombres(r).length);
+  if(CL.length){y+=8;if(y>H-30){pdf.addPage();y=M}
+    pdf.setFillColor(36,48,63);pdf.rect(M,y,W-2*M,8,'F');pdf.setTextColor(255);pdf.setFont('helvetica','bold');pdf.setFontSize(12);pdf.text('LISTAS DE INGRESO',M+3,y+5.6);pdf.setTextColor(0);y+=12;
+    const cols=3,cw=(W-2*M)/cols;
+    CL.forEach(r=>{const N=rvNombres(r),filas=Math.ceil(N.length/cols);if(y+10+filas*6.5>H-M){pdf.addPage();y=M}
+      pdf.setFont('helvetica','bold');pdf.setFontSize(11.5);pdf.text(lim([r.mesa?'Mesa '+r.mesa:'',r.hora?rvHora(r.hora):'',r.nombre,`${N.length}${num(r.personas)?'/'+num(r.personas):''} nombres`].filter(Boolean).join('  ·  ')),M,y+4);y+=10.5;
+      pdf.setFont('helvetica','normal');pdf.setFontSize(10.5);
+      N.forEach((n,i)=>{const c=i%cols,f=Math.floor(i/cols),x=M+c*cw,yy=y+f*6.5;pdf.setDrawColor(120);pdf.rect(x,yy-3.4,3.8,3.8);pdf.text(lim(`${i+1}. ${n}`).slice(0,48),x+5.5,yy)});
+      y+=filas*6.5+1;pdf.setDrawColor(200);pdf.line(M,y,W-M,y);y+=6});
+  }
   await guardarPDF(pdf,`Reservas ${rvL().n} ${dia}.pdf`);
 }
 const SECT_ORD=['Villa Aluminé','Salón Falucho','Chiquita','Mara'];
@@ -2114,7 +2125,7 @@ function subscribe(){
 }
 try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')}catch(e){}
 // Versión de la app: si se publica una nueva, aparece el aviso para actualizar
-const APP_V='2026-12-01p';
+const APP_V='2026-12-01q';
 async function chequearVersion(){
   try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const APP_V='([^']+)'/);
     if(m&&m[1]!==APP_V&&!document.querySelector('#nuevaV')){const d=document.createElement('button');d.id='nuevaV';d.dataset.act='recargar';d.innerHTML='✨ Hay una versión nueva de la app · <b>Actualizar</b>';document.body.appendChild(d)}}catch(e){}
