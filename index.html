@@ -914,7 +914,10 @@ const gcEst=g=>g.est||'espera';
 const gcEstado=g=>gcEst(g)==='nose'?'nose':g.usada?'usada':gcVence(g)<dayKey(Date.now())?'vencida':gcEst(g)==='confirmada'?'confirmada':'espera';
 const GC_EST={espera:['En espera de pago','b-pendiente'],confirmada:['Confirmada · pagada','b-recibido'],usada:['Usada','b-fno'],vencida:['Vencida','b-fno'],nose:['No se hizo','b-fno']};
 const GC_FORMAS=['Efectivo','Transferencia','Tarjeta'];
-const gcPagoTxt=g=>{const pr=num(g.precio),pa=num(g.pagado);if(!pa)return pr?`Precio ${money(pr)} · sin pagar`:'';return `Pagó ${money(pa)}${g.forma?' ('+g.forma.toLowerCase()+')':''}${pr>pa?` · falta ${money(pr-pa)}`:pr?' · pagado completo':''}`};
+// pagos: lista de {m, tipo:'total'|'sena'|'resto', forma, t, por, comp}
+const gcPagos=g=>g.pagos||(num(g.pagado)?[{m:num(g.pagado),forma:g.forma||'',tipo:'',t:g.pagoT||0}]:[]);
+const GC_TIPO={total:'Pago total',sena:'Seña',resto:'Resto'};
+const gcPagoTxt=g=>{const pr=num(g.precio),P=gcPagos(g),pa=P.reduce((a,x)=>a+num(x.m),0);if(!pa)return pr?`Precio ${money(pr)} · sin pagar`:'';return `${P.length===1&&P[0].tipo==='sena'?'Señó':'Pagó'} ${money(pa)}${P.length===1&&P[0].forma?' ('+P[0].forma.toLowerCase()+')':P.length>1?` en ${P.length} pagos`:''}${P.some(x=>x.comp)?' · 📎':''}${pr>pa?` · falta ${money(pr-pa)}`:pr?' · pagado completo':''}`};
 const gcFechaLarga=f=>{const [y,m,d]=f.split('-').map(Number);return `${d} de ${new Date(y,m-1,d).toLocaleDateString('es-AR',{month:'long'})} de ${y}`};
 const gcCodigo=n=>{const i=Math.floor((n-1)/9999);return String.fromCharCode(65+Math.floor(i/26)%26)+String.fromCharCode(65+i%26)+String(((n-1)%9999)+1).padStart(4,'0')};
 let gcSub=null;
@@ -971,26 +974,37 @@ async function gcVerSheet(id){const g=S.gifts?.find(x=>x.id===id);if(!g)return;c
   <div id="gcPrev" style="margin:10px 0;min-height:120px;background:#ffe7c2;border-radius:10px;display:flex;align-items:center;justify-content:center"><span class="meta">Armando la tarjeta…</span></div>
   <button class="pri" style="width:100%" data-act="gcMandar" data-id="${g.id}">Mandar por WhatsApp</button>
   <button style="width:100%;margin-top:8px" data-act="gcBajar" data-id="${g.id}">Descargar imagen</button>
-  ${e==='usada'?`<button style="width:100%;margin-top:8px" data-act="gcDesusar" data-id="${g.id}">Volver a vigente (no se usó)</button>`:e==='confirmada'?`<button style="width:100%;margin-top:8px" data-act="gcUsar" data-id="${g.id}">Marcar como usada</button><button style="width:100%;margin-top:8px" data-act="gcPago" data-id="${g.id}">💵 Cambiar pago (ej: pagó el resto)</button>`:e==='espera'?`<button style="width:100%;margin-top:8px" data-act="gcMarca" data-id="${g.id}" data-e="confirmada">✓ Confirmar pago</button>`:''}
+  ${e==='usada'?`<button style="width:100%;margin-top:8px" data-act="gcDesusar" data-id="${g.id}">Volver a vigente (no se usó)</button>`:e==='confirmada'?`<button style="width:100%;margin-top:8px" data-act="gcUsar" data-id="${g.id}">Marcar como usada</button><button style="width:100%;margin-top:8px" data-act="gcPago" data-id="${g.id}">💵 Registrar otro pago (ej: el resto)</button>`:e==='espera'?`<button style="width:100%;margin-top:8px" data-act="gcMarca" data-id="${g.id}" data-e="confirmada">✓ Confirmar pago</button>`:''}
   <div class="row" style="margin-top:8px;gap:8px"><button style="flex:1" data-act="gcEditar" data-id="${g.id}">Editar</button>${S.owner||me()?.rol==='Administración'?`<button class="del" style="flex:1" data-act="gcBorrar" data-id="${g.id}">🗑 Eliminar</button>`:''}</div>
-  ${gcPagoTxt(g)?`<p class="meta" style="margin-top:8px">💵 ${esc(gcPagoTxt(g))}</p>`:''}${g.nota?`<p class="meta">Nota: ${esc(g.nota)}</p>`:''}
+  ${gcPagoTxt(g)?`<p class="meta" style="margin-top:8px">💵 ${esc(gcPagoTxt(g))}</p>`:''}${gcPagos(g).length?`<div class="meta" style="margin-top:2px">${gcPagos(g).map(x=>`• ${esc(GC_TIPO[x.tipo]||'Pago')} ${money(x.m)}${x.forma?' · '+esc(x.forma):''}${x.t?' · '+esc(rvDiaTxt(dayKey(x.t))):''}${x.comp?' · 📎':''}`).join('<br>')}</div>`:''}${gcPagos(g).some(x=>x.comp)?`<button class="linkbtn" data-act="gcComps" data-id="${g.id}">📎 Ver comprobantes</button>`:''}${g.nota?`<p class="meta">Nota: ${esc(g.nota)}</p>`:''}
   <button style="width:100%;margin-top:10px" data-act="closeSheet">Cerrar</button></div></div>`;
   try{const c=await gcImagen(g),box=$('#gcPrev');if(box)box.innerHTML=`<img src="${c.toDataURL('image/jpeg',.85)}" alt="Gift card ${esc(g.codigo)}" style="width:100%;border-radius:10px;display:block">`}catch(er){console.error(er);const box=$('#gcPrev');if(box)box.innerHTML='<span class="meta">No se pudo armar la imagen.</span>'}}
 const gcMsgGrupo=g=>{const pr=num(g.precio),pa=num(g.pagado);return ['*GIFT CARD CONFIRMADA*','',`Código: ${g.codigo}`,`Para: ${String(g.para||'').trim()}${g.tel?' · '+String(g.tel).trim():''}`,...(g.de?[`De: ${String(g.de).trim()}`]:[]),
   `Vale por: ${gcVale(g).toLowerCase()}`,gcValido(g),`Válida hasta el ${gcFechaLarga(gcVence(g))}`,'',
-  ...(pr?[`Precio: ${money(pr)}`]:[]),...(pa?[`Pagó: ${money(pa)}${g.forma?' ('+g.forma.toLowerCase()+')':''}`]:[]),...(pr>pa&&pa?[`*Falta pagar: ${money(pr-pa)}*`]:[]),...(g.quien?[`La hizo: ${g.quien}`]:[]),...(g.nota?[`Nota: ${String(g.nota).trim()}`]:[]),
+  ...(pr?[`Precio: ${money(pr)}`]:[]),...gcPagos(g).map(x=>`${GC_TIPO[x.tipo]||'Pago'}: ${money(x.m)}${x.forma?' ('+x.forma.toLowerCase()+')':''}${x.comp?' · con comprobante':''}`),...(pr>pa&&pa?[`*Falta pagar: ${money(pr-pa)}*`]:[]),...(g.quien?[`La hizo: ${g.quien}`]:[]),...(g.nota?[`Nota: ${String(g.nota).trim()}`]:[]),
   '','*Valentina:* registrar el pago y facturación.'].join('\n')};
 function gcGrupoSheet(id){const g=S.gifts?.find(x=>x.id===id);if(!g)return;
   S.gcGrupoF=null;const yo=S.gcGrupoTok=Date.now();gcArchivo(g).then(f=>{if(S.gcGrupoTok!==yo)return;S.gcGrupoF=f;const bt=$('[data-act=gcGrupoWA]');if(bt)bt.textContent='Compartir tarjeta + texto en WhatsApp'}).catch(e=>{console.error(e);S.gcGrupoF=false;const bt=$('[data-act=gcGrupoWA]');if(bt)bt.textContent='Mandar solo el texto por WhatsApp'});
   $('#sheet').innerHTML=`<div class="sheet" data-act="closeSheet"><div><h3>Avisar al grupo de reservas</h3><p class="meta">Se manda la gift card con este texto abajo. Podés cambiar o agregar lo que quieras. Al tocar el botón, elegí WhatsApp y el grupo de reservas de Villa Aluminé.</p><textarea id="grupoTxt" rows="14" style="width:100%;margin-top:10px">${esc(gcMsgGrupo(g))}</textarea>
   <button class="pri" style="width:100%;margin-top:12px" data-act="gcGrupoWA" data-id="${g.id}">Armando la tarjeta…</button><button style="width:100%;margin-top:8px" data-act="closeSheet">Ahora no</button></div></div>`}
-function gcPagoSheet(id){const g=S.gifts?.find(x=>x.id===id);if(!g)return;const pr=num(g.precio),pa=num(g.pagado)||pr;
-  $('#sheet').innerHTML=`<div class="sheet" data-act="closeSheet"><div><h3>Confirmar pago · ${esc(g.codigo)}</h3><p class="meta">${esc(g.para||'')} · ${esc(gcOpc(g)[1])} · ${num(g.personas)} pers.${pr?' · precio '+money(pr):''}</p>
-  <label>¿Cuánto pagó?<input id="gcPagoM" data-money inputmode="numeric" value="${pa?esc(fmtPesos(pa)):''}" placeholder="$"></label>
-  ${pr?`<p class="meta" style="margin-top:2px">Si pagó una parte (seña), poné solo lo que pagó: la app te muestra cuánto falta.</p>`:''}
-  <p class="rv-lbl">¿Cómo pagó?</p><div class="rv-chs">${GC_FORMAS.map(f=>`<button class="rv-ch ${(g.forma||(g.pago==='transf'?'':g.pago==='efectivo'?'Efectivo':''))===f?'ok':''}" data-act="gcForma" data-id="${f}">${f}</button>`).join('')}</div>
-  <button class="pri" style="width:100%;margin-top:14px" data-act="gcPagoOk" data-id="${g.id}">✓ Confirmar</button>
+function gcPagoSheet(id){const g=S.gifts?.find(x=>x.id===id);if(!g)return;const pr=num(g.precio),ya=gcPagos(g).reduce((a,x)=>a+num(x.m),0),falta=Math.max(0,pr-ya);
+  S.gcComp=null;S.gcTipo=ya?'resto':'total';
+  $('#sheet').innerHTML=`<div class="sheet" data-act="closeSheet"><div><h3>${ya?'Registrar otro pago':'Confirmar pago'} · ${esc(g.codigo)}</h3><p class="meta">${esc(g.para||'')} · ${esc(gcOpc(g)[1])} · ${num(g.personas)} pers.${pr?' · precio '+money(pr):''}${ya?` · ya pagó ${money(ya)}`:''}</p>
+  <p class="rv-lbl">¿Qué paga?</p><div class="rv-chs">${(ya?[['resto','El resto'],['sena','Otra seña']]:[['total','Pago total'],['sena','Seña']]).map(([k,t])=>`<button class="rv-ch ${S.gcTipo===k?'ok':''}" data-act="gcTipo" data-id="${k}" data-m="${k==='total'?pr:k==='resto'?falta:''}">${t}</button>`).join('')}</div>
+  <label>¿Cuánto pagó?<input id="gcPagoM" data-money inputmode="numeric" value="${(ya?falta:pr)?esc(fmtPesos(ya?falta:pr)):''}" placeholder="$"></label>
+  <p class="rv-lbl">¿Cómo pagó?</p><div class="rv-chs">${GC_FORMAS.map(f=>`<button class="rv-ch ${!ya&&g.pago==='efectivo'&&f==='Efectivo'?'ok':''}" data-act="gcForma" data-id="${f}">${f}</button>`).join('')}</div>
+  <p class="rv-lbl">Comprobante de pago <span class="meta" style="font-weight:400">(opcional)</span></p>
+  <div id="gcCompBox"><label class="btn" style="cursor:pointer">📎 Subir comprobante<input type="file" accept="image/*" data-gccomp hidden></label></div>
+  <button class="pri" style="width:100%;margin-top:14px" data-act="gcPagoOk" data-id="${g.id}">✓ Confirmar pago</button>
   <button style="width:100%;margin-top:8px" data-act="closeSheet">Cancelar</button></div></div>`}
+async function gcCompArchivo(file){const box=$('#gcCompBox');if(box)box.innerHTML='<span class="meta">Cargando foto…</span>';
+  try{S.gcComp=await comprimir(file);if(box)box.innerHTML=`<img src="${S.gcComp}" alt="Comprobante" style="max-width:160px;max-height:200px;border-radius:8px;display:block"><button class="linkbtn" data-act="gcCompQuitar">Quitar</button>`}
+  catch(e){console.error(e);S.gcComp=null;if(box)box.innerHTML='<span class="meta">No se pudo leer la foto. Probá de nuevo.</span>'}}
+async function gcVerComp(id){const g=S.gifts?.find(x=>x.id===id);if(!g)return;
+  $('#sheet').innerHTML=`<div class="sheet" data-act="closeSheet"><div><h3>Comprobantes · ${esc(g.codigo)}</h3><div id="gcComps"><p class="meta">Cargando…</p></div><button style="width:100%;margin-top:10px" data-act="closeSheet">Cerrar</button></div></div>`;
+  try{const q=await getDocs(query(collection(db,'giftComp'),where('gid','==',id)));const L=q.docs.map(d=>d.data()).sort((a,b)=>a.t-b.t);const box=$('#gcComps');
+    if(box)box.innerHTML=L.length?L.map(c=>`<p class="meta" style="margin:10px 0 4px">${esc(GC_TIPO[c.tipo]||'Pago')} · ${money(c.m)}${c.forma?' · '+esc(c.forma):''} · ${esc(rvDiaTxt(dayKey(c.t)))}</p><img src="${c.img}" alt="Comprobante" style="width:100%;border-radius:10px;display:block">`).join(''):'<p class="meta">No hay comprobantes.</p>'}
+  catch(e){console.error(e);const box=$('#gcComps');if(box)box.innerHTML=`<p class="meta">${esc(errMsg(e))}</p>`}}
 async function gcAccion(a,b,id){
   if(a==='gcNueva'){S.gcD={opcion:'almStd',personas:2,pago:'efectivo',dias:GC_DIAS[0],diasSel:gcSelDe(GC_DIAS[0]),fecha:dayKey(Date.now()),vence:shiftDay(dayKey(Date.now()),30),para:'',de:'',tel:'',precio:'',quien:'',nota:''};gcAutoPrecio(S.gcD);render(true);scrollTo(0,0);return}
   if(a==='gcCancelar'){S.gcD=null;render(true);return}
@@ -1020,14 +1034,21 @@ async function gcAccion(a,b,id){
     if(f&&navigator.canShare&&navigator.canShare({files:[f],text:t})){try{await navigator.share({files:[f],text:t});toast('Listo. El texto también quedó copiado por si no aparece abajo de la tarjeta.');return}catch(e){if(e.name==='AbortError')return}}
     if(f){const u=URL.createObjectURL(f),aa=document.createElement('a');aa.href=u;aa.download=f.name;document.body.appendChild(aa);aa.click();setTimeout(()=>{URL.revokeObjectURL(u);aa.remove()},2000)}
     abrirWA('https://wa.me/?text='+encodeURIComponent(t));if(f)toast('Se descargó la tarjeta: adjuntala en el grupo junto con el texto.');return}
+  if(a==='gcTipo'){S.gcTipo=id;document.querySelectorAll('[data-act=gcTipo]').forEach(x=>{x.classList.toggle('ok',x===b);x.setAttribute('aria-pressed',x===b)});const i=$('#gcPagoM');if(i){i.value=num(b.dataset.m)?fmtPesos(String(b.dataset.m)):'';if(!i.value)i.focus()}return}
+  if(a==='gcCompQuitar'){S.gcComp=null;const box=$('#gcCompBox');if(box)box.innerHTML='<label class="btn" style="cursor:pointer">📎 Subir comprobante<input type="file" accept="image/*" data-gccomp hidden></label>';return}
+  if(a==='gcComps'){gcVerComp(id);return}
   if(a==='gcForma'){document.querySelectorAll('[data-act=gcForma]').forEach(x=>{x.classList.toggle('ok',x===b);x.setAttribute('aria-pressed',x===b)});return}
   if(a==='gcPagoOk'){const g=S.gifts.find(x=>x.id===id),m=num($('#gcPagoM').value),f=$('[data-act=gcForma].ok')?.dataset.id||'';
     if(!m){alert('Poné cuánto pagó.');return}if(!f){alert('Elegí cómo pagó.');return}
-    const ch={est:'confirmada',pagado:m,forma:f,pagoT:Date.now(),pagoPor:S.uid};b.disabled=true;
-    try{await updateDoc(doc(db,'giftcards',id),{...ch,editado:Date.now()});Object.assign(g,ch);$('#sheet').innerHTML='';render(true);toast(`${g.codigo} confirmada: pagó ${money(m)}.`);gcGrupoSheet(id)}catch(er){console.error(er);alert(errMsg(er));b.disabled=false}return}
+    const now=Date.now(),primero=!gcPagos(g).length,tipo=S.gcTipo||'total',P=[...gcPagos(g),{m,tipo,forma:f,t:now,por:S.uid,comp:!!S.gcComp}];
+    const ch={est:'confirmada',pagos:P,pagado:P.reduce((a,x)=>a+num(x.m),0),forma:f,pagoT:now,pagoPor:S.uid};b.disabled=true;b.textContent='Guardando…';
+    try{if(S.gcComp)await addDoc(collection(db,'giftComp'),{gid:id,img:S.gcComp,m,tipo,forma:f,t:now,por:S.uid});
+      await updateDoc(doc(db,'giftcards',id),{...ch,editado:now});Object.assign(g,ch);S.gcComp=null;$('#sheet').innerHTML='';render(true);
+      toast(`${g.codigo}: ${tipo==='sena'?'señó':'pagó'} ${money(m)}.`);if(primero)gcGrupoSheet(id)}
+    catch(er){console.error(er);alert(errMsg(er));b.disabled=false;b.textContent='✓ Confirmar pago'}return}
   if(a==='gcUsar'){const g=S.gifts.find(x=>x.id===id);if(gcEst(g)!=='confirmada'){alert('Esta gift card todavía no está pagada. Confirmá el pago antes de marcarla como usada.');return}if(!confirm(`¿Marcar la gift card ${g.codigo} de ${g.para} como usada? Ya no se va a poder usar de nuevo.`))return;await updateDoc(doc(db,'giftcards',id),{usada:true,usadaT:Date.now(),usadaPor:S.uid});$('#sheet').innerHTML='';toast(`${g.codigo} marcada como usada.`);return}
   if(a==='gcDesusar'){await updateDoc(doc(db,'giftcards',id),{usada:false,usadaT:null,usadaPor:null});gcVerSheet(id);return}
-  if(a==='gcBorrar'){const g=S.gifts.find(x=>x.id===id);if(!g||!confirm(`¿Eliminar la gift card ${g.codigo} de ${g.para}? Se borra para siempre y el código no se vuelve a usar.`))return;await deleteDoc(doc(db,'giftcards',id));$('#sheet').innerHTML='';toast('Gift card borrada.');return}
+  if(a==='gcBorrar'){const g=S.gifts.find(x=>x.id===id);if(!g||!confirm(`¿Eliminar la gift card ${g.codigo} de ${g.para}? Se borra para siempre y el código no se vuelve a usar.`))return;await deleteDoc(doc(db,'giftcards',id));getDocs(query(collection(db,'giftComp'),where('gid','==',id))).then(q=>q.docs.forEach(d=>deleteDoc(d.ref))).catch(()=>{});$('#sheet').innerHTML='';toast('Gift card borrada.');return}
   if(a==='gcMandar'||a==='gcBajar'){const g=S.gifts.find(x=>x.id===id),t=b.textContent;b.disabled=true;b.textContent='Armando…';
     try{const f=await gcArchivo(g),txt=gcMsg(g);
       if(a==='gcMandar'){$('#sheet').innerHTML='';S.gcD=null;if(location.hash!=='#gift')history.replaceState(null,'','#gift');if(!g.est){g.est='espera';updateDoc(doc(db,'giftcards',g.id),{est:'espera'}).catch(e=>console.warn(e))}updateDoc(doc(db,'giftcards',g.id),{enviadaT:Date.now()}).catch(e=>console.warn(e));render(true)}
@@ -2415,6 +2436,7 @@ document.addEventListener('change',e=>{
   if(t.matches('select[data-fprov]')){S.fProv=t.value;t.blur();render(true)}
   if(t.matches('select[data-festado]')){S.fEstado=t.value;t.blur();render(true)}
   if(t.matches('input[data-fdia]')){S.fDia=t.value;S.pVer=true;S.pOpen=null;t.blur();render(true)}
+  if(t.matches('input[data-gccomp]')&&t.files?.[0]){gcCompArchivo(t.files[0]);t.value='';return}
   if(t.matches('input[data-mfoto]')&&t.files?.[0]){subirFoto(t.dataset.mfoto,t.files[0]);t.value='';return}
   if(t.matches('input[data-perfilfoto]')&&t.files?.[0]){fotoPerfil(t.files[0]);t.value='';return}
   if(t.matches('input[data-foto]')&&t.files?.[0]){subirFoto(t.dataset.foto,t.files[0]);t.value=''}
@@ -2462,7 +2484,7 @@ function subscribe(){
 }
 try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')}catch(e){}
 // Versión de la app: si se publica una nueva, aparece el aviso para actualizar
-const APP_V='2026-12-01zl';
+const APP_V='2026-12-01zm';
 async function chequearVersion(){
   try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const APP_V='([^']+)'/);
     if(m&&m[1]!==APP_V&&!document.querySelector('#nuevaV')){const d=document.createElement('button');d.id='nuevaV';d.dataset.act='recargar';d.innerHTML='✨ Hay una versión nueva de la app · <b>Actualizar</b>';document.body.appendChild(d)}}catch(e){}
