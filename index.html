@@ -891,7 +891,7 @@ document.addEventListener('pointerdown',e=>{const g=e.target.closest?.('[data-pl
 // ======== GIFT CARD ========
 const canGift=()=>S.owner||['Administración','Encargado/a','Recepción'].includes(me()?.rol);
 // [clave, nombre, texto en la tarjeta, precio por persona, precio por persona con transferencia/tarjeta]
-const GC_OPC=[['almStd','Almuerzo standard','ALMUERZO STANDARD',35000],['almPrem','Almuerzo premium','ALMUERZO PREMIUM',45000],['clasico','Desayuno clásico','DESAYUNO CLÁSICO',0],['buffet','Desayuno buffet','DESAYUNO BUFFET',25000,27500],['merienda','Merienda 1+1','MERIENDA "1+1"',0]];
+const GC_OPC=[['almStd','Almuerzo standard','ALMUERZO STANDARD',35000],['almPrem','Almuerzo premium','ALMUERZO PREMIUM',45000],['clasico','Desayuno clásico','DESAYUNO CLÁSICO',0],['buffet','Desayuno buffet','DESAYUNO BUFFET',25000,27500],['merienda','Merienda 1+1','MERIENDA "1+1"',34000,0,2]];
 const GC_VIEJAS=[['almuerzo','Almuerzo','ALMUERZO',0]];
 const GC_DIAS=['Martes a domingo','Lunes a domingo'];
 const GC_SEM=['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'];
@@ -901,7 +901,8 @@ const gcDiasTxt=sel=>{const a=[...new Set(sel||[])].sort((x,y)=>x-y);if(!a.lengt
   const n=a.map((v,i)=>i?GC_SEM[v].toLowerCase():GC_SEM[v]);return n.length===1?n[0]:n.slice(0,-1).join(', ')+' y '+n[n.length-1]};
 const gcSelDe=t=>t==='Martes a domingo'?[1,2,3,4,5,6]:[0,1,2,3,4,5,6];
 const gcUnit=d=>{const o=gcOpc(d);return d.opcion==='buffet'&&d.pago==='transf'?(o[4]||o[3]):o[3]};
-const gcAutoPrecio=d=>{const u=gcUnit(d);d.precio=u?u*Math.max(1,num(d.personas)||1):''};
+const gcPaso=d=>gcOpc(d)[5]||1; // merienda 1+1: el precio es cada 2 personas
+const gcAutoPrecio=d=>{const u=gcUnit(d),p=gcPaso(d);d.precio=u?u*Math.ceil(Math.max(1,num(d.personas)||1)/p):''};
 const GC_NUM=['','UNA','DOS','TRES','CUATRO','CINCO','SEIS','SIETE','OCHO','NUEVE','DIEZ','ONCE','DOCE','TRECE','CATORCE','QUINCE','DIECISÉIS','DIECISIETE','DIECIOCHO','DIECINUEVE','VEINTE'];
 const gcOpc=g=>GC_OPC.find(x=>x[0]===g.opcion)||GC_VIEJAS.find(x=>x[0]===g.opcion)||GC_OPC[0];
 const gcVale=g=>{const n=Math.max(1,num(g.personas)||1);return `${gcOpc(g)[2]} PARA ${n} (${GC_NUM[n]||n}) PERSONA${n===1?'':'S'}`};
@@ -942,7 +943,7 @@ function vGift(){ensureGift();
     ${e==='vigente'?`<div class="pe-seg"><button class="pe-e" data-act="gcUsar" data-id="${g.id}">Marcar como usada</button><button data-act="gcVer" data-id="${g.id}">Ver / mandar</button></div>`:''}</div>`}).join('')}</div>`:`<p class="empty">${S.gifts.length?'No hay gift cards con ese filtro.':'Todavía no hay gift cards. Tocá "+ Nueva gift card".'}</p>`}`}
 function vGcForm(){const d=S.gcD;
   return `<div class="head"><div><h2>${d.id?'Editar':'Nueva'} gift card</h2><p class="sub">${d.codigo?'Código '+esc(d.codigo):'El código se pone solo al guardar.'}</p></div></div><div class="panel">
-  <p class="rv-lbl">Vale por</p><div class="rv-chs">${GC_OPC.map(([k,t,,p])=>`<button class="rv-ch ${d.opcion===k?'ok':''}" data-act="gcSet" data-k="opcion" data-id="${k}">${t}${p?`<small style="display:block;font-weight:400;opacity:.75">${fmtPesos(p)} p/p</small>`:''}</button>`).join('')}</div>
+  <p class="rv-lbl">Vale por</p><div class="rv-chs">${GC_OPC.map(([k,t,,p])=>`<button class="rv-ch ${d.opcion===k?'ok':''}" data-act="gcSet" data-k="opcion" data-id="${k}">${t}${p?`<small style="display:block;font-weight:400;opacity:.75">${fmtPesos(p)} ${k==='merienda'?'cada 2 pers.':'p/p'}</small>`:''}</button>`).join('')}</div>
   ${d.opcion==='buffet'?`<p class="rv-lbl">Forma de pago</p><div class="rv-chs"><button class="rv-ch ${d.pago!=='transf'?'ok':''}" data-act="gcSet" data-k="pago" data-id="efectivo">Efectivo · ${fmtPesos(25000)} p/p</button><button class="rv-ch ${d.pago==='transf'?'ok':''}" data-act="gcSet" data-k="pago" data-id="transf">Transferencia o tarjeta · ${fmtPesos(27500)} p/p</button></div>`:''}
   <p class="rv-lbl">Cantidad de personas</p><div class="row" style="gap:10px;align-items:center"><button class="rv-ch" data-act="gcPers" data-id="-1" aria-label="Menos personas">−</button><b style="font-size:22px;min-width:32px;text-align:center">${num(d.personas)}</b><button class="rv-ch" data-act="gcPers" data-id="1" aria-label="Más personas">+</button></div>
   <p class="rv-lbl">Días que se puede usar</p><div class="rv-chs">${GC_DIAS.map(t=>`<button class="rv-ch ${d.dias===t?'ok':''}" data-act="gcDiasR" data-id="${t}">${t}</button>`).join('')}</div>
@@ -952,7 +953,7 @@ function vGcForm(){const d=S.gcD;
   <label>¿Quién la regala? (opcional)<input data-gc="de" value="${esc(d.de||'')}" placeholder="Ej: Laura y Martín"></label>
   <label>WhatsApp (opcional, para mandársela)<input data-gc="tel" inputmode="tel" value="${esc(d.tel||'')}"></label>
   <div class="row" style="gap:10px"><label style="flex:1">Fecha (desde)<input type="date" data-gc="fecha" value="${esc(d.fecha)}"></label><label style="flex:1">Válida hasta<input type="date" data-gc="vence" value="${esc(gcVence(d))}"></label></div><p class="meta" style="margin-top:2px">Al cambiar la fecha, el vencimiento se pone solo a 30 días. Lo podés cambiar.</p>
-  <label>Precio ${gcUnit(d)?`(${fmtPesos(gcUnit(d))} × ${num(d.personas)} pers.)`:'(opcional)'}<input data-gc="precio" data-money inputmode="numeric" value="${d.precio?esc(fmtPesos(d.precio)):''}" placeholder="$"></label>
+  <label>Precio ${gcUnit(d)?(gcPaso(d)>1?`(${fmtPesos(gcUnit(d))} cada ${gcPaso(d)} pers. × ${Math.ceil(num(d.personas)/gcPaso(d))})`:`(${fmtPesos(gcUnit(d))} × ${num(d.personas)} pers.)`):'(opcional)'}<input data-gc="precio" data-money inputmode="numeric" value="${d.precio?esc(fmtPesos(d.precio)):''}" placeholder="$"></label>
   <label>¿Quién la hizo?<select data-gc="quien"><option value="">— Elegí —</option>${[...GC_QUIEN,...(d.quien&&!GC_QUIEN.includes(d.quien)?[d.quien]:[])].map(n=>`<option ${d.quien===n?'selected':''}>${esc(n)}</option>`).join('')}</select></label>
   <label>Nota (opcional)<textarea data-gc="nota" rows="2">${esc(d.nota||'')}</textarea></label>
   <div class="row" style="margin-top:14px;gap:8px;flex-wrap:wrap"><button class="pri" data-act="gcGuardar">${d.id?'Guardar cambios':'Crear gift card'}</button><button data-act="gcCancelar">Cancelar</button></div></div>`}
@@ -969,8 +970,8 @@ async function gcVerSheet(id){const g=S.gifts?.find(x=>x.id===id);if(!g)return;c
 async function gcAccion(a,b,id){
   if(a==='gcNueva'){S.gcD={opcion:'almStd',personas:2,pago:'efectivo',dias:GC_DIAS[0],diasSel:gcSelDe(GC_DIAS[0]),fecha:dayKey(Date.now()),vence:shiftDay(dayKey(Date.now()),30),para:'',de:'',tel:'',precio:'',quien:'',nota:''};gcAutoPrecio(S.gcD);render(true);scrollTo(0,0);return}
   if(a==='gcCancelar'){S.gcD=null;render(true);return}
-  if(a==='gcSet'){S.gcD[b.dataset.k]=id;if(b.dataset.k==='opcion'||b.dataset.k==='pago')gcAutoPrecio(S.gcD);render(true);return}
-  if(a==='gcPers'){S.gcD.personas=Math.max(1,Math.min(20,num(S.gcD.personas)+(+id)));gcAutoPrecio(S.gcD);render(true);return}
+  if(a==='gcSet'){S.gcD[b.dataset.k]=id;if(b.dataset.k==='opcion'){const p=gcPaso(S.gcD);S.gcD.personas=Math.max(p,Math.ceil(num(S.gcD.personas)/p)*p)}if(b.dataset.k==='opcion'||b.dataset.k==='pago')gcAutoPrecio(S.gcD);render(true);return}
+  if(a==='gcPers'){const p=gcPaso(S.gcD);S.gcD.personas=Math.max(p,Math.min(20,num(S.gcD.personas)+(+id)*p));gcAutoPrecio(S.gcD);render(true);return}
   if(a==='gcDiasR'){S.gcD.diasSel=gcSelDe(id);S.gcD.dias=id;render(true);return}
   if(a==='gcDia'){const i=+id,s=new Set(S.gcD.diasSel||[]);s.has(i)?s.delete(i):s.add(i);S.gcD.diasSel=[...s].sort((x,y)=>x-y);S.gcD.dias=gcDiasTxt(S.gcD.diasSel);render(true);return}
   if(a==='gcEditar'){const g=S.gifts.find(x=>x.id===id);$('#sheet').innerHTML='';S.gcD=JSON.parse(JSON.stringify(g));if(!S.gcD.diasSel)S.gcD.diasSel=gcSelDe(S.gcD.dias);if(!S.gcD.vence)S.gcD.vence=gcVence(g);render(true);scrollTo(0,0);return}
@@ -2417,7 +2418,7 @@ function subscribe(){
 }
 try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')}catch(e){}
 // Versión de la app: si se publica una nueva, aparece el aviso para actualizar
-const APP_V='2026-12-01zf';
+const APP_V='2026-12-01zg';
 async function chequearVersion(){
   try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const APP_V='([^']+)'/);
     if(m&&m[1]!==APP_V&&!document.querySelector('#nuevaV')){const d=document.createElement('button');d.id='nuevaV';d.dataset.act='recargar';d.innerHTML='✨ Hay una versión nueva de la app · <b>Actualizar</b>';document.body.appendChild(d)}}catch(e){}
