@@ -202,6 +202,7 @@ body[data-sec=villa] .top .out,body[data-sec=mara] .top .out{color:inherit;borde
 .pe-m{display:block;font-size:13px;color:var(--mute);margin-top:2px}
 .pe-fil{display:flex;align-items:center;gap:10px;font-weight:700;margin-bottom:10px}.pe-fil select{flex:1;font-weight:600}
 .pe-xls{width:100%;margin-bottom:12px;font-weight:700}
+.rr-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}.rr-card{display:flex;flex-direction:column;gap:6px}.rr-main{display:flex;flex-direction:column;gap:6px;padding:6px;text-align:left;align-items:stretch}.rr-main img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:8px;display:block}.rr-noimg{display:flex;align-items:center;justify-content:center;aspect-ratio:3/4;font-size:40px;background:rgba(0,0,0,.05);border-radius:8px}.rr-main b{font-size:15px;line-height:1.2}.rr-send{font-size:14px;padding:8px 6px}.rr-ord{gap:6px;flex-wrap:nowrap}.rr-ord button{flex:1;padding:6px 4px;min-height:36px;font-size:13px;white-space:nowrap}.rr-ord button:last-child{flex:2}
 .pe-seg{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}.pe-seg button{flex:1 1 auto;min-height:40px;padding:6px 10px;font-size:14px}.pe-seg .pe-e.on{color:#fff;border-color:transparent}.pe-seg .pe-confirmado.on{background:#1f7a3a}.pe-seg .pe-espera.on{background:#f2b400;color:#17130f}.pe-seg .pe-perdido.on{background:#6b7280}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
 <header class="top"><button class="brand" id="brand" data-act="inicio" aria-label="Volver al inicio"><span class="back" hidden>‹</span><img id="brandImg" alt="" hidden><span id="brandTxt" style="display:inline-flex;align-items:center;gap:8px;white-space:nowrap"><img src="icon.png?v=4" alt="" style="width:30px;height:30px;border-radius:8px;flex:none;display:block">Aluma Gestión</span></button><div class="sp"></div><span class="who" id="who"></span><button class="av" id="perfilBtn" data-act="perfil" aria-label="Mi perfil" hidden style="width:40px;height:40px;font-size:17px"></button><select id="localSel" aria-label="Local"></select><a class="out sop" id="soporte" hidden target="_blank" rel="noopener" aria-label="Soporte por WhatsApp">Soporte</a><button class="out" id="salir" hidden>Salir</button></header>
@@ -237,7 +238,7 @@ const sopLink=()=>'https://wa.me/'+SOPORTE+'?text='+encodeURIComponent(`Hola Mat
 const UNIDADES=['kg','u','caja','bolsa','cajón','bulto'];
 const uTxt=u=>u==='u'?'unidad':u;
 const unidadesDe=loc=>loc==='mara'?['u','caja']:UNIDADES;
-const ROLES=['Gerente','Encargado/a','Administración','Recepción','Mantenimiento','Jefe/a de cocina','Jefe/a de pedidos','Cocinero/a','Bartender'];
+const ROLES=['Gerente','Encargado/a','Administración','Recepción','RRPP','Mantenimiento','Jefe/a de cocina','Jefe/a de pedidos','Cocinero/a','Bartender'];
 const NIVEL={'Gerente':2,'Encargado/a':2,'Administración':2,'Jefe/a de cocina':3,'Jefe/a de pedidos':3,'Jefe/a de barra':3};
 const lvl=()=>S.owner?1:(NIVEL[me()?.rol]||4);
 const myLocs=()=>S.owner||!me()?.local||me().local==='todos'?locales().map(l=>l.id):[me().local];
@@ -325,14 +326,15 @@ function accesos(nPend){
   const L=lvl(),ns=solsPend(listLoc()).length,room=workLocal(),nc=(S.chat[room]||[]).filter(m=>m.uid!==S.uid&&m.t>lastRead(room)).length;
   ensureMant();const nm=mantDe(listLoc()).filter(x=>x.estado!=='hecho').length,nmat=mantDe(listLoc()).filter(x=>matAct(x)?.estado==='pedido'||(matAct(x)&&canComprar())).length,MB=['mant','🔧','Mantenimiento',[nm?`${nm} por hacer`:'',nmat&&canComprar()?`🛒 ${nmat} materiales`:''].filter(Boolean).join(' · ')];
   const RB=['reservas','📖','Reservas',(()=>{if(!canRes())return '';ensureRes();const h=dayKey(Date.now()),n=(S.res||[]).filter(r=>r.fecha===h&&r.estado!=='cancelada'&&r.tipo!=='evento');return n.length?`Hoy: ${n.length} · ${n.reduce((s,r)=>s+num(r.personas),0)} pers.`:''})()];
-  const GB=['gift','🎁','Gift Card',''];
-  if(esRecep())return `<div class="accesos">${[RB,...(canGift()?[GB]:[])].map(([v,i,t,n])=>`<a class="acc2" href="#${v}"><span class="ai">${i}</span><b>${t}</b>${n?`<small>${n}</small>`:''}</a>`).join('')}</div>`;
+  const GB=['gift','🎁','Gift Card',''],RPB=['rrpp','🎟️','RRPP','Menús para mandar'];
+  if(esRRPP())return `<div class="accesos">${[RPB].map(([v,i,t,n])=>`<a class="acc2" href="#${v}"><span class="ai">${i}</span><b>${t}</b>${n?`<small>${n}</small>`:''}</a>`).join('')}</div>`;
+  if(esRecep())return `<div class="accesos">${[RB,RPB,...(canGift()?[GB]:[])].map(([v,i,t,n])=>`<a class="acc2" href="#${v}"><span class="ai">${i}</span><b>${t}</b>${n?`<small>${n}</small>`:''}</a>`).join('')}</div>`;
   if(esMant())return `<div class="accesos">${[MB].map(([v,i,t,n])=>`<a class="acc2" href="#${v}"><span class="ai">${i}</span><b>${t}</b>${n?`<small>${n}</small>`:''}</a>`).join('')}</div>`;
   const nav=L<=2?avisosData().reduce((a,g)=>a+g.rows.reduce((b,r)=>b+(r[4]?0:r[1]),0),0):0;
   const EB=['eventos','📅','Eventos',(()=>{const h=dayKey(Date.now()),n=[...(S.presup||[]).filter(p=>p.fecha===h&&p.estado==='confirmado'),...evDrive().filter(r=>r.fecha===h)].length;return n?`Hoy: ${n} evento${n===1?'':'s'}`:'Calendario'})()];
   if(canPresup())ensurePresup();
   const PB=['presup','🧾','Presupuestos',(()=>{const n=(S.presup||[]).filter(aSeguir).length;return n?`${n} para seguir`:'Eventos y clientes'})()];
-  const B=[...(canRes()?[RB]:[]),...(canEv()?[EB]:[]),...(canPresup()?[PB]:[]),...(canGift()&&!canPresup()?[GB]:[]),[soloVer()?'pedidos':'ped','📦','Pedidos',nPend?`${nPend} por recibir`:''],L<=2?['avisos','🔔','Solicitudes',nav?`${nav} pendiente${nav>1?'s':''}`:'Todo al día']:['solicitudes','📥','Solicitudes',ns?`${ns} pendiente${ns>1?'s':''}`:''],
+  const B=[...(canRes()?[RB]:[]),...(canEv()?[EB]:[]),...(canPresup()?[PB]:[]),...(canRRPP()?[RPB]:[]),...(canGift()&&!canPresup()?[GB]:[]),[soloVer()?'pedidos':'ped','📦','Pedidos',nPend?`${nPend} por recibir`:''],L<=2?['avisos','🔔','Solicitudes',nav?`${nav} pendiente${nav>1?'s':''}`:'Todo al día']:['solicitudes','📥','Solicitudes',ns?`${ns} pendiente${ns>1?'s':''}`:''],
     ...(esAdm()?[['admin','🏢','Administración','']]:L<=3?[['stock','📊','Stock',''],['catalogo','📒','Catálogo','']]:[]),...(canMant()?[MB]:[]),...(S.owner?[['equipo','👥','Equipo','']]:[])];
   return `<div class="accesos">${B.map(([v,i,t,n])=>`<a class="acc2" href="#${v}"><span class="ai">${i}</span><b>${t}</b>${n?`<small>${n}</small>`:''}</a>`).join('')}</div>`;
 }
@@ -890,6 +892,66 @@ document.addEventListener('pointerdown',e=>{const g=e.target.closest?.('[data-pl
   document.addEventListener('pointermove',mv);document.addEventListener('pointerup',up);document.addEventListener('pointercancel',fin)},{passive:false});
 
 // ======== GIFT CARD ========
+// ===== RRPP: menús y propuestas listos para mandar al cliente =====
+const esRRPP=()=>!S.owner&&me()?.rol==='RRPP';
+const canRRPP=()=>S.owner||['Administración','Gerente','Encargado/a','Recepción','RRPP'].includes(me()?.rol);
+const canRREd=()=>S.owner||me()?.rol==='Administración';
+const RR_SEED=[["seed_finger50","Menú Finger · $50.000","rrpp/finger-50.jpg","Menú Tapeo\n\nServicio de finger food en formato bandejeo, opciones tibias y calientes.\n\nIncluye 2 consumiciones:\nVino, cerveza, tragos, gaseosa o agua\n\nVALOR $50.000 por persona\n\nContamos con opciones vegetarianas y sin TACC, preparadas en el momento.\n\nLas reservas se organizan en formato living (según disponibilidad, también en mesas tradicionales: eso depende de la disponibilidad del salón).\n\nImportante\n• Solo para mayores de 24 años y menores de 50 años. No se admiten menores de 18.\n• Dress code: canchero–elegante. No se permite ingresar con capucha, gorra, ropa deportiva, bermudas, ojotas ni disfraces."],["seed_finger40","Menú Finger · $40.000","rrpp/finger-40.jpg","Menú Tapeo\n\nServicio de finger food en formato bandejeo, opciones tibias y calientes.\n\nEl menú incluye 2 consumiciones:\nVino, cerveza, tragos, gaseosa o agua\n\nVALOR $40.000 por persona\n\nContamos con opciones vegetarianas y sin TACC, preparadas en el momento.\n\nLas reservas se organizan en formato living (según disponibilidad, también en mesas tradicionales: eso depende de la disponibilidad del salón).\n\nImportante\n• Solo para mayores de 24 años y menores de 50 años. No se admiten menores de 18.\n• Dress code: canchero–elegante. No se permite ingresar con capucha, gorra, ropa deportiva, bermudas, ojotas ni disfraces."],["seed_pasos60","Menú en Pasos · $60.000","rrpp/pasos-60.jpg","Menú en Pasos\n\nUna propuesta gastronómica en formato formal, servida en pasos.\n\nIncluye 2 consumiciones:\nTragos, vino, cerveza, gaseosa, agua.\n\nVALOR $60.000 por persona\n\nContamos con opciones vegetarianas y sin TACC, preparadas en el momento.\n\nLas reservas se organizan en mesas de hasta 20 personas para garantizar una experiencia cómoda y un servicio de calidad.\n\nImportante\n• Solo para mayores de 24 años y menores de 50 años. No se admiten menores de 18.\n• Dress code: canchero–elegante. No se permite ingresar con capucha, gorra, ropa deportiva, bermudas, ojotas ni disfraces."],["seed_pasos45","Menú en Pasos · $45.000","rrpp/pasos-45.jpg","Menú en Pasos\n\nUna propuesta gastronómica en formato formal, servida en pasos.\n\nIncluye 2 consumiciones:\nTragos, vino, cerveza, gaseosa, agua.\n\nVALOR $45.000 por persona\n\nContamos con opciones vegetarianas y sin TACC, preparadas en el momento.\n\nLas reservas se organizan en mesas de hasta 20 personas para garantizar una experiencia cómoda y un servicio de calidad.\n\nImportante\n• Solo para mayores de 24 años y menores de 50 años. No se admiten menores de 18.\n• Dress code: canchero–elegante. No se permite ingresar con capucha, gorra, ropa deportiva, bermudas, ojotas ni disfraces."],["seed_sushi","Menú Sushi Night · $40.000","rrpp/sushi.jpg","Menú Sushi Night 🍣🍷\n\n• Entrada\nBao de langostino con cebolla encurtida, cilantro y mayo spicy\n(Opción veggie: bao de berenjena panko)\n• Principal (a elección)\n🍣 16 piezas de sushi variado – salmón, tamago, nigiris y langostinos\n🍜 Chow mein de langostinos salsa XO (opción veggie sin langostinos)\n🍛 Bondiola de cerdo teriyaki con arroz salteado, sésamo y furikake\n• Postre\n🍮 Flan de miso brulee con crema de coco\n\n🍷 Vinos libres blancos de 21:30 a 23 hs\n\n🍸 Happy hour de tragos después\n\n$40.000 por persona\n\n📍 Reservá tu lugar, lugares limitados"]];
+let rrSub=null;
+function ensureRrpp(){if(rrSub||!canRRPP())return;rrSub=onSnapshot(collection(db,'rrpp'),q=>{S.rrpp=q.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>num(a.orden)-num(b.orden));
+    if(!q.docs.length&&canREd()&&!S.rrSeed){S.rrSeed=1;rrSembrar()}render()},e=>{console.warn('rrpp',e);S.rrpp=[];render()});S.subs.push(()=>{rrSub&&rrSub();rrSub=null})}
+const canREd=()=>canRREd();
+async function rrSembrar(){const L=[...RR_SEED.map(([id,titulo,img,texto])=>({id,titulo,img,texto})),{id:'seed_an',titulo:'Cena de Año Nuevo',img:'',texto:anInfoMsg()}];
+  for(let i=0;i<L.length;i++){const {id,...o}=L[i];await setDoc(doc(db,'rrpp',id),{...o,orden:i+1,creado:Date.now()})}}
+const rrTxt=t=>esc(t||'').replace(/\n/g,'<br>');
+function vRrpp(){ensureRrpp();
+  if(S.rrD)return vRrForm();
+  if(S.rrVer){const it=(S.rrpp||[]).find(x=>x.id===S.rrVer);if(it)return vRrVer(it);S.rrVer=null}
+  const ed=canRREd();
+  const head=`<div class="head"><div><h2>🎟️ RRPP</h2><p class="sub">Menús y propuestas para mandarle al cliente. Tocá uno y después «Enviar al cliente».</p></div>${ed?'<button class="pri" data-act="rrNuevo">+ Agregar</button>':''}</div>`;
+  if(!S.rrpp)return head+'<p class="empty">Cargando…</p>';
+  if(!S.rrpp.length)return head+`<p class="empty">Todavía no hay nada cargado.${ed?' Tocá «+ Agregar».':''}</p>`;
+  return head+`<div class="rr-grid">${S.rrpp.map((it,i)=>`<div class="rr-card"><button class="rr-main" data-act="rrVer" data-id="${it.id}">${it.img?`<img src="${esc(it.img)}" alt="" loading="lazy">`:'<span class="rr-noimg">📝</span>'}<b>${esc(it.titulo||'')}</b></button>
+    <button class="pri rr-send" data-act="rrEnviar" data-id="${it.id}">📤 Enviar al cliente</button>
+    ${ed?`<div class="row rr-ord"><button data-act="rrMover" data-id="${it.id}" data-d="-1" ${i?'':'disabled'} aria-label="Subir">↑</button><button data-act="rrMover" data-id="${it.id}" data-d="1" ${i<S.rrpp.length-1?'':'disabled'} aria-label="Bajar">↓</button><button data-act="rrEditar" data-id="${it.id}">✏️ Editar</button></div>`:''}</div>`).join('')}</div>`}
+function vRrVer(it){return `<div class="head"><div><h2>${esc(it.titulo||'')}</h2></div></div><div class="panel">
+  ${it.img?`<img src="${esc(it.img)}" alt="${esc(it.titulo||'')}" style="width:100%;max-width:520px;border-radius:12px;display:block;margin:0 auto 12px">`:''}
+  <div style="white-space:normal;line-height:1.45">${rrTxt(it.texto)}</div>
+  <button class="pri" style="width:100%;margin-top:14px" data-act="rrEnviar" data-id="${it.id}">📤 Enviar al cliente</button>
+  <button style="width:100%;margin-top:8px" data-act="rrCopiar" data-id="${it.id}">📋 Copiar solo el texto</button>
+  ${canRREd()?`<button style="width:100%;margin-top:8px" data-act="rrEditar" data-id="${it.id}">✏️ Editar</button>`:''}</div>`}
+function vRrForm(){const d=S.rrD;return `<div class="head"><div><h2>${d.id?'Editar':'Agregar'}</h2><p class="sub">Lo que pongas acá es lo que le llega al cliente.</p></div></div><div class="panel">
+  <label>Nombre (cómo lo ven los RRPP)<input data-rr="titulo" value="${esc(d.titulo||'')}" placeholder="Ej: Menú Finger · $50.000"></label>
+  <p class="rv-lbl">Imagen</p><div id="rrImgBox">${d.img?`<img src="${esc(d.img)}" alt="" style="max-width:180px;max-height:240px;border-radius:8px;display:block;margin-bottom:6px">`:''}<label class="btn" style="cursor:pointer">📷 ${d.img?'Cambiar imagen':'Subir imagen'}<input type="file" accept="image/*" data-rrimg hidden></label>${d.img?' <button class="linkbtn" data-act="rrSinImg">Quitar imagen</button>':''}</div>
+  <label>Texto que se manda<textarea data-rr="texto" rows="16">${esc(d.texto||'')}</textarea></label>
+  <div class="row" style="margin-top:14px;gap:8px;flex-wrap:wrap"><button class="pri" data-act="rrGuardar">Guardar</button><button data-act="rrCancelar">Cancelar</button>${d.id?'<button class="del" data-act="rrBorrar">🗑 Eliminar</button>':''}</div></div>`}
+async function rrArchivo(it){if(!it.img)return null;const r=await fetch(it.img);const bl=await r.blob();return new File([bl],(it.titulo||'menu').replace(/[^\wÀ-ÿ $.-]+/g,'').trim()+'.jpg',{type:bl.type||'image/jpeg'})}
+async function rrAccion(a,b,id){
+  const it=(S.rrpp||[]).find(x=>x.id===id);
+  if(a==='rrAtras'){S.rrVer=null;render(true);return}
+  if(a==='rrVer'){S.rrVer=id;render(true);scrollTo(0,0);return}
+  if(a==='rrCopiar'){try{await navigator.clipboard.writeText(it.texto||'');toast('Texto copiado.')}catch(e){toast('No se pudo copiar.')}return}
+  if(a==='rrEnviar'){const t=b.textContent;b.disabled=true;b.textContent='Preparando…';
+    try{const f=await rrArchivo(it).catch(()=>null),txt=it.texto||'';try{await navigator.clipboard?.writeText(txt)}catch(e){}marcarVolver();
+      if(f&&navigator.canShare&&navigator.canShare({files:[f],text:txt})){try{await navigator.share({files:[f],text:txt});toast('Listo. El texto también quedó copiado por si no aparece abajo de la imagen.');return}catch(e){if(e.name==='AbortError')return}}
+      if(!f&&navigator.share){try{await navigator.share({text:txt});return}catch(e){if(e.name==='AbortError')return}}
+      if(f){const u=URL.createObjectURL(f),aa=document.createElement('a');aa.href=u;aa.download=f.name;document.body.appendChild(aa);aa.click();setTimeout(()=>{URL.revokeObjectURL(u);aa.remove()},2000)}
+      abrirWA('https://wa.me/?text='+encodeURIComponent(txt));if(f)toast('Se descargó la imagen: adjuntala en el chat.')}
+    finally{b.disabled=false;b.textContent=t}return}
+  if(!canRREd())return;
+  if(a==='rrNuevo'){S.rrD={titulo:'',texto:'',img:''};S.rrVer=null;render(true);scrollTo(0,0);return}
+  if(a==='rrEditar'){S.rrD={...it};render(true);scrollTo(0,0);return}
+  if(a==='rrCancelar'){S.rrD=null;render(true);return}
+  if(a==='rrSinImg'){S.rrD.img='';render(true);return}
+  if(a==='rrMover'){const L=S.rrpp,i=L.findIndex(x=>x.id===id),j=i+(+b.dataset.d);if(j<0||j>=L.length)return;[L[i],L[j]]=[L[j],L[i]];render(true);
+    await Promise.all(L.map((x,k)=>num(x.orden)===k+1?null:updateDoc(doc(db,'rrpp',x.id),{orden:k+1})));return}
+  if(a==='rrBorrar'){if(!confirm(`¿Eliminar «${S.rrD.titulo}»? Los RRPP ya no lo van a ver.`))return;await deleteDoc(doc(db,'rrpp',S.rrD.id));S.rrD=null;S.rrVer=null;render(true);toast('Eliminado.');return}
+  if(a==='rrGuardar'){const d=S.rrD;if(!String(d.titulo||'').trim()){alert('Poné un nombre.');return}if(!String(d.texto||'').trim()&&!d.img){alert('Poné un texto o una imagen.');return}
+    const t=b.textContent;b.disabled=true;b.textContent='Guardando…';
+    try{const o={titulo:String(d.titulo).trim(),texto:String(d.texto||'').trim(),img:d.img||'',editado:Date.now(),editadoPor:S.uid};
+      if(d.id)await updateDoc(doc(db,'rrpp',d.id),o);else await addDoc(collection(db,'rrpp'),{...o,orden:(S.rrpp||[]).reduce((m,x)=>Math.max(m,num(x.orden)),0)+1,creado:Date.now()});
+      S.rrD=null;render(true);toast('Guardado.')}catch(er){console.error(er);alert(errMsg(er))}finally{b.disabled=false;b.textContent=t}return}
+}
 const canGift=()=>S.owner||['Administración','Encargado/a','Recepción'].includes(me()?.rol);
 // [clave, nombre, texto en la tarjeta, precio por persona, precio por persona con transferencia/tarjeta]
 const GC_OPC=[['almStd','Almuerzo standard','ALMUERZO STANDARD',35000],['almPrem','Almuerzo premium','ALMUERZO PREMIUM',45000],['clasico','Desayuno clásico','DESAYUNO CLÁSICO',0],['buffet','Desayuno buffet','DESAYUNO BUFFET',25000,27500],['merienda','Merienda 1+1','MERIENDA "1+1"',34000,0,2]];
@@ -2024,6 +2086,8 @@ async function fotoPerfil(file){
     await updateDoc(doc(db,'equipo',S.uid),{foto:u});S.equipo[S.uid]={...S.equipo[S.uid],foto:u};abrirPerfil();render(true);
   }catch(e){console.error(e);if(av)av.innerHTML=avatarIn(S.uid);S.note='No se pudo cambiar la foto: '+errMsg(e);render(true)}
 }
+async function comprimirGrande(file){const img=await createImageBitmap(file);let w=img.width,h=img.height;const m=1400/Math.max(w,h);if(m<1){w=Math.round(w*m);h=Math.round(h*m)}
+  const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(img,0,0,w,h);let q=.82,u=c.toDataURL('image/jpeg',q);while(u.length>700000&&q>.4){q-=.08;u=c.toDataURL('image/jpeg',q)}return u}
 async function comprimir(file){
   const img=await createImageBitmap(file);let w=img.width,h=img.height;const m=1100/Math.max(w,h);if(m<1){w=Math.round(w*m);h=Math.round(h*m)}
   const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(img,0,0,w,h);
@@ -2161,17 +2225,17 @@ function render(force){
   $('#chatBtn').hidden=!sec||!CHAT_ON;if(sec&&CHAT_ON){(sec==='todos'?['villa','mara']:[sec]).forEach(ensureChat);updChatBadge()}
   if(!inApp){$('#tabs').hidden=true;$('#main').innerHTML=vAcceso();return}
   if(!sec){$('#main').innerHTML=(S.note?`<p class="note">${esc(S.note)}</p>`:'')+vInicio();return}
-  const L=lvl();const views=esRecep()?['panel','reservas',...(canGift()?['gift']:[])]:esMant()?['panel','mant']:[...(canRes()?['reservas']:[]),'panel',...(canRec()?['recetario']:[]),...(canMant()?['mant']:[]),...(soloVer()?[]:['pedir','ped']),...(lvl()<=2?['avisos']:[]),'solicitudes','pedidos',...(L<=3?['stock','catalogo']:[]),...(S.owner?['equipo','copia']:[]),...(esAdm()?['admin','cartas','ventas']:[]),...(canPresup()?['presup','pe','eventos']:canEv()?['eventos']:[]),...(canGift()?['gift']:[])];
+  const L=lvl();const views=esRRPP()?['panel','rrpp']:esRecep()?['panel','reservas','rrpp',...(canGift()?['gift']:[])]:esMant()?['panel','mant']:[...(canRes()?['reservas']:[]),'panel',...(canRec()?['recetario']:[]),...(canMant()?['mant']:[]),...(soloVer()?[]:['pedir','ped']),...(lvl()<=2?['avisos']:[]),'solicitudes','pedidos',...(L<=3?['stock','catalogo']:[]),...(S.owner?['equipo','copia']:[]),...(esAdm()?['admin','cartas','ventas']:[]),...(canPresup()?['presup','pe','eventos']:canEv()?['eventos']:[]),...(canGift()?['gift']:[]),...(canRRPP()?['rrpp']:[])];
   document.querySelectorAll('#tabs a').forEach(x=>x.hidden=!views.includes(x.dataset.v));
   let v=location.hash.slice(1),pid=null;if(!CHAT_ON&&(v==='chat'||v.startsWith('chat-'))){history.replaceState(null,'','#panel');v='panel'}if(v==='chat'){S.view='chat';document.querySelectorAll('#tabs a').forEach(x=>x.classList.remove('on'));$('#chatBtn').hidden=true;$('#main').innerHTML=volverBtn()+(S.note?`<p class="note">${esc(S.note)}</p>`:'')+vChat();return}if(v.startsWith('p-')){pid=v.slice(2);v='pedidos'}if(!views.includes(v))v='panel';
   {const n=solsPend(S.local).length,b=$('#solN');b.hidden=!n||!canSend();b.textContent=n>9?'9+':n}
   S.view=v;document.querySelectorAll('#tabs a').forEach(x=>x.classList.toggle('on',x.dataset.v===v));
-  const html=pid?vPedido(pid):{panel:vPanel,recetario:vRecetario,mant:vMant,pedir:vPedir,solicitudes:vSolicitudes,pedidos:vPedidos,stock:vStock,catalogo:vCatalogo,equipo:vEquipo,copia:vCopia,admin:vAdmin,ped:vPed,presup:vPresup,pe:vPe,eventos:vEventos,gift:vGift,avisos:vAvisos,cartas:vCartas,ventas:vVentas,reservas:vReservas}[v]();
+  const html=pid?vPedido(pid):{panel:vPanel,recetario:vRecetario,mant:vMant,pedir:vPedir,solicitudes:vSolicitudes,pedidos:vPedidos,stock:vStock,catalogo:vCatalogo,equipo:vEquipo,copia:vCopia,admin:vAdmin,ped:vPed,presup:vPresup,pe:vPe,eventos:vEventos,gift:vGift,rrpp:vRrpp,avisos:vAvisos,cartas:vCartas,ventas:vVentas,reservas:vReservas}[v]();
   $('#main').innerHTML=(v!=='panel'&&!pid?volverBtn():'')+(S.note?`<p class="note">${esc(S.note)}</p>`:'')+html;
 }
-const volverBtn=()=>location.hash.slice(1)==='gift'&&S.gcD?'<button class="btn volver" data-act="gcCancelar">‹ Gift Card</button>':location.hash.slice(1)==='gift'&&canPresup()?'<a class="btn volver" href="#presup">‹ Presupuestos</a>':location.hash.slice(1)==='equipo'&&S.eqAlta?'<button class="btn volver" data-act="eqCerrar">‹ Equipo</button>':location.hash.slice(1)==='reservas'&&(S.rvD||S.rvComps||S.rvCfgOn||S.rvRes||S.rvVL||S.rvPlano)?'<button class="btn volver" data-act="rvCerrar">‹ Reservas</button>':location.hash.slice(1)==='reservas'&&S.rvLoc&&!rvLocFijo()?'<button class="btn volver" data-act="rvLocSalir">‹ Villa / Mara</button>':location.hash.slice(1)==='pe'?(S.peDesde==='eventos'?'<a class="btn volver" href="#eventos">‹ Eventos</a>':'<a class="btn volver" href="#presup">‹ Presupuestos</a>'):location.hash.slice(1)==='presup'&&S.presupDesde==='eventos'?'<a class="btn volver" href="#eventos">‹ Eventos</a>':lvl()<=2&&location.hash.slice(1)==='solicitudes'?'<a class="btn volver" href="#avisos">‹ Solicitudes</a>':!soloVer()&&['pedir','pedidos'].includes(location.hash.slice(1))?'<a class="btn volver" href="#ped">‹ Pedidos</a>':esAdm()&&ADMIN_V.includes(location.hash.slice(1))?'<a class="btn volver" href="#admin">‹ Administración</a>':'<a class="btn volver" href="#panel">‹ Inicio</a>';
+const volverBtn=()=>location.hash.slice(1)==='rrpp'&&S.rrD?'<button class="btn volver" data-act="rrCancelar">‹ RRPP</button>':location.hash.slice(1)==='rrpp'&&S.rrVer?'<button class="btn volver" data-act="rrAtras">‹ RRPP</button>':location.hash.slice(1)==='gift'&&S.gcD?'<button class="btn volver" data-act="gcCancelar">‹ Gift Card</button>':location.hash.slice(1)==='gift'&&canPresup()?'<a class="btn volver" href="#presup">‹ Presupuestos</a>':location.hash.slice(1)==='equipo'&&S.eqAlta?'<button class="btn volver" data-act="eqCerrar">‹ Equipo</button>':location.hash.slice(1)==='reservas'&&(S.rvD||S.rvComps||S.rvCfgOn||S.rvRes||S.rvVL||S.rvPlano)?'<button class="btn volver" data-act="rvCerrar">‹ Reservas</button>':location.hash.slice(1)==='reservas'&&S.rvLoc&&!rvLocFijo()?'<button class="btn volver" data-act="rvLocSalir">‹ Villa / Mara</button>':location.hash.slice(1)==='pe'?(S.peDesde==='eventos'?'<a class="btn volver" href="#eventos">‹ Eventos</a>':'<a class="btn volver" href="#presup">‹ Presupuestos</a>'):location.hash.slice(1)==='presup'&&S.presupDesde==='eventos'?'<a class="btn volver" href="#eventos">‹ Eventos</a>':lvl()<=2&&location.hash.slice(1)==='solicitudes'?'<a class="btn volver" href="#avisos">‹ Solicitudes</a>':!soloVer()&&['pedir','pedidos'].includes(location.hash.slice(1))?'<a class="btn volver" href="#ped">‹ Pedidos</a>':esAdm()&&ADMIN_V.includes(location.hash.slice(1))?'<a class="btn volver" href="#admin">‹ Administración</a>':'<a class="btn volver" href="#panel">‹ Inicio</a>';
 document.addEventListener('focusout',()=>setTimeout(()=>{const a=document.activeElement;if(S.pending&&!(a&&a.closest&&a.closest('#main')&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)))render()},50));
-addEventListener('hashchange',ev=>{if((String(ev.oldURL||'').split('#')[1]||'')==='pe'&&location.hash!=='#pe')peAuto();S.recOpen=null;S.eqAlta=false;{const vo=(String(ev.oldURL||'').split('#')[1]||''),vn=location.hash.slice(1);if(vn==='presup'&&vo!=='pe')S.presupDesde=vo==='eventos'?'eventos':'';}S.gcD=null;if(location.hash==='#reservas'){S.rvLoc=null;S.rvD=null;S.rvRes=false;S.rvVL=false;S.rvPlano=false}S.note='';render(true);scrollTo(0,0)});
+addEventListener('hashchange',ev=>{if((String(ev.oldURL||'').split('#')[1]||'')==='pe'&&location.hash!=='#pe')peAuto();S.recOpen=null;S.eqAlta=false;{const vo=(String(ev.oldURL||'').split('#')[1]||''),vn=location.hash.slice(1);if(vn==='presup'&&vo!=='pe')S.presupDesde=vo==='eventos'?'eventos':'';}S.gcD=null;S.rrD=null;S.rrVer=null;if(location.hash==='#reservas'){S.rvLoc=null;S.rvD=null;S.rvRes=false;S.rvVL=false;S.rvPlano=false}S.note='';render(true);scrollTo(0,0)});
 $('#localSel').addEventListener('change',e=>{S.local=e.target.value;try{localStorage.setItem('cocina.local',S.local)}catch(x){}render(true)});
 $('#salir').addEventListener('click',()=>signOut(auth));
 
@@ -2309,6 +2373,7 @@ document.addEventListener('click',e=>{
   if(a==='recBorrar'){$('#sheet').innerHTML=`<div class="sheet"><div><h3>¿Borrar esta receta?</h3><div class="row" style="margin-top:14px"><button class="del" style="flex:1" data-act="recBorrarOk">Sí, borrar</button><button style="flex:1" data-act="closeSheet">Cancelar</button></div></div></div>`;return}
   if(a==='recBorrarOk'){$('#sheet').innerHTML='';const rid0=S.recOpen;S.recOpen=null;S.recEdit=false;S.recDraft=null;deleteDoc(doc(db,'recetas',rid0)).then(()=>toast('Receta borrada.')).catch(e=>{S.note=errMsg(e)});render(true);return}
   if(a==='irA'){const f=b.dataset.f||'';if(f.startsWith('est:')){S.fEstado=f.slice(4);S.fProv='';S.fDia='';S.pVer=true;S.pOpen=null}if(f.startsWith('mant:'))S.fMant=f.slice(5);if(f.startsWith('pe:')){S.peF=f.slice(3);S.peElegir=false}location.hash=id;return}
+  if(/^rr[A-Z]/.test(a)){rrAccion(a,b,id).catch(er=>{console.error(er);S.note=errMsg(er);render(true)});return}
   if(/^gc[A-Z]/.test(a)){gcAccion(a,b,id).catch(er=>{console.error(er);S.note=errMsg(er);render(true)});return}
   if(/^mp[A-Z]/.test(a)){e.preventDefault?.();mpAccion(a,b,id).catch(er=>{console.error(er);S.note=errMsg(er);render(true)});return}
   if(/^(pe|pl)[A-Z]/.test(a)){peAccion(a,b,id);return}
@@ -2405,6 +2470,7 @@ document.addEventListener('input',e=>{
   if(e.target.dataset?.rvc!==undefined&&S.rvCfgD){S.rvCfgD[e.target.dataset.rvc]=e.target.value;return}
   if(e.target.matches('[data-rvbus]')){S.rvBus=e.target.value;const p=e.target.selectionStart;render(true);const n=$('[data-rvbus]');if(n){n.focus();try{n.setSelectionRange(p,p)}catch(x){}}return}
   if(e.target.matches('[data-gcbus]')){S.gcBus=e.target.value;const p=e.target.selectionStart;render(true);const n=$('[data-gcbus]');if(n){n.focus();try{n.setSelectionRange(p,p)}catch(x){}}return}
+  if(e.target.dataset?.rr&&S.rrD){S.rrD[e.target.dataset.rr]=e.target.value;return}
   if(e.target.dataset?.gc&&S.gcD&&e.target.tagName!=='SELECT'){S.gcD[e.target.dataset.gc]=e.target.dataset.money!==undefined?num(e.target.value):e.target.value;return}
   if(e.target.matches('[data-pebus]')){S.peBus=e.target.value;const p=e.target.selectionStart;render(true);const n=$('[data-pebus]');if(n){n.focus();try{n.setSelectionRange(p,p)}catch(x){}}return}
   if(e.target.matches('[data-cartabus]')){S.cartaBus=e.target.value;const p=e.target.selectionStart;render(true);const n=$('[data-cartabus]');if(n){n.focus();try{n.setSelectionRange(p,p)}catch(x){}}return}
@@ -2450,6 +2516,7 @@ document.addEventListener('change',e=>{
   if(t.matches('select[data-fprov]')){S.fProv=t.value;t.blur();render(true)}
   if(t.matches('select[data-festado]')){S.fEstado=t.value;t.blur();render(true)}
   if(t.matches('input[data-fdia]')){S.fDia=t.value;S.pVer=true;S.pOpen=null;t.blur();render(true)}
+  if(t.matches('input[data-rrimg]')&&t.files?.[0]&&S.rrD){const f=t.files[0];t.value='';const box=$('#rrImgBox');if(box)box.insertAdjacentHTML('afterbegin','<p class="meta">Cargando imagen…</p>');comprimirGrande(f).then(u=>{S.rrD.img=u;render(true)}).catch(e=>{console.error(e);alert('No se pudo leer la imagen.')});return}
   if(t.matches('input[data-gccomp]')&&t.files?.[0]){gcCompArchivo(t.files[0]);t.value='';return}
   if(t.matches('input[data-mfoto]')&&t.files?.[0]){subirFoto(t.dataset.mfoto,t.files[0]);t.value='';return}
   if(t.matches('input[data-perfilfoto]')&&t.files?.[0]){fotoPerfil(t.files[0]);t.value='';return}
@@ -2498,7 +2565,7 @@ function subscribe(){
 }
 try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')}catch(e){}
 // Versión de la app: si se publica una nueva, aparece el aviso para actualizar
-const APP_V='2026-12-01zq';
+const APP_V='2026-12-01zr';
 async function chequearVersion(){
   try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const APP_V='([^']+)'/);
     if(m&&m[1]!==APP_V&&!document.querySelector('#nuevaV')){const d=document.createElement('button');d.id='nuevaV';d.dataset.act='recargar';d.innerHTML='✨ Hay una versión nueva de la app · <b>Actualizar</b>';document.body.appendChild(d)}}catch(e){}
