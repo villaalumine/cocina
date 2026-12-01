@@ -779,11 +779,11 @@ const PL_BASE=()=>{const M=[];let n=1;const add=(f,x,y,w,h)=>M.push({id:'m'+n,n:
 const mpId=(loc,dia)=>`pl_${loc}_${dia}`;
 let mpSub=null,mpSubId='';
 function mpEnsure(dia){const id=mpId(rvLoc(),dia);if(mpSubId===id)return;mpSub&&mpSub();mpSubId=id;S.plano=undefined;
-  mpSub=onSnapshot(doc(db,'reservas',id),d=>{if(S.mpDrag)return;S.plano=d.exists()?d.data():null;render()},e=>{console.warn('plano',e);S.plano=null;render()})}
+  mpSub=onSnapshot(doc(db,'reservas',id),d=>{if(S.mpDrag)return;const nd=d.exists()?d.data():null;if(nd&&S.plano&&num(nd.t)<num(S.mpLocalT))return;S.plano=nd;render()},e=>{console.warn('plano',e);S.plano=null;render()})}
 function mpCerrarSub(){mpSub&&mpSub();mpSub=null;mpSubId=''}
 let mpT=null;
-function mpGuardar(now){const dia=rvDia(),id=mpId(rvLoc(),dia),M=S.plano?.mesas||[];clearTimeout(mpT);
-  const go=()=>setDoc(doc(db,'reservas',id),{tipo:'plano',fecha:'0000',dia,local:rvLoc(),mesas:JSON.parse(JSON.stringify(M)),t:Date.now(),por:S.uid}).catch(e=>{S.note=errMsg(e);render(true)});
+function mpGuardar(now){const dia=rvDia(),id=mpId(rvLoc(),dia),M=S.plano?.mesas||[];clearTimeout(mpT);const lt=S.mpLocalT=Date.now();if(S.plano)S.plano.t=lt;
+  const go=()=>setDoc(doc(db,'reservas',id),{tipo:'plano',fecha:'0000',dia,local:rvLoc(),mesas:JSON.parse(JSON.stringify(S.plano?.mesas||M)),t:lt,por:S.uid}).catch(e=>{S.note=errMsg(e);render(true)});
   if(now)return go();mpT=setTimeout(go,500)}
 const mpRes=(dia)=>rvActivas(rvLista('resto',dia));
 const mpDeMesa=(n,dia)=>mpRes(dia).filter(r=>String(r.mesa||'')===String(n));
@@ -812,7 +812,7 @@ function mpMesaSheet(id){const m=(S.plano?.mesas||[]).find(x=>x.id===id);if(!m)r
   $('#sheet').innerHTML=`<div class="sheet" data-act="closeSheet"><div><h3>Mesa ${esc(m.n)}</h3>
   <div class="row" style="gap:10px;flex-wrap:wrap"><label style="flex:1;min-width:110px">Número<input id="mpN" value="${esc(m.n)}" inputmode="numeric"></label><label style="flex:1;min-width:110px">Personas (opcional)<input id="mpCap" value="${esc(m.cap||'')}" inputmode="numeric"></label></div>
   <label>Forma</label><div class="rv-chs">${[['cuad','Cuadrada'],['redonda','Redonda'],['larga','Larga'],['living','Living']].map(([k,t])=>`<button class="rv-ch ${m.f===k?'ok':''}" data-act="mpForma" data-id="${k}">${t}</button>`).join('')}</div>
-  <label>Tamaño</label><div class="rv-chs"><button class="rv-ch" data-act="mpTam" data-id="w-">− ancho</button><button class="rv-ch" data-act="mpTam" data-id="w+">+ ancho</button><button class="rv-ch" data-act="mpTam" data-id="h-">− alto</button><button class="rv-ch" data-act="mpTam" data-id="h+">+ alto</button><button class="rv-ch" data-act="mpTam" data-id="rot">Girar</button></div>
+  <label>Tamaño</label><div class="rv-chs"><button class="rv-ch" data-act="mpTam" data-id="w-">− ancho</button><button class="rv-ch" data-act="mpTam" data-id="w+">+ ancho</button><button class="rv-ch" data-act="mpTam" data-id="h-">− largo</button><button class="rv-ch" data-act="mpTam" data-id="h+">+ largo</button><button class="rv-ch" data-act="mpTam" data-id="rot">Girar</button></div>
   ${m.f==='living'?`<label>Nombre del living / evento<input id="mpEtq" value="${esc(m.etq||'')}" placeholder="Ej: Cumple Sofi"></label>`:''}
   <label>Sector<select id="mpSec">${rvSects().map(x=>`<option ${(m.sec||mpSectorDe(m.x,m.y))===x?'selected':''}>${esc(x)}</option>`).join('')}</select></label>
   <label>Reserva en esta mesa</label>${R.length?R.map(r=>`<div class="row" style="justify-content:space-between;margin:4px 0"><span><b>${esc(r.nombre)}</b> · ${esc(r.personas)} pers.${r.hora?' · '+esc(rvHora(r.hora)):''}</span><button class="rv-ch del" data-act="mpQuitar" data-id="${r.id}">Sacar</button></div>`).join(''):'<p class="meta">Libre</p>'}
@@ -826,7 +826,7 @@ async function mpCompartir(){const dia=rvDia(),svg=mpSVG(dia,true),img=new Image
   const blob=await new Promise(ok=>c.toBlob(ok,'image/png')),nom=`Plano ${rvL().n} ${dia}.png`,file=new File([blob],nom,{type:'image/png'});marcarVolver();
   if(esCelu()&&navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:nom});return}catch(e){if(e.name==='AbortError')return}}
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=nom;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000)}
-async function mpAccion(a,b,id){const M=S.plano?.mesas||[],m=M.find(x=>x.id===(id||S.mpSel));
+async function mpAccion(a,b,id){const M=S.plano?.mesas||[],m=M.find(x=>x.id===(['mpForma','mpTam'].includes(a)?S.mpSel:(id||S.mpSel)));
   if(a==='mpAbrir'){S.rvPlano=true;S.mpAsig=null;S.mpSel=null;S.mpMover=false;render(true);scrollTo(0,0);return}
   if(a==='mpNuevo'){S.plano={mesas:[]};if(id==='base'){const bd=await getDoc(doc(db,'reservas',`pl_${rvLoc()}_base`)).catch(()=>null);S.plano.mesas=bd&&bd.exists()?bd.data().mesas:PL_BASE()}await mpGuardar(true);render(true);return}
   if(a==='mpMover'){S.mpMover=!S.mpMover;S.mpAsig=null;render(true);return}
@@ -863,12 +863,14 @@ document.addEventListener('pointerdown',e=>{const g=e.target.closest?.('[data-pl
   const m=(S.plano?.mesas||[]).find(x=>x.id===g.dataset.plm);if(!m)return;const pt=ev=>{const p=svg.createSVGPoint();p.x=ev.clientX;p.y=ev.clientY;return p.matrixTransform(svg.getScreenCTM().inverse())};
   const p0=pt(e),x0=m.x,y0=m.y;let movio=false;
   if(S.mpMover){e.preventDefault();S.mpDrag=true;g.setPointerCapture?.(e.pointerId)}
-  const mv=ev=>{if(!S.mpMover)return;const p=pt(ev),dx=p.x-p0.x,dy=p.y-p0.y;if(Math.abs(dx)+Math.abs(dy)>4)movio=true;if(!movio)return;m.x=Math.round(Math.max(10,Math.min(PL_W-10,x0+dx)));m.y=Math.round(Math.max(10,Math.min(PL_H-10,y0+dy)));const el=svg.querySelector(`[data-plm="${m.id}"]`);if(el)el.outerHTML=mpMesaSVG(m,rvDia())};
-  const up=async ev=>{document.removeEventListener('pointermove',mv);document.removeEventListener('pointerup',up);S.mpDrag=false;
+  const c0=[e.clientX,e.clientY];const mv=ev=>{if(Math.abs(ev.clientX-c0[0])+Math.abs(ev.clientY-c0[1])>8)movio=true;if(!S.mpMover||!movio)return;const p=pt(ev),dx=p.x-p0.x,dy=p.y-p0.y;m.x=Math.round(Math.max(10,Math.min(PL_W-10,x0+dx)));m.y=Math.round(Math.max(10,Math.min(PL_H-10,y0+dy)));const el=svg.querySelector(`[data-plm="${m.id}"]`);if(el)el.outerHTML=mpMesaSVG(m,rvDia())};
+  const fin=()=>{document.removeEventListener('pointermove',mv);document.removeEventListener('pointerup',up);document.removeEventListener('pointercancel',fin);S.mpDrag=false};
+  const up=async ev=>{fin();
+    if(movio&&!S.mpMover)return;
     if(movio){if(!m.sec){const sec=mpSectorDe(m.x,m.y);for(const r of mpDeMesa(m.n,rvDia()))if(r.sectorV!==sec)updateDoc(doc(db,'reservas',r.id),{sectorV:sec}).catch(()=>{})}mpGuardar();render(true);return}
     if(S.mpAsig){const rid=S.mpAsig;S.mpAsig=null;await mpSentar(rid,m).catch(er=>{S.note=errMsg(er)});render(true);return}
     mpMesaSheet(m.id)};
-  document.addEventListener('pointermove',mv);document.addEventListener('pointerup',up)},{passive:false});
+  document.addEventListener('pointermove',mv);document.addEventListener('pointerup',up);document.addEventListener('pointercancel',fin)},{passive:false});
 
 async function rvCamarerosPDF(dia){
   const R0=rvActivas(rvLista('resto',dia)).sort((a,b)=>(num(a.mesa)||999)-(num(b.mesa)||999)||rvOrd(a,b)),E=rvEventos(dia);
@@ -2262,7 +2264,7 @@ function subscribe(){
 }
 try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')}catch(e){}
 // Versión de la app: si se publica una nueva, aparece el aviso para actualizar
-const APP_V='2026-12-01t';
+const APP_V='2026-12-01u';
 async function chequearVersion(){
   try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const APP_V='([^']+)'/);
     if(m&&m[1]!==APP_V&&!document.querySelector('#nuevaV')){const d=document.createElement('button');d.id='nuevaV';d.dataset.act='recargar';d.innerHTML='✨ Hay una versión nueva de la app · <b>Actualizar</b>';document.body.appendChild(d)}}catch(e){}
