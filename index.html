@@ -107,7 +107,8 @@ nav.tabs a{position:relative}.tabn{position:absolute;top:2px;right:2px;backgroun
 .rv-card{background:var(--card);border:1px solid var(--line);border-left:6px solid #e6b85c;border-radius:14px;margin-bottom:10px;overflow:hidden}.rv-card.rv-full{border-left-color:#1f7a3a}.rv-card.rv-can{opacity:.55;border-left-color:#999}
 .rv-top{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;text-align:left;border:0;border-radius:0;background:none;padding:12px 14px;font-size:17px}.rv-top small{color:#6b7280;font-size:13.5px}.rv-h{font-variant-numeric:tabular-nums}.rv-nota{color:inherit!important;font-style:italic}.rv-nota b{font-style:normal}
 .rv-pasos{display:flex;gap:6px;padding:0 14px 10px}.rv-paso{flex:1;display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;column-gap:8px;align-items:center;text-align:left;padding:6px 10px;border-radius:12px;background:#fdf0d5;border:1px solid #e6b85c;color:#5b3c00;font-size:14px;font-weight:600;min-height:0}.rv-paso i{grid-row:span 2;font-style:normal;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:#e6b85c;color:#fff;font-size:13px}.rv-paso small{font-weight:500;font-size:12px;opacity:.8}.rv-paso.ok{background:#e7f5ec;border-color:#9fd3b0;color:#1f5e33}.rv-paso.ok i{background:#1f7a3a}
-.rv-acts{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:0 14px 12px}.rv-acts>*{padding:7px 12px;font-size:14px;min-height:0}.rv-acts .rv-main{flex:1 1 100%;text-align:center;font-size:16px;font-weight:700;padding:11px 14px}.rv-chs{display:flex;flex-wrap:wrap;gap:6px;padding:0 14px 12px}.rv-ch{display:inline-flex;align-items:center;gap:4px;padding:5px 11px;min-height:0;border-radius:99px;font:600 13.5px Barlow,sans-serif;text-decoration:none;border:1px solid var(--line);background:var(--card);color:var(--ink)}.rv-ch.pe{background:#fdf0d5;border-color:#e6b85c;color:#7a4f00}.rv-ch.ok{background:#e7f5ec;border-color:#9fd3b0;color:#1f5e33}.rv-ch.del{background:none;border-color:#f1b5b0;color:#b42318}.rv-ch.wa{background:#1fa855;border-color:#1fa855;color:#fff}
+.rv-acts{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:0 14px 12px}.rv-acts>*{padding:7px 12px;font-size:14px;min-height:0}.rv-acts .rv-main{flex:1 1 100%;text-align:center;font-size:16px;font-weight:700;padding:11px 14px}.rv-chs{display:flex;flex-wrap:wrap;gap:6px;padding:0 14px 12px}.rv-mesa select{background:transparent;border:0;color:inherit;font:inherit;padding:0 2px;min-height:0;width:auto}.rv-mesa.ok{border-color:#2f6fd6;color:#2f6fd6}
+.rv-ch{display:inline-flex;align-items:center;gap:4px;padding:5px 11px;min-height:0;border-radius:99px;font:600 13.5px Barlow,sans-serif;text-decoration:none;border:1px solid var(--line);background:var(--card);color:var(--ink)}.rv-ch.pe{background:#fdf0d5;border-color:#e6b85c;color:#7a4f00}.rv-ch.ok{background:#e7f5ec;border-color:#9fd3b0;color:#1f5e33}.rv-ch.del{background:none;border-color:#f1b5b0;color:#b42318}.rv-ch.wa{background:#1fa855;border-color:#1fa855;color:#fff}
 .rv-sh{display:grid;gap:8px;margin-top:12px}.rv-sh>*{width:100%;text-align:center}
 .rv-del{background:none;border-color:transparent;color:#b42318;margin-left:auto}.rv-listo{color:#1f7a3a;font-weight:700;padding-left:2px!important}.rv-ok{background:#e7f5ec;color:#1f7a3a;border-color:#9fd3b0}.rv-no{background:#fdf0d5;color:#8a5a00;border-color:#e6b85c}
 .rv-menu{font:600 12px Barlow,sans-serif;background:#efe7dd;color:#5b4636;border-radius:99px;padding:2px 8px;vertical-align:2px;white-space:nowrap}.rv-diet{color:#1f7a3a!important;font-weight:600}
@@ -681,9 +682,10 @@ function rvCard(r){
     if(!r.conf&&tel)ch.push(`<a class="rv-ch wa" href="${esc(rvWA(r,'conf'))}" target="_blank" rel="noopener" data-act="rvMsg" data-id="${r.id}" data-k="confPedida">${r.tipo==='an'?'Enviar confirmación':'Reconfirmar'}</a>`);
     ch.push(`<button class="rv-ch ${r.conf?'ok':'pe'}" data-act="rvTog" data-id="${r.id}" data-k="conf">${r.conf?'✓ Confirmado':'Confirmado'}</button>`);
     ch.push(`<button class="rv-ch del" data-act="rvElim" data-id="${r.id}">Eliminar</button>`);
+    if(r.tipo!=='an')ch.push(`<label class="rv-ch rv-mesa${r.mesa?' ok':''}">Mesa <select data-rvmesa="${r.id}" aria-label="Número de mesa de ${esc(r.nombre||'')}"><option value="">–</option>${Array.from({length:60},(_,i)=>i+1).map(n=>`<option ${String(r.mesa)===String(n)?'selected':''}>${n}</option>`).join('')}${r.mesa&&!(num(r.mesa)>=1&&num(r.mesa)<=60)?`<option selected>${esc(r.mesa)}</option>`:''}</select></label>`);
     acts=canResEd()?`<div class="rv-chs">${ch.join('')}</div>`:'';
   }
-  const info=[vip?'':r.hora?`<b class="rv-h">${esc(rvHora(r.hora))}</b>`:'',`<b>${esc(r.nombre||'(sin nombre)')}</b>`,`${esc(r.personas||'?')} pers.`].filter(Boolean).join(' · ')+(!vip&&rvMenuStr(r)?` <span class="rv-menu">${esc(rvMenuStr(r))}</span>`:'')+(r.sectorV?` <span class="rv-menu rv-sec">${esc(r.sectorV)}</span>`:'');
+  const info=[r.mesa?`<b class="rv-h">Mesa ${esc(r.mesa)}</b>`:'',vip?'':r.hora?`<b class="rv-h">${esc(rvHora(r.hora))}</b>`:'',`<b>${esc(r.nombre||'(sin nombre)')}</b>`,`${esc(r.personas||'?')} pers.`].filter(Boolean).join(' · ')+(!vip&&rvMenuStr(r)?` <span class="rv-menu">${esc(rvMenuStr(r))}</span>`:'')+(r.sectorV?` <span class="rv-menu rv-sec">${esc(r.sectorV)}</span>`:'');
   const diet=rvDietTxt(r);
   const falta=can?[]:[vip?(!r.pagoOk?'pago':''):(num(r.sena)>0&&!r.senaOk?'seña':''),!r.conf?'confirmar':''].filter(Boolean);
   const estTag=can?'':falta.length?`<span class="rv-falta">Falta ${falta.join(' y ')}</span>`:'<span class="rv-ok2">Todo listo ✓</span>';
@@ -2065,6 +2067,7 @@ document.addEventListener('input',e=>{
     if(ds.rf!==undefined)d[ds.rf]=t.value}
 });
 document.addEventListener('change',e=>{
+  if(e.target.dataset?.rvmesa){const id=e.target.dataset.rvmesa,v=e.target.value;updateDoc(doc(db,'reservas',id),{mesa:v,editado:Date.now(),editadoPor:S.uid}).then(()=>toast(v?'Mesa '+v+' asignada.':'Mesa quitada.')).catch(er=>{S.note=errMsg(er);render(true)});return}
   const t=e.target;
   if(S.pe&&t.dataset?.pf!==undefined){if(t.type==='checkbox')peSet(t.dataset.pf,t.checked);if(['precioEf','precioOtros','invitados'].includes(t.dataset.pf)){render(true);return}}
   if(t.matches('input[data-rvcompform]')&&t.files?.[0]){S.rvCompFile=t.files[0];t.value='';render(true);return}
@@ -2125,7 +2128,7 @@ function subscribe(){
 }
 try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')}catch(e){}
 // Versión de la app: si se publica una nueva, aparece el aviso para actualizar
-const APP_V='2026-12-01q';
+const APP_V='2026-12-01r';
 async function chequearVersion(){
   try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const APP_V='([^']+)'/);
     if(m&&m[1]!==APP_V&&!document.querySelector('#nuevaV')){const d=document.createElement('button');d.id='nuevaV';d.dataset.act='recargar';d.innerHTML='✨ Hay una versión nueva de la app · <b>Actualizar</b>';document.body.appendChild(d)}}catch(e){}
