@@ -900,6 +900,7 @@ const GC_QUIEN=['Reservas Villa Aluminé','Valentina','Mica'];
 const gcDiasTxt=sel=>{const a=[...new Set(sel||[])].sort((x,y)=>x-y);if(!a.length)return '';if(a.length===7)return 'Lunes a domingo';
   const seg=a.every((v,i)=>!i||v===a[i-1]+1);if(seg&&a.length>=3)return `${GC_SEM[a[0]]} a ${GC_SEM[a[a.length-1]].toLowerCase()}`;
   const n=a.map((v,i)=>i?GC_SEM[v].toLowerCase():GC_SEM[v]);return n.length===1?n[0]:n.slice(0,-1).join(', ')+' y '+n[n.length-1]};
+const gcValido=g=>{const t=String(g.dias||GC_DIAS[0]);return / a /i.test(t)?'Válido de '+t.toLowerCase():'Válido: '+t.toLowerCase()};
 const gcSelDe=t=>t==='Martes a domingo'?[1,2,3,4,5,6]:[0,1,2,3,4,5,6];
 const gcUnit=d=>{const o=gcOpc(d);return d.opcion==='buffet'&&d.pago==='transf'?(o[4]||o[3]):o[3]};
 const gcPaso=d=>gcOpc(d)[5]||1; // merienda 1+1: el precio es cada 2 personas
@@ -921,7 +922,7 @@ async function gcImagen(g){const bg=await gcFondo();
   await Promise.all(['italic 800 30px "Barlow Condensed"','800 30px "Barlow Condensed"','30px "Bebas Neue"'].map(f=>document.fonts.load(f).catch(()=>{})));
   const c=document.createElement('canvas');c.width=bg.width;c.height=bg.height;const x=c.getContext('2d');x.drawImage(bg,0,0);x.fillStyle='#020301';x.textBaseline='alphabetic';
   x.font='31px "Bebas Neue"';x.textAlign='left';x.fillText(gcFechaLarga(g.fecha).toUpperCase(),616,51);
-  const l1='VALE POR:  '+gcVale(g),l2=`DÍAS: ${String(g.dias||GC_DIAS[0]).toUpperCase()}`;x.textAlign='center';
+  const l1='VALE POR:  '+gcVale(g),l2=gcValido(g).toUpperCase();x.textAlign='center';
   const fit=(t,max,sz,st)=>{let s=sz;do{x.font=`${st} ${s}px "Barlow Condensed"`;s--}while(x.measureText(t).width>max&&s>14)};
   fit(l1,760,30,'italic 800');x.fillText(l1,921,378);fit(l2,760,30,'italic 800');x.fillText(l2,921,428);
   const pa='PARA: '+String(g.para||'').trim().toUpperCase();fit(pa,470,27,'800');x.textAlign='left';const w=x.measureText(pa).width;x.fillText(pa,Math.min(1087,c.width-18-w),776);
@@ -931,7 +932,7 @@ async function gcImagen(g){const bg=await gcFondo();
   x.fillStyle='#e0242a';fit('CÓDIGO: '+g.codigo,400,28,'italic 800');x.textAlign='center';x.fillText('CÓDIGO: '+g.codigo,921,668);
   return c}
 async function gcArchivo(g){const c=await gcImagen(g);const blob=await new Promise(ok=>c.toBlob(ok,'image/jpeg',.92));return new File([blob],`Gift card ${g.codigo} ${String(g.para||'').trim()}.jpg`,{type:'image/jpeg'})}
-const gcMsg=g=>`Hola ${String(g.para||'').trim().split(/\s+/)[0]}! ${String(g.de||'').trim()?String(g.de).trim()+' te regaló':'Te enviamos'} una Gift Card de Villa Aluminé.\n\nCódigo: ${g.codigo}\nVale por: ${gcVale(g).toLowerCase()}\nDías: ${String(g.dias||GC_DIAS[0]).toLowerCase()}\nVálida hasta el ${gcFechaLarga(gcVence(g))}\n\nReservá previamente al 223-663-6502. ¡Te esperamos en Falucho 32!`;
+const gcMsg=g=>`Hola ${String(g.para||'').trim().split(/\s+/)[0]}! ${String(g.de||'').trim()?String(g.de).trim()+' te regaló':'Te enviamos'} una Gift Card de Villa Aluminé.\n\nCódigo: ${g.codigo}\nVale por: ${gcVale(g).toLowerCase()}\n${gcValido(g)}\nVálida hasta el ${gcFechaLarga(gcVence(g))}\n\nReservá previamente al 223-663-6502. ¡Te esperamos en Falucho 32!`;
 function vGift(){ensureGift();
   if(S.gcD)return vGcForm();
   const head=`<div class="head"><div><h2>🎁 Gift Card</h2><p class="sub">Tarjetas de regalo de Villa Aluminé. Cada una tiene un código único.</p></div><div class="row" style="gap:8px;flex-wrap:wrap"><button class="pri" data-act="gcNueva">+ Nueva gift card</button></div></div>`;
@@ -949,7 +950,7 @@ function vGcForm(){const d=S.gcD;
   <p class="rv-lbl">Cantidad de personas</p><div class="row" style="gap:10px;align-items:center"><button class="rv-ch" data-act="gcPers" data-id="-1" aria-label="Menos personas">−</button><b style="font-size:22px;min-width:32px;text-align:center">${num(d.personas)}</b><button class="rv-ch" data-act="gcPers" data-id="1" aria-label="Más personas">+</button></div>
   <p class="rv-lbl">Días que se puede usar</p><div class="rv-chs">${GC_DIAS.map(t=>`<button class="rv-ch ${d.dias===t?'ok':''}" data-act="gcDiasR" data-id="${t}">${t}</button>`).join('')}</div>
   <p class="meta" style="margin:6px 0 4px">O tocá los días uno por uno:</p><div class="rv-chs">${GC_SEM.map((t,i)=>`<button class="rv-ch ${(d.diasSel||[]).includes(i)?'ok':''}" data-act="gcDia" data-id="${i}" aria-pressed="${(d.diasSel||[]).includes(i)}">${t.slice(0,3)}</button>`).join('')}</div>
-  <p class="meta" style="margin-top:4px">En la tarjeta dice: <b>DÍAS: ${esc(String(d.dias||'—').toUpperCase())}</b></p>
+  <p class="meta" style="margin-top:4px">En la tarjeta dice: <b>${d.dias?esc(gcValido(d).toUpperCase()):'—'}</b></p>
   <label>¿Para quién es? (quien la recibe)<input data-gc="para" value="${esc(d.para||'')}" placeholder="Ej: Daniel Cacchione"></label>
   <label>¿Quién la regala? (opcional)<input data-gc="de" value="${esc(d.de||'')}" placeholder="Ej: Laura y Martín"></label>
   <label>WhatsApp (opcional, para mandársela)<input data-gc="tel" inputmode="tel" value="${esc(d.tel||'')}"></label>
@@ -2419,7 +2420,7 @@ function subscribe(){
 }
 try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')}catch(e){}
 // Versión de la app: si se publica una nueva, aparece el aviso para actualizar
-const APP_V='2026-12-01zh';
+const APP_V='2026-12-01zi';
 async function chequearVersion(){
   try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const APP_V='([^']+)'/);
     if(m&&m[1]!==APP_V&&!document.querySelector('#nuevaV')){const d=document.createElement('button');d.id='nuevaV';d.dataset.act='recargar';d.innerHTML='✨ Hay una versión nueva de la app · <b>Actualizar</b>';document.body.appendChild(d)}}catch(e){}
