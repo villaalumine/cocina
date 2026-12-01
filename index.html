@@ -107,7 +107,11 @@ nav.tabs a{position:relative}.tabn{position:absolute;top:2px;right:2px;backgroun
 .rv-card{background:var(--card);border:1px solid var(--line);border-left:6px solid #e6b85c;border-radius:14px;margin-bottom:10px;overflow:hidden}.rv-card.rv-full{border-left-color:#1f7a3a}.rv-card.rv-can{opacity:.55;border-left-color:#999}
 .rv-top{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;text-align:left;border:0;border-radius:0;background:none;padding:12px 14px;font-size:17px}.rv-top small{color:#6b7280;font-size:13.5px}.rv-h{font-variant-numeric:tabular-nums}.rv-nota{color:inherit!important;font-style:italic}.rv-nota b{font-style:normal}
 .rv-pasos{display:flex;gap:6px;padding:0 14px 10px}.rv-paso{flex:1;display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;column-gap:8px;align-items:center;text-align:left;padding:6px 10px;border-radius:12px;background:#fdf0d5;border:1px solid #e6b85c;color:#5b3c00;font-size:14px;font-weight:600;min-height:0}.rv-paso i{grid-row:span 2;font-style:normal;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:#e6b85c;color:#fff;font-size:13px}.rv-paso small{font-weight:500;font-size:12px;opacity:.8}.rv-paso.ok{background:#e7f5ec;border-color:#9fd3b0;color:#1f5e33}.rv-paso.ok i{background:#1f7a3a}
-.rv-acts{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:0 14px 12px}.rv-acts>*{padding:7px 12px;font-size:14px;min-height:0}.rv-acts .rv-main{flex:1 1 100%;text-align:center;font-size:16px;font-weight:700;padding:11px 14px}.rv-chs{display:flex;flex-wrap:wrap;gap:6px;padding:0 14px 12px}.rv-mesa select{background:transparent;border:0;color:inherit;font:inherit;padding:0 2px;min-height:0;width:auto}.rv-mesa.ok{border-color:#2f6fd6;color:#2f6fd6}
+.rv-acts{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:0 14px 12px}.rv-acts>*{padding:7px 12px;font-size:14px;min-height:0}.rv-acts .rv-main{flex:1 1 100%;text-align:center;font-size:16px;font-weight:700;padding:11px 14px}.rv-chs{display:flex;flex-wrap:wrap;gap:6px;padding:0 14px 12px}.pl-bar{display:flex;gap:6px;flex-wrap:wrap;position:sticky;top:0;z-index:3;background:var(--bg);padding:6px 0}.pl-bar button{min-height:40px;padding:6px 12px;font-size:14px}
+.pl-wrap{overflow:auto;border:1px solid var(--line);border-radius:12px;background:#fff;max-height:70vh;-webkit-overflow-scrolling:touch}
+.pl-m{cursor:pointer}.pl-ley{display:flex;gap:12px;flex-wrap:wrap;font-size:13px;margin-top:8px;color:var(--mute)}.pl-ley i{display:inline-block;width:12px;height:12px;border-radius:3px;border:1px solid #555;margin-right:4px;vertical-align:-1px}
+.pl-res{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}.pl-res button{display:flex;flex-direction:column;align-items:flex-start;text-align:left;padding:8px 10px;min-height:0}.pl-res small{opacity:.8;font-size:12px}
+.rv-mesa select{background:transparent;border:0;color:inherit;font:inherit;padding:0 2px;min-height:0;width:auto}.rv-mesa.ok{border-color:#2f6fd6;color:#2f6fd6}
 .rv-ch{display:inline-flex;align-items:center;gap:4px;padding:5px 11px;min-height:0;border-radius:99px;font:600 13.5px Barlow,sans-serif;text-decoration:none;border:1px solid var(--line);background:var(--card);color:var(--ink)}.rv-ch.pe{background:#fdf0d5;border-color:#e6b85c;color:#7a4f00}.rv-ch.ok{background:#e7f5ec;border-color:#9fd3b0;color:#1f5e33}.rv-ch.del{background:none;border-color:#f1b5b0;color:#b42318}.rv-ch.wa{background:#1fa855;border-color:#1fa855;color:#fff}
 .rv-sh{display:grid;gap:8px;margin-top:12px}.rv-sh>*{width:100%;text-align:center}
 .rv-del{background:none;border-color:transparent;color:#b42318;margin-left:auto}.rv-listo{color:#1f7a3a;font-weight:700;padding-left:2px!important}.rv-ok{background:#e7f5ec;color:#1f7a3a;border-color:#9fd3b0}.rv-no{background:#fdf0d5;color:#8a5a00;border-color:#e6b85c}
@@ -743,6 +747,129 @@ async function rvListaPDF(dia){
   });
   await guardarPDF(pdf,`Lista ingreso ${dia}.pdf`);
 }
+// ======== PLANO DE MESAS ========
+// Estructura fija del lugar (paredes, barras y nombres de sectores). Las mesas se arman cada noche encima.
+const PL_W=1280,PL_H=720;
+const PL_FONDO=`<g stroke="#2b2b2b" stroke-width="14" fill="none" stroke-linecap="square">
+<path d="M14 160H183M378 160H514M710 160H776V265"/><path d="M958 203V80H1110V258M848 203H1190M998 215V258"/>
+<path d="M14 433H300L388 530"/><path d="M475 565V450H745V565"/><path d="M845 568V410H1130V538M995 400V352H1100V410M1160 410H1250"/></g>
+<g stroke="#2b2b2b" stroke-width="3"><path d="M14 155H780M783 155L848 220"/></g>
+<g fill="#d9534f" font-family="Barlow,Arial,sans-serif" font-size="30" text-anchor="middle" opacity=".85">
+<text x="600" y="140">DECK</text><text x="1034" y="140">MESA 200</text><text x="610" y="500">BARRA</text><text x="910" y="450" font-size="26">PECERA</text>
+<text x="1068" y="396" font-size="20">BARRA NUEVA</text><text x="1258" y="300" font-size="24" transform="rotate(90 1258 300)">CHIMENEA</text><text x="300" y="330" font-size="26">SALÓN PRINCIPAL</text></g>
+<g font-family="Barlow,Arial,sans-serif" font-size="20" text-anchor="middle"><polygon points="276,470 316,470 336,497 316,524 276,524 256,497" fill="#4a3b2c"/><text x="296" y="504" fill="#f3d9b5">DJ</text>
+<rect x="296" y="18" width="62" height="28" rx="6" fill="#7a6a1c"/><text x="327" y="39" fill="#f3e9b0" font-size="16">radio</text>
+<ellipse cx="968" cy="232" rx="30" ry="18" fill="#6d8f4e"/><text x="968" y="238" fill="#fff" font-size="13">comida</text></g>`;
+// Sector según dónde está la mesa en el plano
+const mpSectorDe=(x,y,loc)=>{const L=rvSects(loc);const pick=n=>L.includes(n)?n:L[0];
+  if(x>=940&&x<=1120&&y>=70&&y<=215)return L.includes('Mesa 200')?'Mesa 200':pick('Deck');
+  if(x>1120&&y<360)return pick('Chimenea');
+  if(x>=985&&x<=1110&&y>=330&&y<=410)return pick('Barra nueva');
+  if(x>=840&&y>=400)return pick('Pecera');
+  if(y<270&&x<940)return pick('Deck');
+  return pick('Salón principal')};
+// Plano base con las mesas que suelen usar (se puede cambiar todo)
+const PL_BASE=()=>{const M=[];let n=1;const add=(f,x,y,w,h)=>M.push({id:'m'+n,n:String(n++),f,x,y,w,h});
+  [[52,205,76,46],[115,205,46,46],[163,205,46,46],[211,207,46,46]].forEach(a=>add('cuad',...a));add('redonda',423,204,92,52);add('cuad',511,215,54,50);add('cuad',651,212,54,52);add('cuad',706,216,52,52);
+  add('redonda',189,80,40,80);add('redonda',474,84,40,78);add('redonda',532,84,40,78);add('redonda',256,28,32,32);add('redonda',389,30,32,32);add('redonda',640,28,80,40);add('redonda',721,22,32,32);add('redonda',740,132,32,32);
+  [[62,391],[139,389],[222,391]].forEach(([x,y])=>add('cuad',x,y,46,44));[[44,512,78,44],[109,514,46,44],[159,515,46,44]].forEach(a=>add('cuad',...a));
+  [[499,398],[586,398],[670,398]].forEach(([x,y])=>add('redonda',x,y,50,50));add('redonda',420,478,64,64);
+  [[846,372],[884,372]].forEach(([x,y])=>add('redonda',x,y,30,30));add('redonda',915,232,46,40);add('redonda',1158,244,50,46);add('redonda',1217,238,52,46);add('redonda',1252,315,34,70);
+  return M};
+const mpId=(loc,dia)=>`pl_${loc}_${dia}`;
+let mpSub=null,mpSubId='';
+function mpEnsure(dia){const id=mpId(rvLoc(),dia);if(mpSubId===id)return;mpSub&&mpSub();mpSubId=id;S.plano=undefined;
+  mpSub=onSnapshot(doc(db,'reservas',id),d=>{if(S.mpDrag)return;S.plano=d.exists()?d.data():null;render()},e=>{console.warn('plano',e);S.plano=null;render()})}
+function mpCerrarSub(){mpSub&&mpSub();mpSub=null;mpSubId=''}
+let mpT=null;
+function mpGuardar(now){const dia=rvDia(),id=mpId(rvLoc(),dia),M=S.plano?.mesas||[];clearTimeout(mpT);
+  const go=()=>setDoc(doc(db,'reservas',id),{tipo:'plano',fecha:'0000',dia,local:rvLoc(),mesas:JSON.parse(JSON.stringify(M)),t:Date.now(),por:S.uid}).catch(e=>{S.note=errMsg(e);render(true)});
+  if(now)return go();mpT=setTimeout(go,500)}
+const mpRes=(dia)=>rvActivas(rvLista('resto',dia));
+const mpDeMesa=(n,dia)=>mpRes(dia).filter(r=>String(r.mesa||'')===String(n));
+function mpMesaSVG(m,dia){const R=mpDeMesa(m.n,dia),occ=R.length,pers=R.reduce((s,r)=>s+num(r.personas),0),sel=S.mpSel===m.id;
+  const fill=occ?(R.every(r=>r.conf)?'#1f7a3a':'#c58a17'):m.f==='living'?'#5b4a7a':'#f4efe6',ink=occ||m.f==='living'?'#fff':'#17130f';
+  const sh=m.f==='redonda'?`<ellipse cx="${m.x}" cy="${m.y}" rx="${m.w/2}" ry="${m.h/2}"`:`<rect x="${m.x-m.w/2}" y="${m.y-m.h/2}" width="${m.w}" height="${m.h}" rx="${m.f==='living'?18:6}"`;
+  const fs=Math.max(15,Math.min(30,Math.min(m.w,m.h)*.55));
+  const nom=occ?R.map(r=>String(r.nombre||'').split(' ')[0]).join(' / '):m.etq||'';
+  return `<g class="pl-m" data-plm="${m.id}" transform="rotate(${m.r||0} ${m.x} ${m.y})">${sh} fill="${fill}" stroke="${sel?'#2f6fd6':'#17130f'}" stroke-width="${sel?6:2.5}"/>
+  <text x="${m.x}" y="${m.y+fs*.36}" text-anchor="middle" font-size="${fs}" font-weight="700" fill="${ink}" font-family="Barlow,Arial,sans-serif">${esc(m.n)}</text>
+  ${nom||m.cap?`<text x="${m.x}" y="${m.y+m.h/2+19}" text-anchor="middle" font-size="17" font-weight="700" fill="#17130f" font-family="Barlow,Arial,sans-serif" paint-order="stroke" stroke="#fff" stroke-width="4">${esc((nom?nom+(occ?' · '+pers:''):'')||(m.cap?m.cap+' pers.':''))}</text>`:''}</g>`}
+function mpSVG(dia,exp){const M=S.plano?.mesas||[];return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${PL_W} ${PL_H}" ${exp?`width="${PL_W*2}" height="${PL_H*2}"`:`id="mpSvg" style="width:${100*(S.mpZoom||1)}%;display:block;touch-action:${S.mpMover?'none':'pan-x pan-y'}"`}><rect width="${PL_W}" height="${PL_H}" fill="#fff"/>${PL_FONDO}${M.map(m=>mpMesaSVG(m,dia)).join('')}</svg>`}
+function vRvPlano(){const dia=rvDia();mpEnsure(dia);
+  const head=`<div class="head"><div><h2>Plano de mesas · ${esc(rvL().n)}</h2><p class="sub" style="text-transform:capitalize">${esc(rvDiaTxt(dia))}</p></div></div>`;
+  if(S.plano===undefined)return head+'<p class="empty">Cargando plano…</p>';
+  if(!S.plano)return head+`<div class="panel"><p>Todavía no hay plano para este día.</p><div class="row" style="flex-wrap:wrap;margin-top:10px"><button class="pri" data-act="mpNuevo" data-id="base">Empezar desde el plano base</button><button data-act="mpNuevo" data-id="blanco">Empezar en blanco</button></div></div>`;
+  const M=S.plano.mesas||[],R=mpRes(dia),nums=new Set(M.map(m=>String(m.n)));
+  const sinMesa=R.filter(r=>!r.mesa),fuera=R.filter(r=>r.mesa&&!nums.has(String(r.mesa)));
+  const selR=S.mpAsig?R.find(r=>r.id===S.mpAsig):null;
+  return head+`<div class="pl-bar"><button class="${S.mpMover?'pri':''}" data-act="mpMover">${S.mpMover?'✓ Moviendo mesas':'Mover mesas'}</button><button data-act="mpAdd">+ Mesa</button><button data-act="mpZoom" data-id="-1" aria-label="Alejar">−</button><button data-act="mpZoom" data-id="1" aria-label="Acercar">+</button><button data-act="mpCompartir">Compartir imagen</button><button data-act="mpMas">⋯</button></div>
+  ${selR?`<p class="note" style="margin:8px 0">Tocá la mesa para sentar a <b>${esc(selR.nombre)}</b> (${esc(selR.personas)} pers.). <button class="linkbtn" data-act="mpAsig" data-id="">Cancelar</button></p>`:S.mpMover?'<p class="meta" style="margin:8px 0">Arrastrá las mesas para moverlas. Cuando termines, tocá "Moviendo mesas" para dejar de mover.</p>':'<p class="meta" style="margin:8px 0">Tocá una mesa para cambiar número, tamaño, forma o la reserva. Tocá una reserva de abajo y después la mesa para sentarla.</p>'}
+  <div class="pl-wrap" id="mpWrap">${mpSVG(dia)}</div>
+  <div class="pl-ley"><span><i style="background:#f4efe6"></i>Libre</span><span><i style="background:#c58a17"></i>Reservada</span><span><i style="background:#1f7a3a"></i>Confirmada</span><span><i style="background:#5b4a7a"></i>Living</span></div>
+  ${sinMesa.length||fuera.length?`<h3 style="margin:14px 0 6px">Reservas sin mesa en el plano (${sinMesa.length+fuera.length})</h3><div class="pl-res">${[...sinMesa,...fuera].sort(rvOrd).map(r=>`<button class="${S.mpAsig===r.id?'pri':''}" data-act="mpAsig" data-id="${r.id}"><b>${esc(r.nombre)}</b><small>${esc(r.personas)} pers.${r.hora?' · '+esc(rvHora(r.hora)):''}${r.mesa?' · mesa '+esc(r.mesa)+' (no está en el plano)':''}</small></button>`).join('')}</div>`:R.length?'<p class="meta" style="margin-top:12px">✓ Todas las reservas tienen mesa.</p>':''}`}
+function mpMesaSheet(id){const m=(S.plano?.mesas||[]).find(x=>x.id===id);if(!m)return;const dia=rvDia(),R=mpDeMesa(m.n,dia),otras=mpRes(dia).filter(r=>String(r.mesa||'')!==String(m.n));
+  $('#sheet').innerHTML=`<div class="sheet" data-act="closeSheet"><div><h3>Mesa ${esc(m.n)}</h3>
+  <div class="row" style="gap:10px;flex-wrap:wrap"><label style="flex:1;min-width:110px">Número<input id="mpN" value="${esc(m.n)}" inputmode="numeric"></label><label style="flex:1;min-width:110px">Personas (opcional)<input id="mpCap" value="${esc(m.cap||'')}" inputmode="numeric"></label></div>
+  <label>Forma</label><div class="rv-chs">${[['cuad','Cuadrada'],['redonda','Redonda'],['larga','Larga'],['living','Living']].map(([k,t])=>`<button class="rv-ch ${m.f===k?'ok':''}" data-act="mpForma" data-id="${k}">${t}</button>`).join('')}</div>
+  <label>Tamaño</label><div class="rv-chs"><button class="rv-ch" data-act="mpTam" data-id="w-">− ancho</button><button class="rv-ch" data-act="mpTam" data-id="w+">+ ancho</button><button class="rv-ch" data-act="mpTam" data-id="h-">− alto</button><button class="rv-ch" data-act="mpTam" data-id="h+">+ alto</button><button class="rv-ch" data-act="mpTam" data-id="rot">Girar</button></div>
+  ${m.f==='living'?`<label>Nombre del living / evento<input id="mpEtq" value="${esc(m.etq||'')}" placeholder="Ej: Cumple Sofi"></label>`:''}
+  <label>Sector<select id="mpSec">${rvSects().map(x=>`<option ${(m.sec||mpSectorDe(m.x,m.y))===x?'selected':''}>${esc(x)}</option>`).join('')}</select></label>
+  <label>Reserva en esta mesa</label>${R.length?R.map(r=>`<div class="row" style="justify-content:space-between;margin:4px 0"><span><b>${esc(r.nombre)}</b> · ${esc(r.personas)} pers.${r.hora?' · '+esc(rvHora(r.hora)):''}</span><button class="rv-ch del" data-act="mpQuitar" data-id="${r.id}">Sacar</button></div>`).join(''):'<p class="meta">Libre</p>'}
+  ${otras.length?`<select id="mpSentar"><option value="">+ Sentar una reserva acá…</option>${otras.sort(rvOrd).map(r=>`<option value="${r.id}">${esc(r.nombre)} · ${esc(r.personas)} pers.${r.mesa?' (ahora mesa '+esc(r.mesa)+')':''}</option>`).join('')}</select>`:''}
+  <div class="row" style="margin-top:14px;flex-wrap:wrap"><button class="pri" data-act="mpMesaOk" data-id="${m.id}">Listo</button><button data-act="mpDup" data-id="${m.id}">Duplicar</button><button class="del" data-act="mpBorrar" data-id="${m.id}">Sacar mesa</button></div></div></div>`;
+  S.mpSel=m.id}
+async function mpSentar(rid,m){const sec=m.sec||mpSectorDe(m.x,m.y);await updateDoc(doc(db,'reservas',rid),{mesa:String(m.n),sectorV:sec,editado:Date.now(),editadoPor:S.uid});const r=S.res.find(x=>x.id===rid);if(r){r.mesa=String(m.n);r.sectorV=sec}toast(`${(r?.nombre||'').split(' ')[0]} → mesa ${m.n}`)}
+async function mpCompartir(){const dia=rvDia(),svg=mpSVG(dia,true),img=new Image();
+  await new Promise((ok,no)=>{img.onload=ok;img.onerror=no;img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)});
+  const c=document.createElement('canvas');c.width=PL_W*2;c.height=PL_H*2+110;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.fillStyle='#17130f';g.font='bold 52px Arial';g.fillText(`Plano ${rvL().full} · ${rvFechaMsg(dia)}`,30,70);g.drawImage(img,0,110);
+  const blob=await new Promise(ok=>c.toBlob(ok,'image/png')),nom=`Plano ${rvL().n} ${dia}.png`,file=new File([blob],nom,{type:'image/png'});marcarVolver();
+  if(esCelu()&&navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:nom});return}catch(e){if(e.name==='AbortError')return}}
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=nom;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000)}
+async function mpAccion(a,b,id){const M=S.plano?.mesas||[],m=M.find(x=>x.id===(id||S.mpSel));
+  if(a==='mpAbrir'){S.rvPlano=true;S.mpAsig=null;S.mpSel=null;S.mpMover=false;render(true);scrollTo(0,0);return}
+  if(a==='mpNuevo'){S.plano={mesas:[]};if(id==='base'){const bd=await getDoc(doc(db,'reservas',`pl_${rvLoc()}_base`)).catch(()=>null);S.plano.mesas=bd&&bd.exists()?bd.data().mesas:PL_BASE()}await mpGuardar(true);render(true);return}
+  if(a==='mpMover'){S.mpMover=!S.mpMover;S.mpAsig=null;render(true);return}
+  if(a==='mpZoom'){S.mpZoom=Math.max(1,Math.min(4,(S.mpZoom||1)*(+id>0?1.4:1/1.4)));render(true);return}
+  if(a==='mpAdd'){const n=String(Math.max(0,...M.map(x=>num(x.n)))+1),w=$('#mpWrap'),k=PL_W/(w?.scrollWidth||PL_W),cx=w?(w.scrollLeft+w.clientWidth/2)*k:PL_W/2,cy=w?Math.min(PL_H-60,(w.scrollTop+w.clientHeight/2)*k):PL_H/2;
+    const nm={id:'m'+Date.now().toString(36),n,f:'cuad',x:Math.round(cx),y:Math.round(cy),w:56,h:56};M.push(nm);S.plano.mesas=M;mpGuardar(true);render(true);mpMesaSheet(nm.id);return}
+  if(a==='mpCompartir'){const t=b.textContent;b.textContent='Armando imagen…';try{await mpCompartir()}catch(e){console.error(e);toast('No se pudo armar la imagen.')}b.textContent=t;return}
+  if(a==='mpMas'){$('#sheet').innerHTML=`<div class="sheet" data-act="closeSheet"><div><h3>Plano de este día</h3>
+    <button style="width:100%;margin-top:8px" data-act="mpBase">Guardar este plano como plano base</button><p class="meta">El plano base es el que se usa para empezar los días nuevos.</p>
+    <button style="width:100%;margin-top:10px" data-act="mpReset">Volver a empezar desde el plano base</button>
+    <button style="width:100%;margin-top:10px" data-act="mpNumerar">Renumerar mesas en orden (de izquierda a derecha)</button>
+    <button style="width:100%;margin-top:14px" data-act="closeSheet">Cerrar</button></div></div>`;return}
+  if(a==='mpBase'){await setDoc(doc(db,'reservas',`pl_${rvLoc()}_base`),{tipo:'plano',fecha:'0000',local:rvLoc(),mesas:JSON.parse(JSON.stringify(M)),t:Date.now(),por:S.uid});$('#sheet').innerHTML='';toast('Guardado como plano base.');return}
+  if(a==='mpReset'){if(!confirm('¿Volver a empezar desde el plano base? Se pierden los cambios de este día (las reservas siguen con su número de mesa).'))return;$('#sheet').innerHTML='';const bd=await getDoc(doc(db,'reservas',`pl_${rvLoc()}_base`)).catch(()=>null);S.plano.mesas=bd&&bd.exists()?bd.data().mesas:PL_BASE();await mpGuardar(true);render(true);return}
+  if(a==='mpNumerar'){if(mpRes(rvDia()).some(r=>r.mesa)&&!confirm('Hay reservas con mesa asignada. Si renumerás, las reservas se mueven con su mesa. ¿Seguir?'))return;$('#sheet').innerHTML='';
+    const ord=[...M].sort((p,q)=>Math.round(p.y/240)-Math.round(q.y/240)||p.x-q.x),cambio={};ord.forEach((x,i)=>{const nv=String(i+1);if(x.n!==nv)cambio[x.n]=nv;x.n=nv});
+    for(const r of mpRes(rvDia()))if(r.mesa&&cambio[r.mesa])await updateDoc(doc(db,'reservas',r.id),{mesa:cambio[r.mesa]});await mpGuardar(true);render(true);return}
+  if(a==='mpAsig'){S.mpAsig=id||null;S.mpMover=false;render(true);if(id)$('#mpWrap')?.scrollIntoView({behavior:'smooth',block:'center'});return}
+  if(!m)return;
+  if(a==='mpForma'){m.f=id;if(id==='larga'){m.w=Math.max(m.w,120);m.h=Math.min(m.h,50)}if(id==='living'){m.w=Math.max(m.w,160);m.h=Math.max(m.h,110)}mpGuardar();render(true);mpMesaSheet(m.id);return}
+  if(a==='mpTam'){if(id==='rot')m.r=((m.r||0)+45)%180;else{const k=id[0],d=id[1]==='+'?14:-14;m[k]=Math.max(24,Math.min(500,m[k]+d))}mpGuardar();render(true);mpMesaSheet(m.id);return}
+  if(a==='mpQuitar'){await updateDoc(doc(db,'reservas',id),{mesa:'',editado:Date.now(),editadoPor:S.uid});const r=S.res.find(x=>x.id===id);if(r)r.mesa='';render(true);mpMesaSheet(m.id);return}
+  if(a==='mpDup'){const nm={...m,id:'m'+Date.now().toString(36),n:String(Math.max(0,...M.map(x=>num(x.n)))+1),x:Math.min(PL_W-30,m.x+m.w+16),etq:''};M.push(nm);mpGuardar(true);render(true);mpMesaSheet(nm.id);return}
+  if(a==='mpBorrar'){const R=mpDeMesa(m.n,rvDia());if(!confirm(R.length?`¿Sacar la mesa ${m.n}? ${R.length} reserva(s) quedan sin mesa.`:`¿Sacar la mesa ${m.n}?`))return;for(const r of R)await updateDoc(doc(db,'reservas',r.id),{mesa:''});S.plano.mesas=M.filter(x=>x.id!==m.id);S.mpSel=null;$('#sheet').innerHTML='';mpGuardar(true);render(true);return}
+  if(a==='mpMesaOk'){const nv=String($('#mpN')?.value||'').trim()||m.n,cap=String($('#mpCap')?.value||'').trim(),sec=$('#mpSec')?.value||'',etq=$('#mpEtq')?String($('#mpEtq').value).trim():m.etq,sen=$('#mpSentar')?.value;
+    if(nv!==m.n&&M.some(x=>x!==m&&x.n===nv)){alert(`Ya hay una mesa ${nv} en el plano. Elegí otro número o sacá la otra mesa.`);return}
+    const viejo=m.n;m.n=nv;m.cap=cap;m.sec=sec;m.etq=etq||'';$('#sheet').innerHTML='';S.mpSel=null;
+    if(viejo!==nv)for(const r of mpDeMesa(viejo,rvDia()))await updateDoc(doc(db,'reservas',r.id),{mesa:nv});
+    if(sec)for(const r of mpDeMesa(nv,rvDia()))if(r.sectorV!==sec)await updateDoc(doc(db,'reservas',r.id),{sectorV:sec});
+    if(sen)await mpSentar(sen,m);mpGuardar(true);render(true);return}
+}
+// Tocar y arrastrar mesas
+document.addEventListener('pointerdown',e=>{const g=e.target.closest?.('[data-plm]');if(!g||!S.rvPlano)return;const svg=$('#mpSvg');if(!svg)return;
+  const m=(S.plano?.mesas||[]).find(x=>x.id===g.dataset.plm);if(!m)return;const pt=ev=>{const p=svg.createSVGPoint();p.x=ev.clientX;p.y=ev.clientY;return p.matrixTransform(svg.getScreenCTM().inverse())};
+  const p0=pt(e),x0=m.x,y0=m.y;let movio=false;
+  if(S.mpMover){e.preventDefault();S.mpDrag=true;g.setPointerCapture?.(e.pointerId)}
+  const mv=ev=>{if(!S.mpMover)return;const p=pt(ev),dx=p.x-p0.x,dy=p.y-p0.y;if(Math.abs(dx)+Math.abs(dy)>4)movio=true;if(!movio)return;m.x=Math.round(Math.max(10,Math.min(PL_W-10,x0+dx)));m.y=Math.round(Math.max(10,Math.min(PL_H-10,y0+dy)));const el=svg.querySelector(`[data-plm="${m.id}"]`);if(el)el.outerHTML=mpMesaSVG(m,rvDia())};
+  const up=async ev=>{document.removeEventListener('pointermove',mv);document.removeEventListener('pointerup',up);S.mpDrag=false;
+    if(movio){if(!m.sec){const sec=mpSectorDe(m.x,m.y);for(const r of mpDeMesa(m.n,rvDia()))if(r.sectorV!==sec)updateDoc(doc(db,'reservas',r.id),{sectorV:sec}).catch(()=>{})}mpGuardar();render(true);return}
+    if(S.mpAsig){const rid=S.mpAsig;S.mpAsig=null;await mpSentar(rid,m).catch(er=>{S.note=errMsg(er)});render(true);return}
+    mpMesaSheet(m.id)};
+  document.addEventListener('pointermove',mv);document.addEventListener('pointerup',up)},{passive:false});
+
 async function rvCamarerosPDF(dia){
   const R0=rvActivas(rvLista('resto',dia)).sort((a,b)=>(num(a.mesa)||999)-(num(b.mesa)||999)||rvOrd(a,b)),E=rvEventos(dia);
   if(!R0.length&&!E.length){alert('No hay reservas para este día.');return}
@@ -837,6 +964,7 @@ function vReservas(){
   if(S.rvD)return head+rvForm();
   if(S.rvRes)return vRvResumen();
   if(S.rvVL)return vRvLista();
+  if(S.rvPlano)return vRvPlano();
   if(S.rvComps&&canResCfg())return head+vComprobantes();
   const q=(S.rvBus||'').trim().toLowerCase();
   if(q){const L=(S.res||[]).filter(r=>r.id!=='_cfg'&&r.tipo!=='evento'&&(r.local||'mara')===rvLoc()&&r.fecha>=hoy&&[r.nombre,r.tel,r.nota,r.de].join(' ').toLowerCase().includes(q)).sort((a,b)=>a.fecha.localeCompare(b.fecha)||rvOrd(a,b));
@@ -857,7 +985,7 @@ function vReservas(){
   <div class="rv-res"><span><b>${A.length}</b> ${T==='vip'?'mesa'+(A.length===1?'':'s'):'reserva'+(A.length===1?'':'s')}</span>${EV.length?`<span><b>${EV.length}</b> evento${EV.length===1?'':'s'}</span>`:''}<span><b>${pers}</b> personas</span>${pend?`<span class="rv-pend"><b>${pend}</b> por confirmar</span>`:A.length?'<span class="rv-allok">Todo confirmado ✓</span>':''}${T==='vip'&&tot&&canResCfg()?`<span>Mesas <b>${money(tot)}</b> · ganancia <b>${money(gan)}</b></span>`:''}</div>
   ${rvEvHTML(dia)}
   ${menus||diets?`<button class="rv-cocina" data-act="rvResumen"><h4>Resumen de reservas <small>(personas) · tocá para ver el detalle ›</small></h4>${menus?`<div class="rs-g">${menus}</div>`:''}${diets?`<div class="rs-d">${diets}</div>`:''}${(()=>{const nt=AR.filter(r=>String(r.nota||'').trim());return nt.length?`<div class="rs-d rv-nota" style="margin-top:6px"><b>Notas:</b> ${nt.map(r=>`${esc(r.nombre.split(' ')[0])}: ${esc(String(r.nota).trim())}`).join(' · ')}</div>`:''})()}</button>`:''}
-  ${T==='resto'&&(rvActivas(rvLista('resto',dia)).length||rvEventos(dia).length)?`<button class="rv-exp pri" data-act="rvCamareros">Planilla para camareros (PDF)</button>`:''}${rvActivas([...rvLista('resto',dia),...rvLista('vip',dia),...rvLista('an',dia)]).length?`<button class="rv-exp" data-act="rvVerLista">Ver lista de ingreso</button>`:''}
+  ${T==='resto'&&(rvActivas(rvLista('resto',dia)).length||rvEventos(dia).length)?`<button class="rv-exp pri" data-act="rvCamareros">Planilla para camareros (PDF)</button>`:''}${T==='resto'&&canResEd()?`<button class="rv-exp" data-act="mpAbrir">Plano de mesas</button>`:''}${rvActivas([...rvLista('resto',dia),...rvLista('vip',dia),...rvLista('an',dia)]).length?`<button class="rv-exp" data-act="rvVerLista">Ver lista de ingreso</button>`:''}
   ${EV.map(rvEvCard).join('')}${L.length?L.map(rvCard).join(''):EV.length?'':`<p class="empty">No hay ${T==='vip'?'mesas vendidas':'reservas'}${T==='an'?' para Año Nuevo todavía':' para este día'}.</p>`}
   ${dia<hoy?'':`<button class="rv-add" data-act="rvNueva" ${canResEd()?'':'hidden'}>+ Agregar ${T==='vip'?'mesa':'reserva'} para ${esc(rvDiaTxt(dia).toLowerCase())}</button>`}`;
 }
@@ -895,7 +1023,7 @@ async function rvAccion(a,b,id){
   if(!canResEd()&&/^rv(Nueva|Edit|Guardar|Cancelar|Reactivar|Borrar|Tog|TogC|Elim|ElimOk|Sena|MC|Diet|Menu|Medio|CompBorrar|CfgGuardar)$/.test(a)){toast('Solo recepción, encargados y administración pueden cargar o cambiar reservas.');return}
   try{
     if(a==='rvLoc'){S.rvLoc=id;try{localStorage.setItem('cocina.rvLoc',id)}catch(x){}S.rvD=null;S.rvRes=false;render(true);scrollTo(0,0);return}
-    if(a==='rvLocSalir'){S.rvLoc=null;S.rvD=null;S.rvRes=false;S.rvVL=false;render(true);scrollTo(0,0);return}
+    if(a==='rvLocSalir'){S.rvLoc=null;S.rvD=null;S.rvRes=false;S.rvVL=false;S.rvPlano=false;render(true);scrollTo(0,0);return}
     if(a==='rvTipo'){S.rvTipo=id;S.rvD=null;S.rvComps=false;S.rvRes=false;render(true);return}
     if(a==='rvDia'){S.rvDia=id;render(true);return}
     if(a==='rvNueva'){S.rvCompFile=null;const T=S.rvTipo||'resto';S.rvD={tipo:T,precioPP:T==='an'?AN_PRECIOS[AN_PRECIOS.length-1]:'',fecha:rvDia()<dayKey(Date.now())?dayKey(Date.now()):rvDia(),hora:'',menu:'',nombre:'',personas:T==='vip'?'10':'',tel:'',sena:'',precio:'',consumo:'',de:esRecep()?(rvLoc()==='villa'?'Reservas Villa Aluminé':'Mara Reservas'):S.owner?'Matías Cochi':(RV_QUIEN.find(n=>n.toLowerCase().startsWith(String(me()?.nombre||'~').toLowerCase()))||''),nota:''};S.rvId=null;location.hash='reservas';render(true);scrollTo(0,0);setTimeout(()=>$('[data-rv=nombre]')?.focus(),60);return}
@@ -904,7 +1032,7 @@ async function rvAccion(a,b,id){
     if(a==='rvMC'){const p=num(S.rvD.personas),tot=Object.values(S.rvD.menuCant||{}).reduce((x,v)=>x+num(v),0);if(+b.dataset.n>0&&p&&tot>=p){toast(`La reserva es de ${p} personas. Cambiá la cantidad de personas para sumar más.`);return}const mc=S.rvD.menuCant={...(S.rvD.menuCant||{})};mc[id]=Math.max(0,num(mc[id])+ +b.dataset.n);if(!mc[id])delete mc[id];render(true);return}
     if(a==='rvDiet'&&+b.dataset.n>0&&RV_SUSHI.some(x=>x[0]===id)){const q=num((S.rvD.menuCant||{}).sushi),t=RV_SUSHI.reduce((x,[k])=>x+num(S.rvD[k]),0);if(q&&t>=q){toast(`Son ${q} de sushi. Sumá más en Menú sushi para agregar.`);return}}
     if(a==='rvDiet'){S.rvD[id]=Math.max(0,num(S.rvD[id])+ +b.dataset.n);render(true);return}
-    if(a==='rvCerrar'){if(S.rvD&&S.rvVL){S.rvD=null;S.rvId=null;render(true);return}S.rvD=null;S.rvId=null;S.rvCompFile=null;S.rvComps=false;S.rvCfgOn=false;S.rvRes=false;S.rvVL=false;render(true);scrollTo(0,0);return}
+    if(a==='rvCerrar'){if(S.rvD&&S.rvVL){S.rvD=null;S.rvId=null;render(true);return}S.rvD=null;S.rvId=null;S.rvCompFile=null;S.rvComps=false;S.rvCfgOn=false;S.rvRes=false;S.rvVL=false;S.rvPlano=false;S.mpAsig=null;mpCerrarSub();render(true);scrollTo(0,0);return}
     if(a==='rvGuardar'){if(S.rvSaving)return;const d=S.rvD;
       if(!d.nombre.trim()){alert('Falta el nombre.');return}if(!d.fecha){alert('Falta el día.');return}
       S.rvSaving=true;const bt0=b.textContent;b.disabled=true;b.textContent='Guardando…';
@@ -1784,6 +1912,7 @@ function vInicio(){
 }
 /* ---------- render ---------- */
 function render(force){
+  if(S.mpDrag){S.pending=true;return}
   const a=document.activeElement;
   if(!force&&a&&a.closest&&a.closest('#main')&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)){S.pending=true;return}
   S.pending=false;
@@ -1811,9 +1940,9 @@ function render(force){
   const html=pid?vPedido(pid):{panel:vPanel,recetario:vRecetario,mant:vMant,pedir:vPedir,solicitudes:vSolicitudes,pedidos:vPedidos,stock:vStock,catalogo:vCatalogo,equipo:vEquipo,copia:vCopia,admin:vAdmin,ped:vPed,presup:vPresup,pe:vPe,eventos:vEventos,avisos:vAvisos,cartas:vCartas,ventas:vVentas,reservas:vReservas}[v]();
   $('#main').innerHTML=(v!=='panel'&&!pid?volverBtn():'')+(S.note?`<p class="note">${esc(S.note)}</p>`:'')+html;
 }
-const volverBtn=()=>location.hash.slice(1)==='equipo'&&S.eqAlta?'<button class="btn volver" data-act="eqCerrar">‹ Equipo</button>':location.hash.slice(1)==='reservas'&&(S.rvD||S.rvComps||S.rvCfgOn||S.rvRes||S.rvVL)?'<button class="btn volver" data-act="rvCerrar">‹ Reservas</button>':location.hash.slice(1)==='reservas'&&S.rvLoc&&!rvLocFijo()?'<button class="btn volver" data-act="rvLocSalir">‹ Villa / Mara</button>':location.hash.slice(1)==='pe'?(S.peDesde==='eventos'?'<a class="btn volver" href="#eventos">‹ Eventos</a>':'<a class="btn volver" href="#presup">‹ Presupuestos</a>'):location.hash.slice(1)==='presup'&&S.presupDesde==='eventos'?'<a class="btn volver" href="#eventos">‹ Eventos</a>':lvl()<=2&&location.hash.slice(1)==='solicitudes'?'<a class="btn volver" href="#avisos">‹ Solicitudes</a>':!soloVer()&&['pedir','pedidos'].includes(location.hash.slice(1))?'<a class="btn volver" href="#ped">‹ Pedidos</a>':esAdm()&&ADMIN_V.includes(location.hash.slice(1))?'<a class="btn volver" href="#admin">‹ Administración</a>':'<a class="btn volver" href="#panel">‹ Inicio</a>';
+const volverBtn=()=>location.hash.slice(1)==='equipo'&&S.eqAlta?'<button class="btn volver" data-act="eqCerrar">‹ Equipo</button>':location.hash.slice(1)==='reservas'&&(S.rvD||S.rvComps||S.rvCfgOn||S.rvRes||S.rvVL||S.rvPlano)?'<button class="btn volver" data-act="rvCerrar">‹ Reservas</button>':location.hash.slice(1)==='reservas'&&S.rvLoc&&!rvLocFijo()?'<button class="btn volver" data-act="rvLocSalir">‹ Villa / Mara</button>':location.hash.slice(1)==='pe'?(S.peDesde==='eventos'?'<a class="btn volver" href="#eventos">‹ Eventos</a>':'<a class="btn volver" href="#presup">‹ Presupuestos</a>'):location.hash.slice(1)==='presup'&&S.presupDesde==='eventos'?'<a class="btn volver" href="#eventos">‹ Eventos</a>':lvl()<=2&&location.hash.slice(1)==='solicitudes'?'<a class="btn volver" href="#avisos">‹ Solicitudes</a>':!soloVer()&&['pedir','pedidos'].includes(location.hash.slice(1))?'<a class="btn volver" href="#ped">‹ Pedidos</a>':esAdm()&&ADMIN_V.includes(location.hash.slice(1))?'<a class="btn volver" href="#admin">‹ Administración</a>':'<a class="btn volver" href="#panel">‹ Inicio</a>';
 document.addEventListener('focusout',()=>setTimeout(()=>{const a=document.activeElement;if(S.pending&&!(a&&a.closest&&a.closest('#main')&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)))render()},50));
-addEventListener('hashchange',ev=>{if((String(ev.oldURL||'').split('#')[1]||'')==='pe'&&location.hash!=='#pe')peAuto();S.recOpen=null;S.eqAlta=false;{const vo=(String(ev.oldURL||'').split('#')[1]||''),vn=location.hash.slice(1);if(vn==='presup'&&vo!=='pe')S.presupDesde=vo==='eventos'?'eventos':'';}if(location.hash==='#reservas'){S.rvLoc=null;S.rvD=null;S.rvRes=false;S.rvVL=false}S.note='';render(true);scrollTo(0,0)});
+addEventListener('hashchange',ev=>{if((String(ev.oldURL||'').split('#')[1]||'')==='pe'&&location.hash!=='#pe')peAuto();S.recOpen=null;S.eqAlta=false;{const vo=(String(ev.oldURL||'').split('#')[1]||''),vn=location.hash.slice(1);if(vn==='presup'&&vo!=='pe')S.presupDesde=vo==='eventos'?'eventos':'';}if(location.hash==='#reservas'){S.rvLoc=null;S.rvD=null;S.rvRes=false;S.rvVL=false;S.rvPlano=false}S.note='';render(true);scrollTo(0,0)});
 $('#localSel').addEventListener('change',e=>{S.local=e.target.value;try{localStorage.setItem('cocina.local',S.local)}catch(x){}render(true)});
 $('#salir').addEventListener('click',()=>signOut(auth));
 
@@ -1951,6 +2080,7 @@ document.addEventListener('click',e=>{
   if(a==='recBorrar'){$('#sheet').innerHTML=`<div class="sheet"><div><h3>¿Borrar esta receta?</h3><div class="row" style="margin-top:14px"><button class="del" style="flex:1" data-act="recBorrarOk">Sí, borrar</button><button style="flex:1" data-act="closeSheet">Cancelar</button></div></div></div>`;return}
   if(a==='recBorrarOk'){$('#sheet').innerHTML='';const rid0=S.recOpen;S.recOpen=null;S.recEdit=false;S.recDraft=null;deleteDoc(doc(db,'recetas',rid0)).then(()=>toast('Receta borrada.')).catch(e=>{S.note=errMsg(e)});render(true);return}
   if(a==='irA'){const f=b.dataset.f||'';if(f.startsWith('est:')){S.fEstado=f.slice(4);S.fProv='';S.fDia='';S.pVer=true;S.pOpen=null}if(f.startsWith('mant:'))S.fMant=f.slice(5);if(f.startsWith('pe:')){S.peF=f.slice(3);S.peElegir=false}location.hash=id;return}
+  if(/^mp[A-Z]/.test(a)){e.preventDefault?.();mpAccion(a,b,id).catch(er=>{console.error(er);S.note=errMsg(er);render(true)});return}
   if(/^(pe|pl)[A-Z]/.test(a)){peAccion(a,b,id);return}
   if(a==='calDia'){S.calDia=id;render(true);return}
   if(a==='evVer'){const e=evDrive().find(x=>x.id===id)||(S.res||[]).find(x=>x.id===id);if(e)$('#sheet').innerHTML=`<div class="sheet" data-act="closeSheet"><div><h3>${esc(e.cliente)}</h3><p class="meta">${esc(fEv(e.fecha))} · ${esc(e.sector)}${e.hora?' · '+esc(e.hora)+' hs':''}${e.invitados?' · '+esc(e.invitados)+' invitados':''}</p>${e.tel?`<p>Tel: ${esc(e.tel)}</p>`:''}${e.nota?`<p>${esc(e.nota)}</p>`:''}<p class="meta">${e.drive?'Viene de la planilla de eventos de Drive (se actualiza sola).':'Evento presupuestado desde la app.'}</p><button style="width:100%" data-act="closeSheet">Cerrar</button></div></div>`;return}
@@ -2132,7 +2262,7 @@ function subscribe(){
 }
 try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')}catch(e){}
 // Versión de la app: si se publica una nueva, aparece el aviso para actualizar
-const APP_V='2026-12-01s';
+const APP_V='2026-12-01t';
 async function chequearVersion(){
   try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const APP_V='([^']+)'/);
     if(m&&m[1]!==APP_V&&!document.querySelector('#nuevaV')){const d=document.createElement('button');d.id='nuevaV';d.dataset.act='recargar';d.innerHTML='✨ Hay una versión nueva de la app · <b>Actualizar</b>';document.body.appendChild(d)}}catch(e){}
