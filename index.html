@@ -705,6 +705,7 @@ function rvForm(){
   ${vip&&num(d.precio)?`<p class="meta" style="margin:6px 0 0">Ganancia de la mesa: <b>${money(num(d.precio)-num(d.consumo))}</b></p>`:''}
   <div class="rv-lbl">Comprobante de ${vip?'pago':'la seña'} (opcional)</div>${S.rvId&&d.comp?'<p class="meta" style="margin:0">Ya tiene comprobante cargado.</p>':`<label class="btn rv-up" style="display:inline-flex">${S.rvCompFile?'Cambiar archivo':'Subir comprobante'}<input type="file" accept="image/*,application/pdf" data-rvcompform hidden></label>${S.rvCompFile?` <span class="rv-diet">✓ ${esc(S.rvCompFile.name||'archivo')} listo</span>`:''}`}
   <label style="display:block;margin-top:12px">Nombres y apellidos de la reserva <small class="meta">(uno por renglón · se pueden pegar del WhatsApp)</small><textarea data-rv="invitados" rows="${Math.min(12,Math.max(3,num(d.personas)||3))}" placeholder="Juan Pérez&#10;Ana Gómez&#10;…">${esc(d.invitados||'')}</textarea></label>
+  ${d.tipo==='resto'?`<label style="display:block;margin-top:8px">Mesa (opcional)<input data-rv="mesa" value="${esc(d.mesa||'')}" placeholder="Ej: 14" inputmode="numeric"></label>`:''}
   <label style="display:block;margin-top:8px">Nota (opcional)<textarea data-rv="nota" rows="2" placeholder="Ej: cumpleaños, silla de bebé, mesa afuera…">${esc(d.nota||'')}</textarea></label>
   <div class="row" style="margin-top:12px;flex-wrap:wrap"><button class="pri" data-act="rvGuardar">Guardar</button><button data-act="rvCerrar">Cancelar</button>
   ${S.rvId?`<span style="margin-left:auto;display:flex;gap:8px">${d.estado==='cancelada'?'<button data-act="rvReactivar">Reactivar</button>':'<button data-act="rvCancelar" style="color:#b42318">Cliente canceló</button>'}<button data-act="rvBorrar" style="color:#b42318">Se bajó · eliminar</button></span>`:''}</div></div>`;
@@ -736,6 +737,23 @@ async function rvListaPDF(dia){
     y+=filas*7.5-2;pdf.setDrawColor(210);pdf.line(M,y,W-M,y);y+=6;
   });
   await guardarPDF(pdf,`Lista ingreso ${dia}.pdf`);
+}
+async function rvCamarerosPDF(dia){
+  const R0=rvActivas(rvLista('resto',dia)).sort((a,b)=>(num(a.mesa)||999)-(num(b.mesa)||999)||rvOrd(a,b)),E=rvEventos(dia);
+  if(!R0.length&&!E.length){alert('No hay reservas para este día.');return}
+  const JS=await cargarJsPDF(),pdf=new JS({unit:'mm',format:'a4',orientation:'landscape'}),W=297,H=210,M=10;let y=M;
+  const lim=t=>String(t??'').replace(/[^\x20-\xFF]/g,'').replace(/\s+/g,' ').trim();
+  const C=[['Mesa',20],['Nombre',50],['Horario',20],['Menú',48],['Pax',13],['Seña',28],['Referente',30],['Observaciones',W-2*M-209]];
+  const tp=R0.reduce((s,r)=>s+num(r.personas),0)+E.filter(e=>!rvEvJunto()||evEsMara(e)).reduce((s,e)=>s+evPers(e),0);
+  pdf.setFont('helvetica','bold');pdf.setFontSize(15);pdf.text(`Reservas ${rvL().full} · ${rvFechaMsg(dia)}`,M,y+5);
+  pdf.setFont('helvetica','normal');pdf.setFontSize(10);pdf.text(`${R0.length} reservas${E.length?` · ${E.length} evento${E.length===1?'':'s'}`:''} · ${tp} personas`,W-M,y+5,{align:'right'});y+=10;
+  const head=()=>{let x=M;pdf.setFillColor(109,158,235);pdf.rect(M,y,W-2*M,7,'F');pdf.setFont('helvetica','bold');pdf.setFontSize(10);pdf.setTextColor(0);C.forEach(([t,w])=>{pdf.text(t,x+w/2,y+4.8,{align:'center'});x+=w});pdf.setDrawColor(0);pdf.rect(M,y,W-2*M,7);y+=7};
+  const fila=(cells,bold)=>{pdf.setFont('helvetica',bold?'bold':'normal');pdf.setFontSize(10.5);const L=cells.map((c,i)=>pdf.splitTextToSize(lim(c),C[i][1]-2.5));const h=Math.max(7,Math.max(...L.map(l=>l.length))*4.5+2.6);
+    if(y+h>H-M){pdf.addPage();y=M;head()}let x=M;L.forEach((l,i)=>{const al=(i===4||(i===0&&/^\d+$/.test(lim(cells[0]))))?'right':'left';pdf.text(l,al==='right'?x+C[i][1]-1.3:x+1.3,y+4.4,{align:al});pdf.setDrawColor(0);pdf.rect(x,y,C[i][1],h);x+=C[i][1]});y+=h};
+  head();
+  E.forEach(e=>fila([e.sector||'Evento',e.titulo||e.cliente||'',e.hora||'',e.menuTipo||'',evPers(e)||'','','',[e.nota,e.estado==='confirmado'?'':'a confirmar'].filter(Boolean).join(' · ')],true));
+  R0.forEach(r=>fila([r.mesa||'',r.nombre,r.hora?rvHora(r.hora):'',[rvMenuStr(r),rvSushiTxt(r)].filter(Boolean).join(' · '),r.personas||'',num(r.sena)?money(r.sena)+(r.senaOk?'':' (falta)'):'',r.de||'',[rvDietTxt(r),r.nota].filter(Boolean).join(' · ')]));
+  await guardarPDF(pdf,`Reservas ${rvL().n} ${dia}.pdf`);
 }
 const SECT_ORD=['Villa Aluminé','Salón Falucho','Chiquita','Mara'];
 const evTurno=e=>{if(e.turno)return e.turno;const m=String(e.hora||'').match(/(\d{1,2})/);if(m){const h=+m[1];return h>=6&&h<18?'villa':'mara'}return e.sector==='Villa Aluminé'?'villa':'mara'};
@@ -823,7 +841,7 @@ function vReservas(){
   <div class="rv-res"><span><b>${A.length}</b> ${T==='vip'?'mesa'+(A.length===1?'':'s'):'reserva'+(A.length===1?'':'s')}</span>${EV.length?`<span><b>${EV.length}</b> evento${EV.length===1?'':'s'}</span>`:''}<span><b>${pers}</b> personas</span>${pend?`<span class="rv-pend"><b>${pend}</b> por confirmar</span>`:A.length?'<span class="rv-allok">Todo confirmado ✓</span>':''}${T==='vip'&&tot&&canResCfg()?`<span>Mesas <b>${money(tot)}</b> · ganancia <b>${money(gan)}</b></span>`:''}</div>
   ${rvEvHTML(dia)}
   ${menus||diets?`<button class="rv-cocina" data-act="rvResumen"><h4>Resumen de reservas <small>(personas) · tocá para ver el detalle ›</small></h4>${menus?`<div class="rs-g">${menus}</div>`:''}${diets?`<div class="rs-d">${diets}</div>`:''}${(()=>{const nt=AR.filter(r=>String(r.nota||'').trim());return nt.length?`<div class="rs-d rv-nota" style="margin-top:6px"><b>Notas:</b> ${nt.map(r=>`${esc(r.nombre.split(' ')[0])}: ${esc(String(r.nota).trim())}`).join(' · ')}</div>`:''})()}</button>`:''}
-  ${rvActivas([...rvLista('resto',dia),...rvLista('vip',dia),...rvLista('an',dia)]).length?`<button class="rv-exp" data-act="rvVerLista">Ver lista de ingreso</button>`:''}
+  ${T==='resto'&&(rvActivas(rvLista('resto',dia)).length||rvEventos(dia).length)?`<button class="rv-exp pri" data-act="rvCamareros">Planilla para camareros (PDF)</button>`:''}${rvActivas([...rvLista('resto',dia),...rvLista('vip',dia),...rvLista('an',dia)]).length?`<button class="rv-exp" data-act="rvVerLista">Ver lista de ingreso</button>`:''}
   ${EV.map(rvEvCard).join('')}${L.length?L.map(rvCard).join(''):EV.length?'':`<p class="empty">No hay ${T==='vip'?'mesas vendidas':'reservas'}${T==='an'?' para Año Nuevo todavía':' para este día'}.</p>`}
   ${dia<hoy?'':`<button class="rv-add" data-act="rvNueva" ${canResEd()?'':'hidden'}>+ Agregar ${T==='vip'?'mesa':'reserva'} para ${esc(rvDiaTxt(dia).toLowerCase())}</button>`}`;
 }
@@ -887,6 +905,7 @@ async function rvAccion(a,b,id){
     if(a==='rvTog'){const r=S.res.find(x=>x.id===id),k=b.dataset.k;await updateDoc(doc(db,'reservas',id),{[k]:!r[k],[k+'T']:Date.now(),[k+'Por']:S.uid});return}
     if(a==='rvMsg'){updateDoc(doc(db,'reservas',id),{[b.dataset.k]:Date.now()}).catch(()=>{});return}
     if(a==='rvVer'){rvVer(id);return}
+    if(a==='rvCamareros'){const t=b.textContent;b.disabled=true;b.textContent='Armando planilla…';try{await rvCamarerosPDF(rvDia())}finally{b.disabled=false;b.textContent=t}return}
     if(a==='rvListaPDF'){const t=b.textContent;b.textContent='Armando PDF…';try{await rvListaPDF(rvDia())}finally{b.textContent=t}return}
     if(a==='rvVerLista'){S.rvVL=true;render(true);scrollTo(0,0);return}
     if(a==='rvResumen'){S.rvRes=true;render(true);scrollTo(0,0);return}
@@ -2091,7 +2110,7 @@ function subscribe(){
 }
 try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')}catch(e){}
 // Versión de la app: si se publica una nueva, aparece el aviso para actualizar
-const APP_V='2026-12-01n';
+const APP_V='2026-12-01o';
 async function chequearVersion(){
   try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const APP_V='([^']+)'/);
     if(m&&m[1]!==APP_V&&!document.querySelector('#nuevaV')){const d=document.createElement('button');d.id='nuevaV';d.dataset.act='recargar';d.innerHTML='✨ Hay una versión nueva de la app · <b>Actualizar</b>';document.body.appendChild(d)}}catch(e){}
