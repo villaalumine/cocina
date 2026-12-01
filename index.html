@@ -861,14 +861,17 @@ async function rvAccion(a,b,id){
     if(a==='rvDiet'&&+b.dataset.n>0&&RV_SUSHI.some(x=>x[0]===id)){const q=num((S.rvD.menuCant||{}).sushi),t=RV_SUSHI.reduce((x,[k])=>x+num(S.rvD[k]),0);if(q&&t>=q){toast(`Son ${q} de sushi. Sumá más en Menú sushi para agregar.`);return}}
     if(a==='rvDiet'){S.rvD[id]=Math.max(0,num(S.rvD[id])+ +b.dataset.n);render(true);return}
     if(a==='rvCerrar'){if(S.rvD&&S.rvVL){S.rvD=null;S.rvId=null;render(true);return}S.rvD=null;S.rvId=null;S.rvCompFile=null;S.rvComps=false;S.rvCfgOn=false;S.rvRes=false;S.rvVL=false;render(true);scrollTo(0,0);return}
-    if(a==='rvGuardar'){const d=S.rvD;
+    if(a==='rvGuardar'){if(S.rvSaving)return;const d=S.rvD;
       if(!d.nombre.trim()){alert('Falta el nombre.');return}if(!d.fecha){alert('Falta el día.');return}
+      S.rvSaving=true;const bt0=b.textContent;b.disabled=true;b.textContent='Guardando…';
+      try{
       if(d.tipo==='an'){d.fecha=AN_F;d.hora='';d.precioPP=num(d.precioPP)||AN_PRECIOS[AN_PRECIOS.length-1];d.adultos=num(d.adultos);d.men413=num(d.men413);d.men03=num(d.men03);d.personas=String(d.adultos+d.men413+d.men03);d.sena=d.senaMan&&num(d.sena)?num(d.sena):Math.round(anTotal(d)/2)}
       const mcS=Object.fromEntries(Object.entries(d.menuCant||{}).filter(([k,v])=>num(v)>0).map(([k,v])=>[k,num(v)]));if(d.tipo==='resto'){d.menuCant=mcS;d.menu=Object.keys(mcS).length===1?Object.keys(mcS)[0]:''}
       const o={...d,precioPP:num(d.precioPP),...Object.fromEntries(RV_SUSHI.map(([k])=>[k,num(mcS.sushi)>0?num(d[k]):0])),celiaco:num(d.celiaco),vegetariano:num(d.vegetariano),vegano:num(d.vegano),nombre:d.nombre.trim(),personas:String(d.personas||'').trim(),tel:String(d.tel||'').trim(),sena:num(d.sena),precio:num(d.precio),consumo:num(d.consumo),local:rvLoc(),editado:Date.now(),editadoPor:S.uid};
       let rid=S.rvId;if(S.rvId){await updateDoc(doc(db,'reservas',S.rvId),o)}else{o.creado=Date.now();o.por=S.uid;o.estado='activa';rid=(await addDoc(collection(db,'reservas'),o)).id}
       const cf=S.rvCompFile;S.rvCompFile=null;if(cf)await rvComprobante(cf,rid,{...o,id:rid});
-      S.rvDia=d.fecha;S.rvTipo=d.tipo;S.rvD=null;S.rvId=null;if(!cf)toast('Reserva guardada.');render(true);return}
+      S.rvDia=d.fecha;S.rvTipo=d.tipo;S.rvD=null;S.rvId=null;if(!cf)toast('Reserva guardada.');render(true);
+      }finally{S.rvSaving=false;if(b.isConnected){b.disabled=false;b.textContent=bt0}}return}
     if(a==='rvCancelar'||a==='rvReactivar'){await updateDoc(doc(db,'reservas',S.rvId),{estado:a==='rvCancelar'?'cancelada':'activa',editado:Date.now(),editadoPor:S.uid});S.rvD=null;S.rvId=null;toast(a==='rvCancelar'?'Marcada como cancelada.':'Reserva reactivada.');render(true);return}
     if(a==='rvBorrar'){if(!confirm('¿Eliminar esta reserva? Se borra para todos.'))return;await deleteDoc(doc(db,'reservas',S.rvId));deleteDoc(doc(db,'reservas','c_'+S.rvId)).catch(()=>{});S.rvD=null;S.rvId=null;toast('Reserva borrada.');render(true);return}
     if(a==='rvTog'){const r=S.res.find(x=>x.id===id),k=b.dataset.k;await updateDoc(doc(db,'reservas',id),{[k]:!r[k],[k+'T']:Date.now(),[k+'Por']:S.uid});return}
@@ -2072,7 +2075,7 @@ function subscribe(){
 }
 try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')}catch(e){}
 // Versión de la app: si se publica una nueva, aparece el aviso para actualizar
-const APP_V='2026-12-01f';
+const APP_V='2026-12-01g';
 async function chequearVersion(){
   try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const APP_V='([^']+)'/);
     if(m&&m[1]!==APP_V&&!document.querySelector('#nuevaV')){const d=document.createElement('button');d.id='nuevaV';d.dataset.act='recargar';d.innerHTML='✨ Hay una versión nueva de la app · <b>Actualizar</b>';document.body.appendChild(d)}}catch(e){}
