@@ -200,6 +200,8 @@ body[data-sec=villa] .top .out,body[data-sec=mara] .top .out{color:inherit;borde
 .pe-top .badge{flex:none;white-space:nowrap}
 .pe-t{display:block;font-size:14px;margin-top:2px}
 .pe-m{display:block;font-size:13px;color:var(--mute);margin-top:2px}
+.pe-fil{display:flex;align-items:center;gap:10px;font-weight:700;margin-bottom:10px}.pe-fil select{flex:1;font-weight:600}
+.pe-xls{width:100%;margin-bottom:12px;font-weight:700}
 .pe-seg{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}.pe-seg button{flex:1 1 auto;min-height:40px;padding:6px 10px;font-size:14px}.pe-seg .pe-e.on{color:#fff;border-color:transparent}.pe-seg .pe-confirmado.on{background:#1f7a3a}.pe-seg .pe-espera.on{background:#f2b400;color:#17130f}.pe-seg .pe-perdido.on{background:#6b7280}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
 <header class="top"><button class="brand" id="brand" data-act="inicio" aria-label="Volver al inicio"><span class="back" hidden>‹</span><img id="brandImg" alt="" hidden><span id="brandTxt" style="display:inline-flex;align-items:center;gap:8px;white-space:nowrap"><img src="icon.png?v=4" alt="" style="width:30px;height:30px;border-radius:8px;flex:none;display:block">Aluma Gestión</span></button><div class="sp"></div><span class="who" id="who"></span><button class="av" id="perfilBtn" data-act="perfil" aria-label="Mi perfil" hidden style="width:40px;height:40px;font-size:17px"></button><select id="localSel" aria-label="Local"></select><a class="out sop" id="soporte" hidden target="_blank" rel="noopener" aria-label="Soporte por WhatsApp">Soporte</a><button class="out" id="salir" hidden>Salir</button></header>
@@ -1122,8 +1124,9 @@ function vPresup(){
   const fil=L.filter(p=>F2==='todos'||p.estado===F2).filter(p=>!q||[p.cliente,p.tel,p.plNombre,p.sector].join(' ').toLowerCase().includes(q))
     .sort((a,b)=>(aSeguir(b)-aSeguir(a))||((b.editado||b.creado||0)-(a.editado||a.creado||0)));
   const chips=[['todos','Todos'],['enviado','En espera'],['borrador','Borradores'],['confirmado','Confirmados'],['perdido','No se hicieron']];
-  return head+`<div class="chips" style="margin-bottom:10px">${chips.map(([k,t])=>`<button class="chip ${F2===k?'on':''}" data-act="peF" data-id="${k}">${t}${n(k)?` (${n(k)})`:''}</button>`).join('')}</div>
-  <input type="search" placeholder="Buscar por cliente, teléfono o tipo…" value="${esc(S.peBus||'')}" data-pebus style="margin-bottom:12px">
+  return head+`<label class="pe-fil">Mostrar<select data-pefil aria-label="Qué presupuestos mostrar">${chips.map(([k,t])=>`<option value="${k}" ${F2===k?'selected':''}>${t} (${n(k)})</option>`).join('')}</select></label>
+  <input type="search" placeholder="Buscar por cliente, teléfono o tipo…" value="${esc(S.peBus||'')}" data-pebus style="margin-bottom:8px">
+  ${L.length?`<button class="pe-xls" data-act="peExcel">📊 Exportar todos los eventos a Excel</button>`:''}
   ${fil.length?`<div class="panel" style="padding:4px 16px">${fil.map(p=>{const [et,ec]=p.estado==='enviado'&&p.espera?['En espera','b-pendiente']:PE_EST[p.estado]||[p.estado,''];const cl=String(p.cliente||'').trim(),ti=String(p.titulo||'').trim();const nom=ti&&ti.toLowerCase()!==cl.toLowerCase()?ti:(cl||'(sin nombre)');const sub=[ti&&ti.toLowerCase()!==cl.toLowerCase()?cl:'',p.plNombre].filter(Boolean).join(' · ');
     return `<div class="perow"><button class="pe-main" data-act="peAbrir" data-id="${p.id}"><span class="pe-top"><span class="pe-n">${esc(nom)}</span><span class="badge ${ec}">${et}</span></span>${sub?`<span class="pe-t">${esc(sub)}</span>`:''}<span class="pe-m">${fEv(p.fecha)} · ${esc(p.sector||'')}${p.invitados?` · ${esc(p.invitados)} invitados`:''}${p.enviadoT?` · enviado ${diasDesde(p.enviadoT)}`:''}</span></button>
     ${['enviado','confirmado','perdido'].includes(p.estado)?(()=>{const cur=p.estado==='confirmado'?'confirmado':p.estado==='perdido'?'perdido':p.espera?'espera':'';return `<div class="pe-seg">${[['confirmado','Confirmado'],['espera','En espera'],['perdido','No se hizo']].map(([k,t])=>`<button class="pe-e pe-${k} ${cur===k?'on':''}" aria-pressed="${cur===k}" data-act="peMarca" data-id="${p.id}" data-e="${k}">${cur===k?'✓ ':''}${t}</button>`).join('')}</div>${p.estado==='enviado'&&aSeguir(p)?`<div class="pe-seg"><button class="pri" data-act="peSeguir" data-id="${p.id}">💬 Escribirle para seguimiento</button></div>`:''}${p.estado==='confirmado'?`<div class="pe-seg"><button data-act="peGrupo" data-id="${p.id}">Avisar al grupo de reservas</button></div>`:''}`})():''}</div>`}).join('')}</div>`:`<p class="empty">${L.length?'No hay presupuestos con este filtro.':'Todavía no armaste ningún presupuesto. Tocá «+ Nuevo presupuesto».'}</p>`}
@@ -1212,6 +1215,19 @@ async function peWA(b){
   toast(ok?'Guardado y enviado. Quedó En espera: en 3 días te aviso para el seguimiento.':'Se está guardando… no cierres la app hasta que diga Guardado.');
   if(!ok)guardado.then(()=>toast('Guardado ✓')).catch(e=>{S.note=errMsg(e);render(true)});
 }
+function cargarXLSX(){return window.XLSX?Promise.resolve(window.XLSX):new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';sc.onload=()=>ok(window.XLSX);sc.onerror=()=>no(new Error('No se pudo cargar el generador de Excel. Revisá internet.'));document.head.appendChild(sc)})}
+async function peExcel(b){const t=b.textContent;b.disabled=true;b.textContent='Armando Excel…';
+  try{const X=await cargarXLSX(),est=p=>p.estado==='enviado'&&p.espera?'En espera':p.estado==='enviado'?'Enviado':(PE_EST[p.estado]||[p.estado])[0].replace(' ✓','');
+    const fecha=f=>{if(!f)return '';const [y,m,d]=String(f).split('-').map(Number);return y?new Date(y,m-1,d):f},dt=t=>t?new Date(t):'';
+    const L=[...S.presup].sort((a,b)=>String(a.fecha||'9999').localeCompare(String(b.fecha||'9999')));
+    const rows=L.map(p=>({'Fecha del evento':fecha(p.fecha),'Horario':p.hora||'','Cliente':String(p.cliente||'').trim(),'Teléfono':String(p.tel||'').trim(),'Evento':String(p.titulo||'').trim(),'Lugar':p.sector||'','Invitados':num(p.invitados)||String(p.invitados||''),'Menú':p.menuTipo||p.plNombre||'','Precio x persona (efectivo)':num(p.precioEf)||'','Precio x persona (otros medios)':num(p.precioOtros)||'','Estado':est(p),'Enviado':dt(p.enviadoT),'Creado':dt(p.creado),'Armó':p.creadoPor?nameOf(p.creadoPor):''}));
+    const ws=X.utils.json_to_sheet(rows,{cellDates:true});ws['!cols']=[12,10,24,16,22,16,10,22,14,14,12,12,12,14].map(w=>({wch:w}));
+    Object.keys(ws).forEach(k=>{const c=ws[k];if(c&&c.t==='d')c.z=/^[LM]/.test(k)?'dd/mm/yyyy hh:mm':'dd/mm/yyyy'});ws['!autofilter']={ref:ws['!ref']};
+    const wb=X.utils.book_new();X.utils.book_append_sheet(wb,ws,'Eventos');const out=X.write(wb,{bookType:'xlsx',type:'array'});
+    const nom=`Eventos presupuestados ${dayKey(Date.now())}.xlsx`,blob=new Blob([out],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),file=new File([blob],nom,{type:blob.type});marcarVolver();
+    if(esCelu()&&navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:nom})}catch(e){}}
+    else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=nom;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000)}
+  }catch(e){console.error(e);S.note=e.message||'No se pudo armar el Excel.';render(true)}b.disabled=false;b.textContent=t}
 function msgGrupo(p){
   const [y,m,d]=String(p.fecha||'').split('-').map(Number),fl=p.fecha?new Date(y,m-1,d).toLocaleDateString('es-AR',{weekday:'long',day:'numeric',month:'long',year:'numeric'}):'a confirmar';
   const L=['*EVENTO CONFIRMADO*','',`Cliente: ${String(p.cliente||'').trim()}${p.tel?' · '+String(p.tel).trim():''}`];
@@ -1262,6 +1278,7 @@ async function peAccion(a,b,id){
     if(a==='peBlDel'){if(!confirm('¿Quitar todo este bloque?'))return;peMarcar();S.pe.bloques.splice(+b.dataset.b,1);render(true);return}
     if(a==='pePrev'){await pePrev();return}
     if(a==='pePDF'){await pePDF(b);return}
+    if(a==='peExcel'){await peExcel(b);return}
     if(a==='peWA'){await peWA(b);return}
     if(a==='peGuardar'){const t0=b.textContent;b.disabled=true;b.textContent='Guardando…';const lento=setTimeout(()=>{b.textContent='Guardando… (revisá internet)'},6000);
       try{await peGuardar({},true);clearTimeout(lento);const est=(PE_EST[S.pe?.estado]||['Borradores'])[0];toast(`Guardado ✓ ${S.pe?.estado==='borrador'?'(está en Borradores)':'('+est+')'}`);S.peF='todos';location.hash='presup'}catch(e){clearTimeout(lento);b.disabled=false;b.textContent=t0;throw e}return}
@@ -2226,6 +2243,7 @@ document.addEventListener('input',e=>{
     if(ds.rf!==undefined)d[ds.rf]=t.value}
 });
 document.addEventListener('change',e=>{
+  if(e.target.matches?.('[data-pefil]')){S.peF=e.target.value;e.target.blur();render(true);return}
   if(e.target.dataset?.rvsect){const id=e.target.dataset.rvsect,v=e.target.value;updateDoc(doc(db,'reservas',id),{sectorV:v,editado:Date.now(),editadoPor:S.uid}).then(()=>toast(v?'Sector: '+v:'Sector quitado.')).catch(er=>{S.note=errMsg(er);render(true)});return}
   if(e.target.dataset?.rvmesa){const id=e.target.dataset.rvmesa,v=e.target.value;updateDoc(doc(db,'reservas',id),{mesa:v,editado:Date.now(),editadoPor:S.uid}).then(()=>toast(v?'Mesa '+v+' asignada.':'Mesa quitada.')).catch(er=>{S.note=errMsg(er);render(true)});return}
   const t=e.target;
@@ -2288,7 +2306,7 @@ function subscribe(){
 }
 try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')}catch(e){}
 // Versión de la app: si se publica una nueva, aparece el aviso para actualizar
-const APP_V='2026-12-01z';
+const APP_V='2026-12-01za';
 async function chequearVersion(){
   try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const APP_V='([^']+)'/);
     if(m&&m[1]!==APP_V&&!document.querySelector('#nuevaV')){const d=document.createElement('button');d.id='nuevaV';d.dataset.act='recargar';d.innerHTML='✨ Hay una versión nueva de la app · <b>Actualizar</b>';document.body.appendChild(d)}}catch(e){}
