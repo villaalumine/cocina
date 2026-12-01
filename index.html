@@ -1235,7 +1235,11 @@ async function cartaPDF(){
   pie();
   return guardarPDF(pdf,`carta-${mara?'mara':'villa'}-${limpio(C.nombre).toLowerCase().replace(/[^a-z0-9]+/gi,'-').replace(/^-|-$/g,'')}.pdf`);
 }
+// Al salir a un PDF o a WhatsApp se recuerda dónde estabas, para volver ahí aunque el celular recargue la app
+function marcarVolver(){S.saliendo=Date.now();try{localStorage.setItem('cocina.volver',JSON.stringify({h:location.hash==='#pe'?'#presup':location.hash,rvLoc:S.rvLoc||'',rvTipo:S.rvTipo||'',rvDia:S.rvDia||'',t:Date.now()}))}catch(e){}}
+function leerVolver(){try{const v=JSON.parse(localStorage.getItem('cocina.volver')||'null');localStorage.removeItem('cocina.volver');if(v&&Date.now()-v.t<40*60e3&&v.h&&v.h.length>1)return v}catch(e){}return null}
 async function guardarPDF(pdf,nombre){
+  marcarVolver();
   const blob=pdf.output('blob'),file=new File([blob],nombre,{type:'application/pdf'});
   if(esCelu()&&navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:nombre});return}catch(e){if(e.name==='AbortError')return}}
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=nombre;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);
@@ -1869,7 +1873,7 @@ async function darAlta(f){
 
 /* ---------- eventos ---------- */
 const esIOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),esMovil=esIOS||/Android/i.test(navigator.userAgent);
-function abrirWA(u){
+function abrirWA(u){marcarVolver();
   if(esIOS){const m=u.match(/wa\.me\/(\d*)\/?(?:\?text=(.*))?$/);if(m){location.href='whatsapp://send?'+(m[1]?'phone='+m[1]+'&':'')+'text='+(m[2]||'');return}}
   if(esMovil){location.href=u;return}
   window.open(u,'_blank','noopener');
@@ -2110,7 +2114,7 @@ function subscribe(){
 }
 try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')}catch(e){}
 // Versión de la app: si se publica una nueva, aparece el aviso para actualizar
-const APP_V='2026-12-01o';
+const APP_V='2026-12-01p';
 async function chequearVersion(){
   try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const APP_V='([^']+)'/);
     if(m&&m[1]!==APP_V&&!document.querySelector('#nuevaV')){const d=document.createElement('button');d.id='nuevaV';d.dataset.act='recargar';d.innerHTML='✨ Hay una versión nueva de la app · <b>Actualizar</b>';document.body.appendChild(d)}}catch(e){}
@@ -2123,7 +2127,7 @@ if(DESDE_AVISO)history.replaceState(null,'',location.pathname+location.hash);
 let ocultaDesde=0;
 document.addEventListener('visibilitychange',()=>{
   if(document.hidden){ocultaDesde=Date.now();return}
-  if(ocultaDesde&&Date.now()-ocultaDesde>3*60e3&&S.stage==='app'&&S.local&&location.hash!=='#panel'&&!$('#sheet').innerHTML){location.hash='panel'}
+  if(ocultaDesde&&Date.now()-ocultaDesde>3*60e3&&!(S.saliendo&&Date.now()-S.saliendo<40*60e3)&&S.stage==='app'&&S.local&&location.hash!=='#panel'&&!$('#sheet').innerHTML){location.hash='panel'}
   ocultaDesde=0;
 });
 onAuthStateChanged(auth,async u=>{
@@ -2139,7 +2143,7 @@ onAuthStateChanged(auth,async u=>{
     }
     S.owner=o.data().uid===u.uid;S.ownerUid=o.data().uid;
     if(!S.owner){const m=await getDoc(doc(db,'equipo',u.uid));if(!m.exists()||!m.data().activo){S.stage='blocked';render(true);return}}
-    S.stage='app';if(!DESDE_AVISO||!location.hash||location.hash==='#')history.replaceState(null,'',S.local?'#panel':'#inicio');subscribe();render(true);setTimeout(limpiarFotosViejas,8000);if(S.owner)carpeta().then(h=>{if(h)S.carpetaNom=h.name});if(S.owner)setTimeout(()=>{autoCopia().catch(e=>console.warn('autoCopia',e));copiaCarpetaAuto().catch(e=>console.warn('carpeta',e))},15000);
+    S.stage='app';{const vv=DESDE_AVISO?null:leerVolver();if(vv){if(vv.rvLoc)S.rvLoc=vv.rvLoc;if(vv.rvTipo)S.rvTipo=vv.rvTipo;if(vv.rvDia)S.rvDia=vv.rvDia;history.replaceState(null,'',vv.h)}else if(!DESDE_AVISO||!location.hash||location.hash==='#')history.replaceState(null,'',S.local?'#panel':'#inicio')}subscribe();render(true);setTimeout(limpiarFotosViejas,8000);if(S.owner)carpeta().then(h=>{if(h)S.carpetaNom=h.name});if(S.owner)setTimeout(()=>{autoCopia().catch(e=>console.warn('autoCopia',e));copiaCarpetaAuto().catch(e=>console.warn('carpeta',e))},15000);
   }catch(e){console.error(e);if(e.code==='permission-denied'){S.stage='blocked'}else{S.stage='error';S.note=errMsg(e)+(e.code?` (${e.code})`:'')}render(true)}
 });
 </script></body></html>
