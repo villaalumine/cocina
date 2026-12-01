@@ -909,8 +909,12 @@ const GC_NUM=['','UNA','DOS','TRES','CUATRO','CINCO','SEIS','SIETE','OCHO','NUEV
 const gcOpc=g=>GC_OPC.find(x=>x[0]===g.opcion)||GC_VIEJAS.find(x=>x[0]===g.opcion)||GC_OPC[0];
 const gcVale=g=>{const n=Math.max(1,num(g.personas)||1);return `${gcOpc(g)[2]} PARA ${n} (${GC_NUM[n]||n}) PERSONA${n===1?'':'S'}`};
 const gcVence=g=>g.vence||shiftDay(g.fecha,30);
-const gcEstado=g=>g.usada?'usada':gcVence(g)<dayKey(Date.now())?'vencida':'vigente';
-const GC_EST={vigente:['Vigente','b-recibido'],usada:['Usada','b-fno'],vencida:['Vencida','b-pendiente']};
+// est: 'espera' (enviada, falta que pague) · 'confirmada' (pagó) · 'nose' (no se hizo)
+const gcEst=g=>g.est||'espera';
+const gcEstado=g=>gcEst(g)==='nose'?'nose':g.usada?'usada':gcVence(g)<dayKey(Date.now())?'vencida':gcEst(g)==='confirmada'?'confirmada':'espera';
+const GC_EST={espera:['En espera de pago','b-pendiente'],confirmada:['Confirmada · pagada','b-recibido'],usada:['Usada','b-fno'],vencida:['Vencida','b-fno'],nose:['No se hizo','b-fno']};
+const GC_FORMAS=['Efectivo','Transferencia','Tarjeta'];
+const gcPagoTxt=g=>{const pr=num(g.precio),pa=num(g.pagado);if(!pa)return pr?`Precio ${money(pr)} · sin pagar`:'';return `Pagó ${money(pa)}${g.forma?' ('+g.forma.toLowerCase()+')':''}${pr>pa?` · falta ${money(pr-pa)}`:pr?' · pagado completo':''}`};
 const gcFechaLarga=f=>{const [y,m,d]=f.split('-').map(Number);return `${d} de ${new Date(y,m-1,d).toLocaleDateString('es-AR',{month:'long'})} de ${y}`};
 const gcCodigo=n=>{const i=Math.floor((n-1)/9999);return String.fromCharCode(65+Math.floor(i/26)%26)+String.fromCharCode(65+i%26)+String(((n-1)%9999)+1).padStart(4,'0')};
 let gcSub=null;
@@ -937,12 +941,14 @@ function vGift(){ensureGift();
   if(S.gcD)return vGcForm();
   const head=`<div class="head"><div><h2>🎁 Gift Card</h2><p class="sub">Tarjetas de regalo de Villa Aluminé. Cada una tiene un código único.</p></div><div class="row" style="gap:8px;flex-wrap:wrap"><button class="pri" data-act="gcNueva">+ Nueva gift card</button></div></div>`;
   if(!S.gifts)return head+'<p class="empty">Cargando…</p>';
-  const F=S.gcF||'vigente',q=String(S.gcBus||'').toLowerCase().trim(),n=k=>k==='todas'?S.gifts.length:S.gifts.filter(g=>gcEstado(g)===k).length;
+  const F=S.gcF||'todas',q=String(S.gcBus||'').toLowerCase().trim(),n=k=>k==='todas'?S.gifts.length:S.gifts.filter(g=>gcEstado(g)===k).length;
   const L=S.gifts.filter(g=>F==='todas'||gcEstado(g)===F).filter(g=>!q||[g.codigo,g.para,g.de,g.tel,gcOpc(g)[1]].join(' ').toLowerCase().includes(q)).sort((a,b)=>String(b.codigo).localeCompare(String(a.codigo)));
-  return head+`<label class="pe-fil">Mostrar<select data-gcfil aria-label="Qué gift cards mostrar">${[['vigente','Vigentes'],['usada','Usadas'],['vencida','Vencidas'],['todas','Todas']].map(([k,t])=>`<option value="${k}" ${F===k?'selected':''}>${t} (${n(k)})</option>`).join('')}</select></label>
+  return head+`<label class="pe-fil">Mostrar<select data-gcfil aria-label="Qué gift cards mostrar">${[['todas','Todas'],['espera','En espera'],['confirmada','Confirmadas'],['usada','Usadas'],['vencida','Vencidas'],['nose','No se hicieron']].map(([k,t])=>`<option value="${k}" ${F===k?'selected':''}>${t} (${n(k)})</option>`).join('')}</select></label>
   <input type="search" placeholder="Buscar por código o nombre… (ej: AA0012)" value="${esc(S.gcBus||'')}" data-gcbus style="margin-bottom:12px">
   ${L.length?`<div class="panel" style="padding:4px 16px">${L.map(g=>{const e=gcEstado(g),[et,ec]=GC_EST[e];return `<div class="perow"><button class="pe-main" data-act="gcVer" data-id="${g.id}"><span class="pe-top"><span class="pe-n">${esc(g.codigo)} · ${esc(g.para||'')}${g.de?` <small style="font-weight:400">(de ${esc(g.de)})</small>`:''}</span><span class="badge ${ec}">${et}</span></span><span class="pe-t">${esc(gcOpc(g)[1])} · ${num(g.personas)} pers. · ${esc(g.dias||'')}</span><span class="pe-m">Emitida ${esc(rvDiaTxt(g.fecha))} · vence ${esc(rvDiaTxt(gcVence(g)))}${g.usada?` · usada ${esc(rvDiaTxt(dayKey(g.usadaT)))}`:''}${g.quien?' · hizo '+esc(g.quien):''}</span></button>
-    ${e==='vigente'?`<div class="pe-seg"><button class="pe-e" data-act="gcUsar" data-id="${g.id}">Marcar como usada</button><button data-act="gcVer" data-id="${g.id}">Ver / mandar</button></div>`:''}</div>`}).join('')}</div>`:`<p class="empty">${S.gifts.length?'No hay gift cards con ese filtro.':'Todavía no hay gift cards. Tocá "+ Nueva gift card".'}</p>`}`}
+    ${gcPagoTxt(g)?`<p class="meta" style="margin:4px 0 0">💵 ${esc(gcPagoTxt(g))}</p>`:''}
+    ${g.usada?'':(()=>{const cur=gcEst(g);return `<div class="pe-seg">${[['confirmada','confirmado','Confirmada'],['espera','espera','En espera'],['nose','perdido','No se hizo']].map(([k,c,t])=>`<button class="pe-e pe-${c} ${cur===k?'on':''}" aria-pressed="${cur===k}" data-act="gcMarca" data-id="${g.id}" data-e="${k}">${cur===k?'✓ ':''}${t}</button>`).join('')}</div>`})()}
+    ${e==='confirmada'?`<div class="pe-seg"><button data-act="gcUsar" data-id="${g.id}">Marcar como usada</button><button data-act="gcVer" data-id="${g.id}">Ver / mandar</button></div>`:e==='espera'?`<div class="pe-seg"><button data-act="gcVer" data-id="${g.id}">Ver / mandar</button></div>`:''}</div>`}).join('')}</div>`:`<p class="empty">${S.gifts.length?'No hay gift cards con ese filtro.':'Todavía no hay gift cards. Tocá "+ Nueva gift card".'}</p>`}`}
 function vGcForm(){const d=S.gcD;
   return `<div class="head"><div><h2>${d.id?'Editar':'Nueva'} gift card</h2><p class="sub">${d.codigo?'Código '+esc(d.codigo):'El código se pone solo al guardar.'}</p></div></div><div class="panel">
   <p class="rv-lbl">Vale por</p><div class="rv-chs">${GC_OPC.map(([k,t,,p])=>`<button class="rv-ch ${d.opcion===k?'ok':''}" data-act="gcSet" data-k="opcion" data-id="${k}">${t}${p?`<small style="display:block;font-weight:400;opacity:.75">${fmtPesos(p)} ${k==='merienda'?'cada 2 pers.':'p/p'}</small>`:''}</button>`).join('')}</div>
@@ -964,11 +970,18 @@ async function gcVerSheet(id){const g=S.gifts?.find(x=>x.id===id);if(!g)return;c
   <div id="gcPrev" style="margin:10px 0;min-height:120px;background:#ffe7c2;border-radius:10px;display:flex;align-items:center;justify-content:center"><span class="meta">Armando la tarjeta…</span></div>
   <button class="pri" style="width:100%" data-act="gcMandar" data-id="${g.id}">Mandar por WhatsApp</button>
   <button style="width:100%;margin-top:8px" data-act="gcBajar" data-id="${g.id}">Descargar imagen</button>
-  ${e==='usada'?`<button style="width:100%;margin-top:8px" data-act="gcDesusar" data-id="${g.id}">Volver a vigente (no se usó)</button>`:e==='vigente'?`<button style="width:100%;margin-top:8px" data-act="gcUsar" data-id="${g.id}">Marcar como usada</button>`:''}
+  ${e==='usada'?`<button style="width:100%;margin-top:8px" data-act="gcDesusar" data-id="${g.id}">Volver a vigente (no se usó)</button>`:e==='confirmada'?`<button style="width:100%;margin-top:8px" data-act="gcUsar" data-id="${g.id}">Marcar como usada</button>`:e==='espera'?`<button style="width:100%;margin-top:8px" data-act="gcMarca" data-id="${g.id}" data-e="confirmada">✓ Confirmar pago</button>`:''}
   <div class="row" style="margin-top:8px;gap:8px"><button style="flex:1" data-act="gcEditar" data-id="${g.id}">Editar</button>${S.owner||me()?.rol==='Administración'?`<button class="del" style="flex:1" data-act="gcBorrar" data-id="${g.id}">Borrar</button>`:''}</div>
-  ${g.precio?`<p class="meta" style="margin-top:8px">Precio: ${money(g.precio)}</p>`:''}${g.nota?`<p class="meta">Nota: ${esc(g.nota)}</p>`:''}
+  ${gcPagoTxt(g)?`<p class="meta" style="margin-top:8px">💵 ${esc(gcPagoTxt(g))}</p>`:''}${g.nota?`<p class="meta">Nota: ${esc(g.nota)}</p>`:''}
   <button style="width:100%;margin-top:10px" data-act="closeSheet">Cerrar</button></div></div>`;
   try{const c=await gcImagen(g),box=$('#gcPrev');if(box)box.innerHTML=`<img src="${c.toDataURL('image/jpeg',.85)}" alt="Gift card ${esc(g.codigo)}" style="width:100%;border-radius:10px;display:block">`}catch(er){console.error(er);const box=$('#gcPrev');if(box)box.innerHTML='<span class="meta">No se pudo armar la imagen.</span>'}}
+function gcPagoSheet(id){const g=S.gifts?.find(x=>x.id===id);if(!g)return;const pr=num(g.precio),pa=num(g.pagado)||pr;
+  $('#sheet').innerHTML=`<div class="sheet" data-act="closeSheet"><div><h3>Confirmar pago · ${esc(g.codigo)}</h3><p class="meta">${esc(g.para||'')} · ${esc(gcOpc(g)[1])} · ${num(g.personas)} pers.${pr?' · precio '+money(pr):''}</p>
+  <label>¿Cuánto pagó?<input id="gcPagoM" data-money inputmode="numeric" value="${pa?esc(fmtPesos(pa)):''}" placeholder="$"></label>
+  ${pr?`<p class="meta" style="margin-top:2px">Si pagó una parte (seña), poné solo lo que pagó: la app te muestra cuánto falta.</p>`:''}
+  <p class="rv-lbl">¿Cómo pagó?</p><div class="rv-chs">${GC_FORMAS.map(f=>`<button class="rv-ch ${(g.forma||(g.pago==='transf'?'':g.pago==='efectivo'?'Efectivo':''))===f?'ok':''}" data-act="gcForma" data-id="${f}">${f}</button>`).join('')}</div>
+  <button class="pri" style="width:100%;margin-top:14px" data-act="gcPagoOk" data-id="${g.id}">✓ Confirmar</button>
+  <button style="width:100%;margin-top:8px" data-act="closeSheet">Cancelar</button></div></div>`}
 async function gcAccion(a,b,id){
   if(a==='gcNueva'){S.gcD={opcion:'almStd',personas:2,pago:'efectivo',dias:GC_DIAS[0],diasSel:gcSelDe(GC_DIAS[0]),fecha:dayKey(Date.now()),vence:shiftDay(dayKey(Date.now()),30),para:'',de:'',tel:'',precio:'',quien:'',nota:''};gcAutoPrecio(S.gcD);render(true);scrollTo(0,0);return}
   if(a==='gcCancelar'){S.gcD=null;render(true);return}
@@ -982,14 +995,25 @@ async function gcAccion(a,b,id){
     try{const o={opcion:d.opcion,personas:num(d.personas)||1,pago:d.opcion==='buffet'?(d.pago||'efectivo'):'',dias:d.dias,diasSel:d.diasSel||gcSelDe(d.dias),vence:d.vence||shiftDay(d.fecha,30),de:String(d.de||'').trim(),para:String(d.para).trim(),tel:String(d.tel||'').trim(),fecha:d.fecha||dayKey(Date.now()),precio:num(d.precio)||'',quien:d.quien,nota:String(d.nota||'').trim(),editado:Date.now(),editadoPor:S.uid};
       let id2=d.id;
       if(id2)await updateDoc(doc(db,'giftcards',id2),o);
-      else{const seq=doc(db,'giftcards','_seq');const r=await runTransaction(db,async tx=>{const s=await tx.get(seq),n=(s.exists()?num(s.data().n):0)+1,ref=doc(collection(db,'giftcards'));tx.set(seq,{n});tx.set(ref,{...o,codigo:gcCodigo(n),nro:n,creado:Date.now(),creadoPor:S.uid,usada:false});return {id:ref.id,codigo:gcCodigo(n)}});id2=r.id;toast('Gift card '+r.codigo+' creada.')}
-      S.gcD=null;S.gcF='vigente';render(true);setTimeout(()=>gcVerSheet(id2),400)}catch(er){console.error(er);S.note=errMsg(er);render(true)}finally{b.disabled=false;b.textContent=t}return}
+      else{const seq=doc(db,'giftcards','_seq');const r=await runTransaction(db,async tx=>{const s=await tx.get(seq),n=(s.exists()?num(s.data().n):0)+1,ref=doc(collection(db,'giftcards'));tx.set(seq,{n});tx.set(ref,{...o,codigo:gcCodigo(n),nro:n,creado:Date.now(),creadoPor:S.uid,usada:false,est:'espera'});return {id:ref.id,codigo:gcCodigo(n)}});id2=r.id;toast('Gift card '+r.codigo+' creada.')}
+      S.gcD=null;S.gcF='todas';render(true);setTimeout(()=>gcVerSheet(id2),400)}catch(er){console.error(er);S.note=errMsg(er);render(true)}finally{b.disabled=false;b.textContent=t}return}
   if(a==='gcVer'){gcVerSheet(id);return}
-  if(a==='gcUsar'){const g=S.gifts.find(x=>x.id===id);if(!confirm(`¿Marcar la gift card ${g.codigo} de ${g.para} como usada? Ya no se va a poder usar de nuevo.`))return;await updateDoc(doc(db,'giftcards',id),{usada:true,usadaT:Date.now(),usadaPor:S.uid});$('#sheet').innerHTML='';toast(`${g.codigo} marcada como usada.`);return}
+  if(a==='gcMarca'){const g=S.gifts.find(x=>x.id===id),est=b.dataset.e;if(!g)return;
+    if(est==='confirmada'){gcPagoSheet(id);return}
+    if(est==='nose'&&!confirm(`¿Marcar la gift card ${g.codigo} de ${g.para} como «no se hizo»? El código queda anulado.`))return;
+    Object.assign(g,{est});render(true);$('#sheet').innerHTML='';await updateDoc(doc(db,'giftcards',id),{est,editado:Date.now(),editadoPor:S.uid});toast(est==='nose'?`${g.codigo}: no se hizo.`:`${g.codigo}: en espera de pago.`);return}
+  if(a==='gcForma'){document.querySelectorAll('[data-act=gcForma]').forEach(x=>{x.classList.toggle('ok',x===b);x.setAttribute('aria-pressed',x===b)});return}
+  if(a==='gcPagoOk'){const g=S.gifts.find(x=>x.id===id),m=num($('#gcPagoM').value),f=$('[data-act=gcForma].ok')?.dataset.id||'';
+    if(!m){alert('Poné cuánto pagó.');return}if(!f){alert('Elegí cómo pagó.');return}
+    const ch={est:'confirmada',pagado:m,forma:f,pagoT:Date.now(),pagoPor:S.uid};b.disabled=true;
+    try{await updateDoc(doc(db,'giftcards',id),{...ch,editado:Date.now()});Object.assign(g,ch);$('#sheet').innerHTML='';render(true);toast(`${g.codigo} confirmada: pagó ${money(m)}.`)}catch(er){console.error(er);alert(errMsg(er));b.disabled=false}return}
+  if(a==='gcUsar'){const g=S.gifts.find(x=>x.id===id);if(gcEst(g)!=='confirmada'){alert('Esta gift card todavía no está pagada. Confirmá el pago antes de marcarla como usada.');return}if(!confirm(`¿Marcar la gift card ${g.codigo} de ${g.para} como usada? Ya no se va a poder usar de nuevo.`))return;await updateDoc(doc(db,'giftcards',id),{usada:true,usadaT:Date.now(),usadaPor:S.uid});$('#sheet').innerHTML='';toast(`${g.codigo} marcada como usada.`);return}
   if(a==='gcDesusar'){await updateDoc(doc(db,'giftcards',id),{usada:false,usadaT:null,usadaPor:null});gcVerSheet(id);return}
   if(a==='gcBorrar'){const g=S.gifts.find(x=>x.id===id);if(!confirm(`¿Borrar la gift card ${g.codigo}? El código no se vuelve a usar.`))return;await deleteDoc(doc(db,'giftcards',id));$('#sheet').innerHTML='';toast('Gift card borrada.');return}
   if(a==='gcMandar'||a==='gcBajar'){const g=S.gifts.find(x=>x.id===id),t=b.textContent;b.disabled=true;b.textContent='Armando…';
-    try{const f=await gcArchivo(g),txt=gcMsg(g);marcarVolver();
+    try{const f=await gcArchivo(g),txt=gcMsg(g);
+      if(a==='gcMandar'){$('#sheet').innerHTML='';S.gcD=null;if(location.hash!=='#gift')history.replaceState(null,'','#gift');if(!g.est){g.est='espera';updateDoc(doc(db,'giftcards',g.id),{est:'espera'}).catch(e=>console.warn(e))}updateDoc(doc(db,'giftcards',g.id),{enviadaT:Date.now()}).catch(e=>console.warn(e));render(true)}
+      marcarVolver();
       if(a==='gcMandar'&&navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.clipboard?.writeText(txt)}catch(e){}try{await navigator.share({files:[f],text:txt});return}catch(e){if(e.name==='AbortError')return}}
       const u=URL.createObjectURL(f),aa=document.createElement('a');aa.href=u;aa.download=f.name;document.body.appendChild(aa);aa.click();setTimeout(()=>{URL.revokeObjectURL(u);aa.remove()},2000);
       if(a==='gcMandar'){const tel=telWA(g.tel);abrirWA((tel?`https://wa.me/${tel}`:'https://wa.me/')+'?text='+encodeURIComponent(txt));toast('Se descargó la imagen: adjuntala en el chat.')}}
@@ -2420,7 +2444,7 @@ function subscribe(){
 }
 try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')}catch(e){}
 // Versión de la app: si se publica una nueva, aparece el aviso para actualizar
-const APP_V='2026-12-01zi';
+const APP_V='2026-12-01zj';
 async function chequearVersion(){
   try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const APP_V='([^']+)'/);
     if(m&&m[1]!==APP_V&&!document.querySelector('#nuevaV')){const d=document.createElement('button');d.id='nuevaV';d.dataset.act='recargar';d.innerHTML='✨ Hay una versión nueva de la app · <b>Actualizar</b>';document.body.appendChild(d)}}catch(e){}
