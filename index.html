@@ -2,7 +2,7 @@
 <html lang="es"><head><meta charset="utf-8"><script>if(location.protocol==="http:"&&/alumapp\.com\.ar$/.test(location.hostname))location.replace("https:"+location.href.slice(5))</script><script>if(/github\.io$|netlify\.app$/.test(location.hostname))addEventListener("DOMContentLoaded",()=>{const d=document.createElement("a");d.href="https://villaalumine.alumapp.com.ar/";d.style.cssText="position:fixed;left:0;right:0;bottom:0;z-index:99999;background:#e5532d;color:#fff;text-align:center;padding:12px 10px calc(12px + env(safe-area-inset-bottom));font:600 15px system-ui;text-decoration:none";d.textContent="La app se mudó a villaalumine.alumapp.com.ar · Tocá acá para abrirla";document.body.appendChild(d)})</script><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Aluma Gestión</title><meta name="theme-color" content="#f93604"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Aluma"><link rel="apple-touch-icon" href="apple-touch-icon.png?v=4"><link rel="icon" href="icon.png?v=4"><link rel="manifest" href="manifest.webmanifest">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;0,800;1,700;1,800&family=Bebas+Neue&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 /* VOICE: herramienta de cocina: directa, rápida, legible con las manos ocupadas
 IDEA: la comanda de papel colgada en el riel del pase
@@ -211,7 +211,7 @@ body[data-sec=villa] .top .out,body[data-sec=mara] .top .out{color:inherit;borde
 <script type="module">
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,createUserWithEmailAndPassword,signOut,sendPasswordResetEmail,updatePassword} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
-import {getFirestore,doc,collection,onSnapshot,getDoc,getDocs,setDoc,updateDoc,addDoc,deleteDoc,query,orderBy,limit,where} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import {getFirestore,doc,collection,onSnapshot,getDoc,getDocs,setDoc,updateDoc,addDoc,deleteDoc,query,orderBy,limit,where,runTransaction} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
 const CFG={apiKey:"AIzaSyAZnrlg52IRYs8FJ3SGIu9hBekbiwdkQ2Y",authDomain:"cocina-villa-alumine.firebaseapp.com",projectId:"cocina-villa-alumine",storageBucket:"cocina-villa-alumine.firebasestorage.app",messagingSenderId:"198736704033",appId:"1:198736704033:web:091d9e26862d441779e960"};
 const app=initializeApp(CFG),auth=getAuth(app),db=getFirestore(app);
@@ -325,12 +325,13 @@ function accesos(nPend){
   const L=lvl(),ns=solsPend(listLoc()).length,room=workLocal(),nc=(S.chat[room]||[]).filter(m=>m.uid!==S.uid&&m.t>lastRead(room)).length;
   ensureMant();const nm=mantDe(listLoc()).filter(x=>x.estado!=='hecho').length,nmat=mantDe(listLoc()).filter(x=>matAct(x)?.estado==='pedido'||(matAct(x)&&canComprar())).length,MB=['mant','🔧','Mantenimiento',[nm?`${nm} por hacer`:'',nmat&&canComprar()?`🛒 ${nmat} materiales`:''].filter(Boolean).join(' · ')];
   const RB=['reservas','📖','Reservas',(()=>{if(!canRes())return '';ensureRes();const h=dayKey(Date.now()),n=(S.res||[]).filter(r=>r.fecha===h&&r.estado!=='cancelada'&&r.tipo!=='evento');return n.length?`Hoy: ${n.length} · ${n.reduce((s,r)=>s+num(r.personas),0)} pers.`:''})()];
-  if(esRecep())return `<div class="accesos">${[RB].map(([v,i,t,n])=>`<a class="acc2" href="#${v}"><span class="ai">${i}</span><b>${t}</b>${n?`<small>${n}</small>`:''}</a>`).join('')}</div>`;
+  const GB=['gift','🎁','Gift Card',''];
+  if(esRecep())return `<div class="accesos">${[RB,...(canGift()?[GB]:[])].map(([v,i,t,n])=>`<a class="acc2" href="#${v}"><span class="ai">${i}</span><b>${t}</b>${n?`<small>${n}</small>`:''}</a>`).join('')}</div>`;
   if(esMant())return `<div class="accesos">${[MB].map(([v,i,t,n])=>`<a class="acc2" href="#${v}"><span class="ai">${i}</span><b>${t}</b>${n?`<small>${n}</small>`:''}</a>`).join('')}</div>`;
   const nav=L<=2?avisosData().reduce((a,g)=>a+g.rows.reduce((b,r)=>b+(r[4]?0:r[1]),0),0):0;
   const EB=['eventos','📅','Eventos',(()=>{const h=dayKey(Date.now()),n=[...(S.presup||[]).filter(p=>p.fecha===h&&p.estado==='confirmado'),...evDrive().filter(r=>r.fecha===h)].length;return n?`Hoy: ${n} evento${n===1?'':'s'}`:'Calendario'})()];
   if(canPresup())ensurePresup();
-  const B=[...(canRes()?[RB]:[]),...(canEv()?[EB]:[]),[soloVer()?'pedidos':'ped','📦','Pedidos',nPend?`${nPend} por recibir`:''],L<=2?['avisos','🔔','Solicitudes',nav?`${nav} pendiente${nav>1?'s':''}`:'Todo al día']:['solicitudes','📥','Solicitudes',ns?`${ns} pendiente${ns>1?'s':''}`:''],
+  const B=[...(canRes()?[RB]:[]),...(canEv()?[EB]:[]),...(canGift()&&!canPresup()?[GB]:[]),[soloVer()?'pedidos':'ped','📦','Pedidos',nPend?`${nPend} por recibir`:''],L<=2?['avisos','🔔','Solicitudes',nav?`${nav} pendiente${nav>1?'s':''}`:'Todo al día']:['solicitudes','📥','Solicitudes',ns?`${ns} pendiente${ns>1?'s':''}`:''],
     ...(esAdm()?[['admin','🏢','Administración','']]:L<=3?[['stock','📊','Stock',''],['catalogo','📒','Catálogo','']]:[]),...(canMant()?[MB]:[]),...(S.owner?[['equipo','👥','Equipo','']]:[])];
   return `<div class="accesos">${B.map(([v,i,t,n])=>`<a class="acc2" href="#${v}"><span class="ai">${i}</span><b>${t}</b>${n?`<small>${n}</small>`:''}</a>`).join('')}</div>`;
 }
@@ -887,6 +888,92 @@ document.addEventListener('pointerdown',e=>{const g=e.target.closest?.('[data-pl
     mpMesaSheet(m.id)};
   document.addEventListener('pointermove',mv);document.addEventListener('pointerup',up);document.addEventListener('pointercancel',fin)},{passive:false});
 
+// ======== GIFT CARD ========
+const canGift=()=>S.owner||['Administración','Encargado/a','Recepción'].includes(me()?.rol);
+const GC_OPC=[['almuerzo','Almuerzo','ALMUERZO'],['clasico','Desayuno clásico','DESAYUNO CLÁSICO'],['buffet','Desayuno buffet','DESAYUNO BUFFET'],['merienda','Merienda 1+1','MERIENDA "1+1"']];
+const GC_DIAS=['Martes a domingo','Lunes a domingo'];
+const GC_NUM=['','UNA','DOS','TRES','CUATRO','CINCO','SEIS','SIETE','OCHO','NUEVE','DIEZ','ONCE','DOCE','TRECE','CATORCE','QUINCE','DIECISÉIS','DIECISIETE','DIECIOCHO','DIECINUEVE','VEINTE'];
+const gcOpc=g=>GC_OPC.find(x=>x[0]===g.opcion)||GC_OPC[0];
+const gcVale=g=>{const n=Math.max(1,num(g.personas)||1);return `${gcOpc(g)[2]} PARA ${n} (${GC_NUM[n]||n}) PERSONA${n===1?'':'S'}`};
+const gcVence=g=>shiftDay(g.fecha,30);
+const gcEstado=g=>g.usada?'usada':gcVence(g)<dayKey(Date.now())?'vencida':'vigente';
+const GC_EST={vigente:['Vigente','b-recibido'],usada:['Usada','b-fno'],vencida:['Vencida','b-pendiente']};
+const gcFechaLarga=f=>{const [y,m,d]=f.split('-').map(Number);return `${d} de ${new Date(y,m-1,d).toLocaleDateString('es-AR',{month:'long'})} de ${y}`};
+const gcCodigo=n=>{const i=Math.floor((n-1)/9999);return String.fromCharCode(65+Math.floor(i/26)%26)+String.fromCharCode(65+i%26)+String(((n-1)%9999)+1).padStart(4,'0')};
+let gcSub=null;
+function ensureGift(){if(gcSub||!canGift())return;gcSub=onSnapshot(collection(db,'giftcards'),q=>{S.gifts=q.docs.filter(d=>d.id!=='_seq').map(d=>({id:d.id,...d.data()}));render()},e=>{console.warn('gift',e);S.gifts=[];render()});S.subs.push(()=>{gcSub&&gcSub();gcSub=null})}
+async function gcFondo(){if(S.gcFondo)return S.gcFondo;const d=await getDoc(doc(db,'presupPub','_giftFondo'));if(!d.exists())throw new Error('Falta el fondo de la gift card.');
+  const img=new Image();await new Promise((ok,no)=>{img.onload=ok;img.onerror=no;img.src=d.data().img});S.gcFondo=img;return img}
+// Arma la tarjeta igual al diseño de Canva: fondo + datos escritos encima
+async function gcImagen(g){const bg=await gcFondo();
+  await Promise.all(['italic 800 30px "Barlow Condensed"','800 30px "Barlow Condensed"','30px "Bebas Neue"'].map(f=>document.fonts.load(f).catch(()=>{})));
+  const c=document.createElement('canvas');c.width=bg.width;c.height=bg.height;const x=c.getContext('2d');x.drawImage(bg,0,0);x.fillStyle='#020301';x.textBaseline='alphabetic';
+  x.font='31px "Bebas Neue"';x.textAlign='left';x.fillText(gcFechaLarga(g.fecha).toUpperCase(),616,51);
+  const l1='VALE POR:  '+gcVale(g),l2=`DÍAS: ${String(g.dias||GC_DIAS[0]).toUpperCase()}`;x.textAlign='center';
+  const fit=(t,max,sz,st)=>{let s=sz;do{x.font=`${st} ${s}px "Barlow Condensed"`;s--}while(x.measureText(t).width>max&&s>14)};
+  fit(l1,760,30,'italic 800');x.fillText(l1,921,378);fit(l2,760,30,'italic 800');x.fillText(l2,921,428);
+  const pa='PARA: '+String(g.para||'').trim().toUpperCase();fit(pa,470,27,'800');x.textAlign='left';const w=x.measureText(pa).width;x.fillText(pa,Math.min(1087,c.width-18-w),776);
+  x.fillStyle='#e0242a';fit('CÓDIGO: '+g.codigo,400,28,'italic 800');x.textAlign='center';x.fillText('CÓDIGO: '+g.codigo,921,668);
+  return c}
+async function gcArchivo(g){const c=await gcImagen(g);const blob=await new Promise(ok=>c.toBlob(ok,'image/jpeg',.92));return new File([blob],`Gift card ${g.codigo} ${String(g.para||'').trim()}.jpg`,{type:'image/jpeg'})}
+const gcMsg=g=>`Hola ${String(g.para||'').trim().split(/\s+/)[0]}! Te enviamos tu Gift Card de Villa Aluminé.\n\nCódigo: ${g.codigo}\nVale por: ${gcVale(g).toLowerCase()}\nDías: ${String(g.dias||GC_DIAS[0]).toLowerCase()}\nVálida hasta el ${gcFechaLarga(gcVence(g))}\n\nReservá previamente al 223-663-6502. ¡Te esperamos en Falucho 32!`;
+function vGift(){ensureGift();
+  if(S.gcD)return vGcForm();
+  const head=`<div class="head"><div><h2>🎁 Gift Card</h2><p class="sub">Tarjetas de regalo de Villa Aluminé. Cada una tiene un código único.</p></div><div class="row" style="gap:8px;flex-wrap:wrap"><button class="pri" data-act="gcNueva">+ Nueva gift card</button></div></div>`;
+  if(!S.gifts)return head+'<p class="empty">Cargando…</p>';
+  const F=S.gcF||'vigente',q=String(S.gcBus||'').toLowerCase().trim(),n=k=>k==='todas'?S.gifts.length:S.gifts.filter(g=>gcEstado(g)===k).length;
+  const L=S.gifts.filter(g=>F==='todas'||gcEstado(g)===F).filter(g=>!q||[g.codigo,g.para,g.tel,gcOpc(g)[1]].join(' ').toLowerCase().includes(q)).sort((a,b)=>String(b.codigo).localeCompare(String(a.codigo)));
+  return head+`<label class="pe-fil">Mostrar<select data-gcfil aria-label="Qué gift cards mostrar">${[['vigente','Vigentes'],['usada','Usadas'],['vencida','Vencidas'],['todas','Todas']].map(([k,t])=>`<option value="${k}" ${F===k?'selected':''}>${t} (${n(k)})</option>`).join('')}</select></label>
+  <input type="search" placeholder="Buscar por código o nombre… (ej: AA0012)" value="${esc(S.gcBus||'')}" data-gcbus style="margin-bottom:12px">
+  ${L.length?`<div class="panel" style="padding:4px 16px">${L.map(g=>{const e=gcEstado(g),[et,ec]=GC_EST[e];return `<div class="perow"><button class="pe-main" data-act="gcVer" data-id="${g.id}"><span class="pe-top"><span class="pe-n">${esc(g.codigo)} · ${esc(g.para||'')}</span><span class="badge ${ec}">${et}</span></span><span class="pe-t">${esc(gcOpc(g)[1])} · ${num(g.personas)} pers. · ${esc(g.dias||'')}</span><span class="pe-m">Emitida ${esc(rvDiaTxt(g.fecha))} · vence ${esc(rvDiaTxt(gcVence(g)))}${g.usada?` · usada ${esc(rvDiaTxt(dayKey(g.usadaT)))}`:''}${g.quien?' · hizo '+esc(g.quien):''}</span></button>
+    ${e==='vigente'?`<div class="pe-seg"><button class="pe-e" data-act="gcUsar" data-id="${g.id}">Marcar como usada</button><button data-act="gcVer" data-id="${g.id}">Ver / mandar</button></div>`:''}</div>`}).join('')}</div>`:`<p class="empty">${S.gifts.length?'No hay gift cards con ese filtro.':'Todavía no hay gift cards. Tocá "+ Nueva gift card".'}</p>`}`}
+function vGcForm(){const d=S.gcD;
+  return `<div class="head"><div><h2>${d.id?'Editar':'Nueva'} gift card</h2><p class="sub">${d.codigo?'Código '+esc(d.codigo):'El código se pone solo al guardar.'}</p></div></div><div class="panel">
+  <p class="rv-lbl">Vale por</p><div class="rv-chs">${GC_OPC.map(([k,t])=>`<button class="rv-ch ${d.opcion===k?'ok':''}" data-act="gcSet" data-k="opcion" data-id="${k}">${t}</button>`).join('')}</div>
+  <p class="rv-lbl">Cantidad de personas</p><div class="row" style="gap:10px;align-items:center"><button class="rv-ch" data-act="gcPers" data-id="-1" aria-label="Menos personas">−</button><b style="font-size:22px;min-width:32px;text-align:center">${num(d.personas)}</b><button class="rv-ch" data-act="gcPers" data-id="1" aria-label="Más personas">+</button></div>
+  <p class="rv-lbl">Días</p><div class="rv-chs">${GC_DIAS.map(t=>`<button class="rv-ch ${d.dias===t?'ok':''}" data-act="gcSet" data-k="dias" data-id="${t}">${t}</button>`).join('')}</div>
+  <label>Para (nombre)<input data-gc="para" value="${esc(d.para||'')}" placeholder="Ej: Daniel Cacchione"></label>
+  <label>WhatsApp (opcional, para mandársela)<input data-gc="tel" inputmode="tel" value="${esc(d.tel||'')}"></label>
+  <label>Fecha<input type="date" data-gc="fecha" value="${esc(d.fecha)}"></label><p class="meta" style="margin-top:2px">Vale 30 días: vence el ${esc(gcFechaLarga(gcVence(d)))}.</p>
+  <label>Precio (opcional)<input data-gc="precio" data-money inputmode="numeric" value="${d.precio?esc(fmtPesos(d.precio)):''}" placeholder="$"></label>
+  <label>¿Quién la hizo?<select data-gc="quien"><option value="">— Elegí —</option>${RV_QUIEN.map(n=>`<option ${d.quien===n?'selected':''}>${esc(n)}</option>`).join('')}</select></label>
+  <label>Nota (opcional)<textarea data-gc="nota" rows="2">${esc(d.nota||'')}</textarea></label>
+  <div class="row" style="margin-top:14px;gap:8px;flex-wrap:wrap"><button class="pri" data-act="gcGuardar">${d.id?'Guardar cambios':'Crear gift card'}</button><button data-act="gcCancelar">Cancelar</button></div></div>`}
+async function gcVerSheet(id){const g=S.gifts?.find(x=>x.id===id);if(!g)return;const e=gcEstado(g);
+  $('#sheet').innerHTML=`<div class="sheet" data-act="closeSheet"><div><h3>Gift card ${esc(g.codigo)}</h3><p class="meta">${esc(g.para||'')} · ${esc(gcOpc(g)[1])} · ${num(g.personas)} pers. · <b>${GC_EST[e][0]}</b>${g.usada?' el '+esc(rvDiaTxt(dayKey(g.usadaT))):''}</p>
+  <div id="gcPrev" style="margin:10px 0;min-height:120px;background:#ffe7c2;border-radius:10px;display:flex;align-items:center;justify-content:center"><span class="meta">Armando la tarjeta…</span></div>
+  <button class="pri" style="width:100%" data-act="gcMandar" data-id="${g.id}">Mandar por WhatsApp</button>
+  <button style="width:100%;margin-top:8px" data-act="gcBajar" data-id="${g.id}">Descargar imagen</button>
+  ${e==='usada'?`<button style="width:100%;margin-top:8px" data-act="gcDesusar" data-id="${g.id}">Volver a vigente (no se usó)</button>`:e==='vigente'?`<button style="width:100%;margin-top:8px" data-act="gcUsar" data-id="${g.id}">Marcar como usada</button>`:''}
+  <div class="row" style="margin-top:8px;gap:8px"><button style="flex:1" data-act="gcEditar" data-id="${g.id}">Editar</button>${S.owner||me()?.rol==='Administración'?`<button class="del" style="flex:1" data-act="gcBorrar" data-id="${g.id}">Borrar</button>`:''}</div>
+  ${g.precio?`<p class="meta" style="margin-top:8px">Precio: ${money(g.precio)}</p>`:''}${g.nota?`<p class="meta">Nota: ${esc(g.nota)}</p>`:''}
+  <button style="width:100%;margin-top:10px" data-act="closeSheet">Cerrar</button></div></div>`;
+  try{const c=await gcImagen(g),box=$('#gcPrev');if(box)box.innerHTML=`<img src="${c.toDataURL('image/jpeg',.85)}" alt="Gift card ${esc(g.codigo)}" style="width:100%;border-radius:10px;display:block">`}catch(er){console.error(er);const box=$('#gcPrev');if(box)box.innerHTML='<span class="meta">No se pudo armar la imagen.</span>'}}
+async function gcAccion(a,b,id){
+  if(a==='gcNueva'){S.gcD={opcion:'almuerzo',personas:2,dias:GC_DIAS[0],fecha:dayKey(Date.now()),para:'',tel:'',precio:'',quien:'',nota:''};render(true);scrollTo(0,0);return}
+  if(a==='gcCancelar'){S.gcD=null;render(true);return}
+  if(a==='gcSet'){S.gcD[b.dataset.k]=id;render(true);return}
+  if(a==='gcPers'){S.gcD.personas=Math.max(1,Math.min(20,num(S.gcD.personas)+(+id)));render(true);return}
+  if(a==='gcEditar'){const g=S.gifts.find(x=>x.id===id);$('#sheet').innerHTML='';S.gcD=JSON.parse(JSON.stringify(g));render(true);scrollTo(0,0);return}
+  if(a==='gcGuardar'){const d=S.gcD;if(!String(d.para||'').trim()){alert('Poné para quién es la gift card.');return}if(!d.quien){alert('Elegí quién la hizo.');return}
+    const t=b.textContent;b.disabled=true;b.textContent='Guardando…';
+    try{const o={opcion:d.opcion,personas:num(d.personas)||1,dias:d.dias,para:String(d.para).trim(),tel:String(d.tel||'').trim(),fecha:d.fecha||dayKey(Date.now()),precio:num(d.precio)||'',quien:d.quien,nota:String(d.nota||'').trim(),editado:Date.now(),editadoPor:S.uid};
+      let id2=d.id;
+      if(id2)await updateDoc(doc(db,'giftcards',id2),o);
+      else{const seq=doc(db,'giftcards','_seq');const r=await runTransaction(db,async tx=>{const s=await tx.get(seq),n=(s.exists()?num(s.data().n):0)+1,ref=doc(collection(db,'giftcards'));tx.set(seq,{n});tx.set(ref,{...o,codigo:gcCodigo(n),nro:n,creado:Date.now(),creadoPor:S.uid,usada:false});return {id:ref.id,codigo:gcCodigo(n)}});id2=r.id;toast('Gift card '+r.codigo+' creada.')}
+      S.gcD=null;S.gcF='vigente';render(true);setTimeout(()=>gcVerSheet(id2),400)}catch(er){console.error(er);S.note=errMsg(er);render(true)}finally{b.disabled=false;b.textContent=t}return}
+  if(a==='gcVer'){gcVerSheet(id);return}
+  if(a==='gcUsar'){const g=S.gifts.find(x=>x.id===id);if(!confirm(`¿Marcar la gift card ${g.codigo} de ${g.para} como usada? Ya no se va a poder usar de nuevo.`))return;await updateDoc(doc(db,'giftcards',id),{usada:true,usadaT:Date.now(),usadaPor:S.uid});$('#sheet').innerHTML='';toast(`${g.codigo} marcada como usada.`);return}
+  if(a==='gcDesusar'){await updateDoc(doc(db,'giftcards',id),{usada:false,usadaT:null,usadaPor:null});gcVerSheet(id);return}
+  if(a==='gcBorrar'){const g=S.gifts.find(x=>x.id===id);if(!confirm(`¿Borrar la gift card ${g.codigo}? El código no se vuelve a usar.`))return;await deleteDoc(doc(db,'giftcards',id));$('#sheet').innerHTML='';toast('Gift card borrada.');return}
+  if(a==='gcMandar'||a==='gcBajar'){const g=S.gifts.find(x=>x.id===id),t=b.textContent;b.disabled=true;b.textContent='Armando…';
+    try{const f=await gcArchivo(g),txt=gcMsg(g);marcarVolver();
+      if(a==='gcMandar'&&navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.clipboard?.writeText(txt)}catch(e){}try{await navigator.share({files:[f],text:txt});return}catch(e){if(e.name==='AbortError')return}}
+      const u=URL.createObjectURL(f),aa=document.createElement('a');aa.href=u;aa.download=f.name;document.body.appendChild(aa);aa.click();setTimeout(()=>{URL.revokeObjectURL(u);aa.remove()},2000);
+      if(a==='gcMandar'){const tel=telWA(g.tel);abrirWA((tel?`https://wa.me/${tel}`:'https://wa.me/')+'?text='+encodeURIComponent(txt));toast('Se descargó la imagen: adjuntala en el chat.')}}
+    catch(er){console.error(er);toast('No se pudo armar la tarjeta.')}finally{b.disabled=false;b.textContent=t}return}
+}
+
 async function rvCamarerosPDF(dia){
   const R0=rvActivas(rvLista('resto',dia)).sort((a,b)=>(num(a.mesa)||999)-(num(b.mesa)||999)||rvOrd(a,b)),E=rvEventos(dia);
   if(!R0.length&&!E.length){alert('No hay reservas para este día.');return}
@@ -1115,7 +1202,7 @@ function peDesdePl(pl){
 }
 function vPresup(){
   ensurePresup();
-  const head=`<div class="head"><div><h2>🧾 Presupuestos</h2><p class="sub">Armalos desde acá y mandáselos al cliente por WhatsApp.</p></div><div class="row" style="gap:8px;flex-wrap:wrap"><a class="btn" href="#eventos">📅 Calendario</a><button class="pri" data-act="peNuevo">+ Nuevo presupuesto</button></div></div>`;
+  const head=`<div class="head"><div><h2>🧾 Presupuestos</h2><p class="sub">Armalos desde acá y mandáselos al cliente por WhatsApp.</p></div><div class="row" style="gap:8px;flex-wrap:wrap"><a class="btn" href="#eventos">📅 Calendario</a><a class="btn" href="#gift">🎁 Gift Card</a><button class="pri" data-act="peNuevo">+ Nuevo presupuesto</button></div></div>`;
   if(!S.presup||!S.presPl)return head+'<p class="empty">Cargando…</p>';
   if(S.peElegir)return head+`<div class="panel"><h3 style="margin-top:0">¿Qué tipo de evento?</h3><p class="meta">Elegí la plantilla. Después cambiás lo que haga falta.</p><div class="accesos" style="margin-top:10px">${S.presPl.map(pl=>`<button class="acc2" data-act="peElegir" data-id="${pl.id}"><span class="ai">${pl.marca==='villa'?'☀️':pl.marca==='ambos'?'🎉':'🌙'}</span><b>${esc(pl.nombre)}</b><small style="color:#6b7280">${pl.marca==='villa'?'Villa Aluminé':pl.marca==='ambos'?'Villa + Mara':'Mara'}</small></button>`).join('')}</div><button style="margin-top:12px" data-act="peElegirNo">Cancelar</button></div>`;
   const F=S.peF||'todos',q=(S.peBus||'').trim().toLowerCase(),L=S.presup;
@@ -1975,17 +2062,17 @@ function render(force){
   $('#chatBtn').hidden=!sec||!CHAT_ON;if(sec&&CHAT_ON){(sec==='todos'?['villa','mara']:[sec]).forEach(ensureChat);updChatBadge()}
   if(!inApp){$('#tabs').hidden=true;$('#main').innerHTML=vAcceso();return}
   if(!sec){$('#main').innerHTML=(S.note?`<p class="note">${esc(S.note)}</p>`:'')+vInicio();return}
-  const L=lvl();const views=esRecep()?['panel','reservas']:esMant()?['panel','mant']:[...(canRes()?['reservas']:[]),'panel',...(canRec()?['recetario']:[]),...(canMant()?['mant']:[]),...(soloVer()?[]:['pedir','ped']),...(lvl()<=2?['avisos']:[]),'solicitudes','pedidos',...(L<=3?['stock','catalogo']:[]),...(S.owner?['equipo','copia']:[]),...(esAdm()?['admin','cartas','ventas']:[]),...(canPresup()?['presup','pe','eventos']:canEv()?['eventos']:[])];
+  const L=lvl();const views=esRecep()?['panel','reservas',...(canGift()?['gift']:[])]:esMant()?['panel','mant']:[...(canRes()?['reservas']:[]),'panel',...(canRec()?['recetario']:[]),...(canMant()?['mant']:[]),...(soloVer()?[]:['pedir','ped']),...(lvl()<=2?['avisos']:[]),'solicitudes','pedidos',...(L<=3?['stock','catalogo']:[]),...(S.owner?['equipo','copia']:[]),...(esAdm()?['admin','cartas','ventas']:[]),...(canPresup()?['presup','pe','eventos']:canEv()?['eventos']:[]),...(canGift()?['gift']:[])];
   document.querySelectorAll('#tabs a').forEach(x=>x.hidden=!views.includes(x.dataset.v));
   let v=location.hash.slice(1),pid=null;if(!CHAT_ON&&(v==='chat'||v.startsWith('chat-'))){history.replaceState(null,'','#panel');v='panel'}if(v==='chat'){S.view='chat';document.querySelectorAll('#tabs a').forEach(x=>x.classList.remove('on'));$('#chatBtn').hidden=true;$('#main').innerHTML=volverBtn()+(S.note?`<p class="note">${esc(S.note)}</p>`:'')+vChat();return}if(v.startsWith('p-')){pid=v.slice(2);v='pedidos'}if(!views.includes(v))v='panel';
   {const n=solsPend(S.local).length,b=$('#solN');b.hidden=!n||!canSend();b.textContent=n>9?'9+':n}
   S.view=v;document.querySelectorAll('#tabs a').forEach(x=>x.classList.toggle('on',x.dataset.v===v));
-  const html=pid?vPedido(pid):{panel:vPanel,recetario:vRecetario,mant:vMant,pedir:vPedir,solicitudes:vSolicitudes,pedidos:vPedidos,stock:vStock,catalogo:vCatalogo,equipo:vEquipo,copia:vCopia,admin:vAdmin,ped:vPed,presup:vPresup,pe:vPe,eventos:vEventos,avisos:vAvisos,cartas:vCartas,ventas:vVentas,reservas:vReservas}[v]();
+  const html=pid?vPedido(pid):{panel:vPanel,recetario:vRecetario,mant:vMant,pedir:vPedir,solicitudes:vSolicitudes,pedidos:vPedidos,stock:vStock,catalogo:vCatalogo,equipo:vEquipo,copia:vCopia,admin:vAdmin,ped:vPed,presup:vPresup,pe:vPe,eventos:vEventos,gift:vGift,avisos:vAvisos,cartas:vCartas,ventas:vVentas,reservas:vReservas}[v]();
   $('#main').innerHTML=(v!=='panel'&&!pid?volverBtn():'')+(S.note?`<p class="note">${esc(S.note)}</p>`:'')+html;
 }
-const volverBtn=()=>location.hash.slice(1)==='equipo'&&S.eqAlta?'<button class="btn volver" data-act="eqCerrar">‹ Equipo</button>':location.hash.slice(1)==='reservas'&&(S.rvD||S.rvComps||S.rvCfgOn||S.rvRes||S.rvVL||S.rvPlano)?'<button class="btn volver" data-act="rvCerrar">‹ Reservas</button>':location.hash.slice(1)==='reservas'&&S.rvLoc&&!rvLocFijo()?'<button class="btn volver" data-act="rvLocSalir">‹ Villa / Mara</button>':location.hash.slice(1)==='pe'?(S.peDesde==='eventos'?'<a class="btn volver" href="#eventos">‹ Eventos</a>':'<a class="btn volver" href="#presup">‹ Presupuestos</a>'):location.hash.slice(1)==='presup'&&S.presupDesde==='eventos'?'<a class="btn volver" href="#eventos">‹ Eventos</a>':lvl()<=2&&location.hash.slice(1)==='solicitudes'?'<a class="btn volver" href="#avisos">‹ Solicitudes</a>':!soloVer()&&['pedir','pedidos'].includes(location.hash.slice(1))?'<a class="btn volver" href="#ped">‹ Pedidos</a>':esAdm()&&ADMIN_V.includes(location.hash.slice(1))?'<a class="btn volver" href="#admin">‹ Administración</a>':'<a class="btn volver" href="#panel">‹ Inicio</a>';
+const volverBtn=()=>location.hash.slice(1)==='gift'&&S.gcD?'<button class="btn volver" data-act="gcCancelar">‹ Gift Card</button>':location.hash.slice(1)==='gift'&&canPresup()?'<a class="btn volver" href="#presup">‹ Presupuestos</a>':location.hash.slice(1)==='equipo'&&S.eqAlta?'<button class="btn volver" data-act="eqCerrar">‹ Equipo</button>':location.hash.slice(1)==='reservas'&&(S.rvD||S.rvComps||S.rvCfgOn||S.rvRes||S.rvVL||S.rvPlano)?'<button class="btn volver" data-act="rvCerrar">‹ Reservas</button>':location.hash.slice(1)==='reservas'&&S.rvLoc&&!rvLocFijo()?'<button class="btn volver" data-act="rvLocSalir">‹ Villa / Mara</button>':location.hash.slice(1)==='pe'?(S.peDesde==='eventos'?'<a class="btn volver" href="#eventos">‹ Eventos</a>':'<a class="btn volver" href="#presup">‹ Presupuestos</a>'):location.hash.slice(1)==='presup'&&S.presupDesde==='eventos'?'<a class="btn volver" href="#eventos">‹ Eventos</a>':lvl()<=2&&location.hash.slice(1)==='solicitudes'?'<a class="btn volver" href="#avisos">‹ Solicitudes</a>':!soloVer()&&['pedir','pedidos'].includes(location.hash.slice(1))?'<a class="btn volver" href="#ped">‹ Pedidos</a>':esAdm()&&ADMIN_V.includes(location.hash.slice(1))?'<a class="btn volver" href="#admin">‹ Administración</a>':'<a class="btn volver" href="#panel">‹ Inicio</a>';
 document.addEventListener('focusout',()=>setTimeout(()=>{const a=document.activeElement;if(S.pending&&!(a&&a.closest&&a.closest('#main')&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)))render()},50));
-addEventListener('hashchange',ev=>{if((String(ev.oldURL||'').split('#')[1]||'')==='pe'&&location.hash!=='#pe')peAuto();S.recOpen=null;S.eqAlta=false;{const vo=(String(ev.oldURL||'').split('#')[1]||''),vn=location.hash.slice(1);if(vn==='presup'&&vo!=='pe')S.presupDesde=vo==='eventos'?'eventos':'';}if(location.hash==='#reservas'){S.rvLoc=null;S.rvD=null;S.rvRes=false;S.rvVL=false;S.rvPlano=false}S.note='';render(true);scrollTo(0,0)});
+addEventListener('hashchange',ev=>{if((String(ev.oldURL||'').split('#')[1]||'')==='pe'&&location.hash!=='#pe')peAuto();S.recOpen=null;S.eqAlta=false;{const vo=(String(ev.oldURL||'').split('#')[1]||''),vn=location.hash.slice(1);if(vn==='presup'&&vo!=='pe')S.presupDesde=vo==='eventos'?'eventos':'';}S.gcD=null;if(location.hash==='#reservas'){S.rvLoc=null;S.rvD=null;S.rvRes=false;S.rvVL=false;S.rvPlano=false}S.note='';render(true);scrollTo(0,0)});
 $('#localSel').addEventListener('change',e=>{S.local=e.target.value;try{localStorage.setItem('cocina.local',S.local)}catch(x){}render(true)});
 $('#salir').addEventListener('click',()=>signOut(auth));
 
@@ -2123,6 +2210,7 @@ document.addEventListener('click',e=>{
   if(a==='recBorrar'){$('#sheet').innerHTML=`<div class="sheet"><div><h3>¿Borrar esta receta?</h3><div class="row" style="margin-top:14px"><button class="del" style="flex:1" data-act="recBorrarOk">Sí, borrar</button><button style="flex:1" data-act="closeSheet">Cancelar</button></div></div></div>`;return}
   if(a==='recBorrarOk'){$('#sheet').innerHTML='';const rid0=S.recOpen;S.recOpen=null;S.recEdit=false;S.recDraft=null;deleteDoc(doc(db,'recetas',rid0)).then(()=>toast('Receta borrada.')).catch(e=>{S.note=errMsg(e)});render(true);return}
   if(a==='irA'){const f=b.dataset.f||'';if(f.startsWith('est:')){S.fEstado=f.slice(4);S.fProv='';S.fDia='';S.pVer=true;S.pOpen=null}if(f.startsWith('mant:'))S.fMant=f.slice(5);if(f.startsWith('pe:')){S.peF=f.slice(3);S.peElegir=false}location.hash=id;return}
+  if(/^gc[A-Z]/.test(a)){gcAccion(a,b,id).catch(er=>{console.error(er);S.note=errMsg(er);render(true)});return}
   if(/^mp[A-Z]/.test(a)){e.preventDefault?.();mpAccion(a,b,id).catch(er=>{console.error(er);S.note=errMsg(er);render(true)});return}
   if(/^(pe|pl)[A-Z]/.test(a)){peAccion(a,b,id);return}
   if(a==='calDia'){S.calDia=id;render(true);return}
@@ -2217,6 +2305,8 @@ document.addEventListener('input',e=>{
   if(e.target.dataset?.rv!==undefined&&S.rvD){S.rvD[e.target.dataset.rv]=e.target.value;if(e.target.dataset.rv==='sena'&&S.rvD.tipo==='an')S.rvD.senaMan=true;return}
   if(e.target.dataset?.rvc!==undefined&&S.rvCfgD){S.rvCfgD[e.target.dataset.rvc]=e.target.value;return}
   if(e.target.matches('[data-rvbus]')){S.rvBus=e.target.value;const p=e.target.selectionStart;render(true);const n=$('[data-rvbus]');if(n){n.focus();try{n.setSelectionRange(p,p)}catch(x){}}return}
+  if(e.target.matches('[data-gcbus]')){S.gcBus=e.target.value;const p=e.target.selectionStart;render(true);const n=$('[data-gcbus]');if(n){n.focus();try{n.setSelectionRange(p,p)}catch(x){}}return}
+  if(e.target.dataset?.gc&&S.gcD&&e.target.tagName!=='SELECT'){S.gcD[e.target.dataset.gc]=e.target.dataset.money!==undefined?num(e.target.value):e.target.value;return}
   if(e.target.matches('[data-pebus]')){S.peBus=e.target.value;const p=e.target.selectionStart;render(true);const n=$('[data-pebus]');if(n){n.focus();try{n.setSelectionRange(p,p)}catch(x){}}return}
   if(e.target.matches('[data-cartabus]')){S.cartaBus=e.target.value;const p=e.target.selectionStart;render(true);const n=$('[data-cartabus]');if(n){n.focus();try{n.setSelectionRange(p,p)}catch(x){}}return}
   const t=e.target,ds=t.dataset;
@@ -2243,6 +2333,8 @@ document.addEventListener('input',e=>{
     if(ds.rf!==undefined)d[ds.rf]=t.value}
 });
 document.addEventListener('change',e=>{
+  if(e.target.matches?.('[data-gcfil]')){S.gcF=e.target.value;e.target.blur();render(true);return}
+  if(e.target.dataset?.gc&&S.gcD){S.gcD[e.target.dataset.gc]=e.target.value;if(e.target.dataset.gc==='fecha')render(true);return}
   if(e.target.matches?.('[data-pefil]')){S.peF=e.target.value;e.target.blur();render(true);return}
   if(e.target.dataset?.rvsect){const id=e.target.dataset.rvsect,v=e.target.value;updateDoc(doc(db,'reservas',id),{sectorV:v,editado:Date.now(),editadoPor:S.uid}).then(()=>toast(v?'Sector: '+v:'Sector quitado.')).catch(er=>{S.note=errMsg(er);render(true)});return}
   if(e.target.dataset?.rvmesa){const id=e.target.dataset.rvmesa,v=e.target.value;updateDoc(doc(db,'reservas',id),{mesa:v,editado:Date.now(),editadoPor:S.uid}).then(()=>toast(v?'Mesa '+v+' asignada.':'Mesa quitada.')).catch(er=>{S.note=errMsg(er);render(true)});return}
@@ -2306,7 +2398,7 @@ function subscribe(){
 }
 try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')}catch(e){}
 // Versión de la app: si se publica una nueva, aparece el aviso para actualizar
-const APP_V='2026-12-01zc';
+const APP_V='2026-12-01zd';
 async function chequearVersion(){
   try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const APP_V='([^']+)'/);
     if(m&&m[1]!==APP_V&&!document.querySelector('#nuevaV')){const d=document.createElement('button');d.id='nuevaV';d.dataset.act='recargar';d.innerHTML='✨ Hay una versión nueva de la app · <b>Actualizar</b>';document.body.appendChild(d)}}catch(e){}
