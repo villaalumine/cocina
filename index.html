@@ -951,7 +951,7 @@ function vGift(){ensureGift();
   ${L.length?`<div class="panel" style="padding:4px 16px">${L.map(g=>{const e=gcEstado(g),[et,ec]=GC_EST[e];return `<div class="perow"><button class="pe-main" data-act="gcVer" data-id="${g.id}"><span class="pe-top"><span class="pe-n">${esc(g.codigo)} · ${esc(g.para||'')}${g.de?` <small style="font-weight:400">(de ${esc(g.de)})</small>`:''}</span><span class="badge ${ec}">${et}</span></span><span class="pe-t">${esc(gcOpc(g)[1])} · ${num(g.personas)} pers. · ${esc(g.dias||'')}</span><span class="pe-m">Emitida ${esc(rvDiaTxt(g.fecha))} · vence ${esc(rvDiaTxt(gcVence(g)))}${g.usada?` · usada ${esc(rvDiaTxt(dayKey(g.usadaT)))}`:''}${g.quien?' · hizo '+esc(g.quien):''}</span></button>
     ${gcPagoTxt(g)?`<p class="meta" style="margin:4px 0 0">💵 ${esc(gcPagoTxt(g))}</p>`:''}
     ${g.usada?'':(()=>{const cur=gcEst(g);return `<div class="pe-seg">${[['confirmada','confirmado','Confirmada'],['espera','espera','En espera'],['nose','perdido','No se hizo']].map(([k,c,t])=>`<button class="pe-e pe-${c} ${cur===k?'on':''}" aria-pressed="${cur===k}" data-act="gcMarca" data-id="${g.id}" data-e="${k}">${cur===k?'✓ ':''}${t}</button>`).join('')}</div>`})()}
-    ${e==='confirmada'?`<div class="pe-seg"><button data-act="gcUsar" data-id="${g.id}">Marcar como usada</button><button data-act="gcVer" data-id="${g.id}">Ver / mandar</button></div><div class="pe-seg"><button data-act="gcGrupo" data-id="${g.id}">Avisar al grupo de reservas</button></div>`:e==='espera'?`<div class="pe-seg"><button data-act="gcVer" data-id="${g.id}">Ver / mandar</button></div>`:''}
+    ${e==='confirmada'?`<div class="pe-seg"><button data-act="gcUsar" data-id="${g.id}">Marcar como usada</button><button data-act="gcVer" data-id="${g.id}">Ver / mandar</button></div><div class="pe-seg"><button data-act="gcGrupoCli" data-id="${g.id}">💌 Al cliente${g.avisoCli?' ✓':''}</button><button data-act="gcGrupo" data-id="${g.id}">📋 A administración${g.avisoAdm?' ✓':''}</button></div>`:e==='espera'?`<div class="pe-seg"><button data-act="gcVer" data-id="${g.id}">Ver / mandar</button></div>`:''}
     ${S.owner||me()?.rol==='Administración'?`<div class="pe-seg"><button class="del" data-act="gcBorrar" data-id="${g.id}">🗑 Eliminar</button></div>`:''}</div>`}).join('')}</div>`:`<p class="empty">${S.gifts.length?'No hay gift cards con ese filtro.':'Todavía no hay gift cards. Tocá "+ Nueva gift card".'}</p>`}`}
 function vGcForm(){const d=S.gcD;
   return `<div class="head"><div><h2>${d.id?'Editar':'Nueva'} gift card</h2><p class="sub">${d.codigo?'Código '+esc(d.codigo):'El código se pone solo al guardar.'}</p></div></div><div class="panel">
@@ -981,11 +981,23 @@ async function gcVerSheet(id){const g=S.gifts?.find(x=>x.id===id);if(!g)return;c
 const gcMsgGrupo=g=>{const pr=num(g.precio),pa=num(g.pagado);return ['*GIFT CARD CONFIRMADA*','',`Código: ${g.codigo}`,`Para: ${String(g.para||'').trim()}${g.tel?' · '+String(g.tel).trim():''}`,...(g.de?[`De: ${String(g.de).trim()}`]:[]),
   `Vale por: ${gcVale(g).toLowerCase()}`,gcValido(g),`Válida hasta el ${gcFechaLarga(gcVence(g))}`,'',
   ...(pr?[`Precio: ${money(pr)}`]:[]),...gcPagos(g).map(x=>`${GC_TIPO[x.tipo]||'Pago'}: ${money(x.m)}${x.forma?' ('+x.forma.toLowerCase()+')':''}${x.comp?' · con comprobante':''}`),...(pr>pa&&pa?[`*Falta pagar: ${money(pr-pa)}*`]:[]),...(g.quien?[`La hizo: ${g.quien}`]:[]),...(g.nota?[`Nota: ${String(g.nota).trim()}`]:[]),
-  '','*Valentina:* registrar el pago y facturación.'].join('\n')};
-function gcGrupoSheet(id){const g=S.gifts?.find(x=>x.id===id);if(!g)return;
+  '',`*Valentina:* cargar la gift card ${g.codigo}, chequear que el pago esté acreditado${pr>pa&&pa?' (por ahora es una seña)':''} y hacer la factura.`].join('\n')};
+const gcMsgCliente=g=>{const pr=num(g.precio),pa=gcPagos(g).reduce((a,x)=>a+num(x.m),0),para=String(g.para||'').trim(),de=String(g.de||'').trim();
+  return [`¡Hola! 🎁`,'',`La *Gift Card de Villa Aluminé* para *${para}* ya está confirmada.${de?`\nEs un regalo de ${de}.`:''}`,'',
+  `🎟️ Código: *${g.codigo}*`,`🍽️ Vale por: ${gcVale(g).toLowerCase().replace(/^./,c=>c.toUpperCase())}`,`📅 ${gcValido(g)}`,`⏳ Vence el ${gcFechaLarga(gcVence(g))}`,'',
+  ...(pa?(pr>pa?[`✅ Recibimos la seña de ${money(pa)}. Saldo a abonar: ${money(pr-pa)}.`,'']:[`✅ Pago recibido. ¡Muchas gracias!`,'']):[]),
+  '*¿Cómo se usa?*','1. Reservá con anticipación al 223-663-6502 (WhatsApp).','2. Al llegar, mostrá esta tarjeta o el código.','',
+  '📍 Falucho 32, Mar del Plata','📸 Instagram: @villaalumine','','¡Te esperamos para que lo disfrutes! 🧡'].join('\n')};
+function gcGrupoSheet(id,k='adm'){const g=S.gifts?.find(x=>x.id===id);if(!g)return;
   S.gcGrupoF=null;const yo=S.gcGrupoTok=Date.now();gcArchivo(g).then(f=>{if(S.gcGrupoTok!==yo)return;S.gcGrupoF=f;const bt=$('[data-act=gcGrupoWA]');if(bt)bt.textContent='Compartir tarjeta + texto en WhatsApp'}).catch(e=>{console.error(e);S.gcGrupoF=false;const bt=$('[data-act=gcGrupoWA]');if(bt)bt.textContent='Mandar solo el texto por WhatsApp'});
-  $('#sheet').innerHTML=`<div class="sheet" data-act="closeSheet"><div><h3>Avisar al grupo de reservas</h3><p class="meta">Se manda la gift card con este texto abajo. Podés cambiar o agregar lo que quieras. Al tocar el botón, elegí WhatsApp y el grupo de reservas de Villa Aluminé.</p><textarea id="grupoTxt" rows="14" style="width:100%;margin-top:10px">${esc(gcMsgGrupo(g))}</textarea>
-  <button class="pri" style="width:100%;margin-top:12px" data-act="gcGrupoWA" data-id="${g.id}">Armando la tarjeta…</button><button style="width:100%;margin-top:8px" data-act="closeSheet">Ahora no</button></div></div>`}
+  const cli=k==='cli';
+  $('#sheet').innerHTML=`<div class="sheet" data-act="closeSheet"><div><h3>${cli?'💌 Confirmación para el cliente':'📋 Aviso para administración'}</h3><p class="meta">${cli?`Se manda la gift card con este mensaje abajo. Al tocar el botón, elegí WhatsApp y el chat del cliente${g.tel?' ('+esc(g.tel)+')':''}.`:'Se manda la gift card con este texto abajo, para que Valentina la cargue y chequee el pago. Al tocar el botón, elegí WhatsApp y el grupo de reservas de Villa Aluminé.'} Podés cambiar o agregar lo que quieras.</p><textarea id="grupoTxt" rows="15" style="width:100%;margin-top:10px">${esc(cli?gcMsgCliente(g):gcMsgGrupo(g))}</textarea>
+  <button class="pri" style="width:100%;margin-top:12px" data-act="gcGrupoWA" data-id="${g.id}" data-k="${k}">Armando la tarjeta…</button><button style="width:100%;margin-top:8px" data-act="${cli?'gcConf':'closeSheet'}" data-id="${g.id}">${cli?'‹ Volver':'Ahora no'}</button></div></div>`}
+function gcConfSheet(id){const g=S.gifts?.find(x=>x.id===id);if(!g)return;const ok=g.avisoCli,ad=g.avisoAdm;
+  $('#sheet').innerHTML=`<div class="sheet" data-act="closeSheet"><div><h3>✓ Gift card ${esc(g.codigo)} confirmada</h3><p class="meta">${esc(g.para||'')} · ${esc(gcPagoTxt(g))}</p><p class="meta" style="margin-top:8px">Mandá las dos confirmaciones:</p>
+  <button class="${ok?'':'pri'}" style="width:100%;margin-top:10px" data-act="gcGrupoCli" data-id="${g.id}">💌 Al cliente (mensaje lindo + tarjeta)${ok?' ✓':''}</button>
+  <button class="${ad?'':'pri'}" style="width:100%;margin-top:8px" data-act="gcGrupo" data-id="${g.id}">📋 A administración (Valentina)${ad?' ✓':''}</button>
+  <button style="width:100%;margin-top:12px" data-act="closeSheet">Listo</button></div></div>`}
 function gcPagoSheet(id){const g=S.gifts?.find(x=>x.id===id);if(!g)return;const pr=num(g.precio),ya=gcPagos(g).reduce((a,x)=>a+num(x.m),0),falta=Math.max(0,pr-ya);
   S.gcComp=null;S.gcTipo=ya?'resto':'total';
   $('#sheet').innerHTML=`<div class="sheet" data-act="closeSheet"><div><h3>${ya?'Registrar otro pago':'Confirmar pago'} · ${esc(g.codigo)}</h3><p class="meta">${esc(g.para||'')} · ${esc(gcOpc(g)[1])} · ${num(g.personas)} pers.${pr?' · precio '+money(pr):''}${ya?` · ya pagó ${money(ya)}`:''}</p>
@@ -1021,18 +1033,21 @@ async function gcAccion(a,b,id){
       S.gcD=null;S.gcF='todas';render(true);setTimeout(()=>gcVerSheet(id2),400)}catch(er){console.error(er);S.note=errMsg(er);render(true)}finally{b.disabled=false;b.textContent=t}return}
   if(a==='gcVer'){gcVerSheet(id);return}
   if(a==='gcMarca'){const g=S.gifts.find(x=>x.id===id),est=b.dataset.e;if(!g)return;
-    if(est==='confirmada'){if(gcEst(g)==='confirmada')gcGrupoSheet(id);else gcPagoSheet(id);return}
+    if(est==='confirmada'){if(gcEst(g)==='confirmada')gcConfSheet(id);else gcPagoSheet(id);return}
     if(est==='nose'&&!confirm(`¿Marcar la gift card ${g.codigo} de ${g.para} como «no se hizo»? El código queda anulado.`))return;
     Object.assign(g,{est});render(true);$('#sheet').innerHTML='';await updateDoc(doc(db,'giftcards',id),{est,editado:Date.now(),editadoPor:S.uid});toast(est==='nose'?`${g.codigo}: no se hizo.`:`${g.codigo}: en espera de pago.`);return}
-  if(a==='gcGrupo'){gcGrupoSheet(id);return}
+  if(a==='gcGrupo'){gcGrupoSheet(id,'adm');return}
+  if(a==='gcGrupoCli'){gcGrupoSheet(id,'cli');return}
+  if(a==='gcConf'){gcConfSheet(id);return}
   if(a==='gcPago'){gcPagoSheet(id);return}
-  if(a==='gcGrupoWA'){const t=$('#grupoTxt')?.value||'';
+  if(a==='gcGrupoWA'){const t=$('#grupoTxt')?.value||'',k=b.dataset.k,g=S.gifts.find(x=>x.id===id);
+    if(g){const ch=k==='cli'?{avisoCli:Date.now()}:{avisoAdm:Date.now()};Object.assign(g,ch);updateDoc(doc(db,'giftcards',id),ch).catch(e=>console.warn(e))}
     if(S.gcGrupoF===null){b.textContent='Armando la tarjeta…';for(let i=0;i<40&&S.gcGrupoF===null;i++)await new Promise(r=>setTimeout(r,150))}
     const f=S.gcGrupoF;try{await navigator.clipboard?.writeText(t)}catch(e){}
     $('#sheet').innerHTML='';if(location.hash!=='#gift')history.replaceState(null,'','#gift');marcarVolver();
-    if(f&&navigator.canShare&&navigator.canShare({files:[f],text:t})){try{await navigator.share({files:[f],text:t});toast('Listo. El texto también quedó copiado por si no aparece abajo de la tarjeta.');return}catch(e){if(e.name==='AbortError')return}}
+    if(f&&navigator.canShare&&navigator.canShare({files:[f],text:t})){try{await navigator.share({files:[f],text:t});toast('Listo. El texto también quedó copiado por si no aparece abajo de la tarjeta.');if(g&&(!g.avisoCli||!g.avisoAdm))setTimeout(()=>gcConfSheet(id),600);return}catch(e){if(e.name==='AbortError')return}}
     if(f){const u=URL.createObjectURL(f),aa=document.createElement('a');aa.href=u;aa.download=f.name;document.body.appendChild(aa);aa.click();setTimeout(()=>{URL.revokeObjectURL(u);aa.remove()},2000)}
-    abrirWA('https://wa.me/?text='+encodeURIComponent(t));if(f)toast('Se descargó la tarjeta: adjuntala en el grupo junto con el texto.');return}
+    const tel=k==='cli'&&g?telWA(g.tel):'';abrirWA((tel?`https://wa.me/${tel}`:'https://wa.me/')+'?text='+encodeURIComponent(t));if(f)toast('Se descargó la tarjeta: adjuntala en el chat junto con el texto.');return}
   if(a==='gcTipo'){S.gcTipo=id;document.querySelectorAll('[data-act=gcTipo]').forEach(x=>{x.classList.toggle('ok',x===b);x.setAttribute('aria-pressed',x===b)});const i=$('#gcPagoM');if(i){i.value=num(b.dataset.m)?fmtPesos(String(b.dataset.m)):'';if(!i.value)i.focus()}return}
   if(a==='gcCompQuitar'){S.gcComp=null;const box=$('#gcCompBox');if(box)box.innerHTML='<label class="btn" style="cursor:pointer">📎 Subir comprobante<input type="file" accept="image/*" data-gccomp hidden></label>';return}
   if(a==='gcComps'){gcVerComp(id);return}
@@ -1043,13 +1058,13 @@ async function gcAccion(a,b,id){
     const ch={est:'confirmada',pagos:P,pagado:P.reduce((a,x)=>a+num(x.m),0),forma:f,pagoT:now,pagoPor:S.uid};b.disabled=true;b.textContent='Guardando…';
     try{if(S.gcComp)await addDoc(collection(db,'giftComp'),{gid:id,img:S.gcComp,m,tipo,forma:f,t:now,por:S.uid});
       await updateDoc(doc(db,'giftcards',id),{...ch,editado:now});Object.assign(g,ch);S.gcComp=null;$('#sheet').innerHTML='';render(true);
-      toast(`${g.codigo}: ${tipo==='sena'?'señó':'pagó'} ${money(m)}.`);if(primero)gcGrupoSheet(id)}
+      toast(`${g.codigo}: ${tipo==='sena'?'señó':'pagó'} ${money(m)}.`);if(primero)gcConfSheet(id)}
     catch(er){console.error(er);alert(errMsg(er));b.disabled=false;b.textContent='✓ Confirmar pago'}return}
   if(a==='gcUsar'){const g=S.gifts.find(x=>x.id===id);if(gcEst(g)!=='confirmada'){alert('Esta gift card todavía no está pagada. Confirmá el pago antes de marcarla como usada.');return}if(!confirm(`¿Marcar la gift card ${g.codigo} de ${g.para} como usada? Ya no se va a poder usar de nuevo.`))return;await updateDoc(doc(db,'giftcards',id),{usada:true,usadaT:Date.now(),usadaPor:S.uid});$('#sheet').innerHTML='';toast(`${g.codigo} marcada como usada.`);return}
   if(a==='gcDesusar'){await updateDoc(doc(db,'giftcards',id),{usada:false,usadaT:null,usadaPor:null});gcVerSheet(id);return}
   if(a==='gcBorrar'){const g=S.gifts.find(x=>x.id===id);if(!g||!confirm(`¿Eliminar la gift card ${g.codigo} de ${g.para}? Se borra para siempre y el código no se vuelve a usar.`))return;await deleteDoc(doc(db,'giftcards',id));getDocs(query(collection(db,'giftComp'),where('gid','==',id))).then(q=>q.docs.forEach(d=>deleteDoc(d.ref))).catch(()=>{});$('#sheet').innerHTML='';toast('Gift card borrada.');return}
   if(a==='gcMandar'||a==='gcBajar'){const g=S.gifts.find(x=>x.id===id),t=b.textContent;b.disabled=true;b.textContent='Armando…';
-    try{const f=await gcArchivo(g),txt=gcMsg(g);
+    try{const f=await gcArchivo(g),txt=gcEst(g)==='confirmada'?gcMsgCliente(g):gcMsg(g);
       if(a==='gcMandar'){$('#sheet').innerHTML='';S.gcD=null;if(location.hash!=='#gift')history.replaceState(null,'','#gift');if(!g.est){g.est='espera';updateDoc(doc(db,'giftcards',g.id),{est:'espera'}).catch(e=>console.warn(e))}updateDoc(doc(db,'giftcards',g.id),{enviadaT:Date.now()}).catch(e=>console.warn(e));render(true)}
       marcarVolver();
       if(a==='gcMandar'&&navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.clipboard?.writeText(txt)}catch(e){}try{await navigator.share({files:[f],text:txt});return}catch(e){if(e.name==='AbortError')return}}
@@ -2483,7 +2498,7 @@ function subscribe(){
 }
 try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')}catch(e){}
 // Versión de la app: si se publica una nueva, aparece el aviso para actualizar
-const APP_V='2026-12-01zn';
+const APP_V='2026-12-01zo';
 async function chequearVersion(){
   try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const APP_V='([^']+)'/);
     if(m&&m[1]!==APP_V&&!document.querySelector('#nuevaV')){const d=document.createElement('button');d.id='nuevaV';d.dataset.act='recargar';d.innerHTML='✨ Hay una versión nueva de la app · <b>Actualizar</b>';document.body.appendChild(d)}}catch(e){}
