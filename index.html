@@ -1759,6 +1759,7 @@ function vReceta(id){
   <p class="meta" style="margin-top:14px">Última edición: ${esc(nameOf(r.editadoPor||r.por))} · ${fecha(r.editado||r.creado)}</p>`;
 }
 function recForm(r,nueva){
+  ensureCartas();
   const d=S.recDraft;const loc=nueva?(d.local||workLocal()):r.local;
   const lista=prods().filter(p=>provsFor(loc).some(pv=>pv.id===p.prov));
   const cats=[...new Set((S.recetas||[]).filter(x=>x.local===loc).map(x=>x.cat).filter(Boolean))];
@@ -1766,7 +1767,10 @@ function recForm(r,nueva){
   <datalist id="recprods">${lista.map(p=>`<option value="${esc(p.nombre)}">`).join('')}</datalist><datalist id="reccats">${cats.map(c=>`<option value="${esc(c)}">`).join('')}</datalist>
   <div class="recfoto">${d.foto?`<img src="${d.foto}" alt="Foto del plato">`:`<span>${loc==='mara'?'🍸':'🍽️'}</span>`}<label class="btn" style="cursor:pointer">📷 ${d.foto?'Cambiar foto':'Foto del plato'}<input type="file" accept="image/*" data-recfoto hidden></label>${d.foto?'<button class="linkbtn" data-act="recSinFoto">Quitar foto</button>':''}</div>
   <div class="grid2"><div><label>Nombre</label><input data-rf2="nombre" value="${esc(d.nombre||'')}" placeholder="${loc==='mara'?'Ej: Negroni':'Ej: Risotto de hongos'}"></div>
-  <div><label>Categoría</label><input data-rf2="cat" list="reccats" value="${esc(d.cat||'')}" placeholder="${loc==='mara'?'Ej: Clásicos, Sin alcohol':'Ej: Entradas, Principales, Postres'}"></div>
+  <div><label>Categoría</label>${(()=>{const C=(S.cartas?.[loc]?.cartas||[]).map(c=>[c.nombre||'Carta',[...new Set((c.secciones||[]).map(x=>String(x.nombre||'').trim()).filter(Boolean))]]).filter(([,L])=>L.length);
+    const enCarta=new Set(C.flatMap(([,L])=>L)),otras=cats.filter(c=>!enCarta.has(c)),cur=String(d.cat||'');
+    if(d.catOtra||(!C.length&&!otras.length))return `<input data-rf2="cat" list="reccats" value="${esc(cur)}" placeholder="Escribí la categoría">${C.length||otras.length?'<button type="button" class="linkbtn" data-act="recCatLista">Elegir de la carta</button>':''}`;
+    return `<select data-rf2="cat" aria-label="Categoría"><option value="">— Elegí la categoría —</option>${C.map(([n,L])=>`<optgroup label="${esc(n)}">${L.map(x=>`<option ${cur===x?'selected':''}>${esc(x)}</option>`).join('')}</optgroup>`).join('')}${otras.length?`<optgroup label="Otras categorías">${otras.map(x=>`<option ${cur===x?'selected':''}>${esc(x)}</option>`).join('')}</optgroup>`:''}${cur&&!enCarta.has(cur)&&!otras.includes(cur)?`<option selected>${esc(cur)}</option>`:''}<option value="__otra">✏️ Otra (escribirla)</option></select>`})()}</div>
   <div><label>Rinde (porciones)</label><input inputmode="decimal" data-rf2="rinde" value="${esc(d.rinde||'1')}"></div>
   <div><label>Precio de venta $</label><input inputmode="decimal" data-rf2="venta" value="${esc(d.venta||'')}" placeholder="Opcional"></div></div>
   <h3 style="margin-top:16px">Ingredientes</h3><p class="meta">Escribí el nombre: si está en el Catálogo te lo sugiere y calcula el costo solo. Si no, poné el costo a mano.</p>
@@ -2387,6 +2391,7 @@ document.addEventListener('click',e=>{
   if(a==='recAddIng'){S.recDraft.ing=[...(S.recDraft.ing||[]),{nombre:'',cant:'',unidad:(S.recDraft.local||workLocal())==='mara'?'ml':'g'}];render(true);return}
   if(a==='recDelIng'){S.recDraft.ing.splice(+id,1);render(true);return}
   if(a==='recGuardar'){recGuardar();return}
+  if(a==='recCatLista'){if(S.recDraft){S.recDraft.catOtra=false;render(true)}return}
   if(a==='recPdfMenu'){$('#sheet').innerHTML=`<div class="sheet"><div><h3>Compartir receta en PDF</h3><button class="pri" style="width:100%" data-act="recPdf" data-id="1">📄 Con costos</button><button style="width:100%;margin-top:10px" data-act="recPdf" data-id="0">📄 Sin costos (para la cocina)</button><button style="width:100%;margin-top:10px" data-act="closeSheet">Cancelar</button></div></div>`;return}
   if(a==='recPdf'){b.textContent='Armando PDF…';recPDF(id==='1').then(()=>{$('#sheet').innerHTML=''}).catch(e=>{$('#sheet').innerHTML='';S.note=errMsg(e);render(true)});return}
   if(a==='recSinFoto'){S.recDraft.foto='';render(true);return}
@@ -2496,7 +2501,7 @@ document.addEventListener('input',e=>{
   if(e.target.matches('[data-cartabus]')){S.cartaBus=e.target.value;const p=e.target.selectionStart;render(true);const n=$('[data-cartabus]');if(n){n.focus();try{n.setSelectionRange(p,p)}catch(x){}}return}
   const t=e.target,ds=t.dataset;
   if(ds.chatin!==undefined){menUpdate(t);return}
-  if(ds.rf2!==undefined&&S.recDraft){S.recDraft[ds.rf2]=t.value;return}
+  if(ds.rf2!==undefined&&S.recDraft){if(t.tagName==='SELECT'&&t.value==='__otra'){S.recDraft.cat='';S.recDraft.catOtra=true;render(true);setTimeout(()=>$('input[data-rf2=cat]')?.focus(),50);return}S.recDraft[ds.rf2]=t.value;return}
   if(ds.ri!==undefined&&S.recDraft){S.recDraft.ing[+ds.ri][ds.rk]=t.value;recRowCosto(+ds.ri);return}
   if(ds.recbus!==undefined){S.recBus=t.value;render(true);const n=document.querySelector('input[data-recbus]');if(n){n.focus();n.setSelectionRange(n.value.length,n.value.length)}return}
   if(ds.usrchk!==undefined){const u=userSlug(t.value),m=$('#usrmsg'),ya=u&&Object.values(S.equipo).some(x=>usuarioDe(x)===u);if(m){m.textContent=!u?'':ya?`❌ El usuario "${u}" ya existe. Elegí otro.`:`✅ "${u}" está libre.`;m.style.color=ya?'var(--redink)':'var(--ok)'}return}
@@ -2546,7 +2551,7 @@ document.addEventListener('change',e=>{
   if(t.matches('input[data-dia]')){S.panelDia=t.value&&t.value<dayKey(Date.now())?t.value:null;t.blur();render(true)}
   if(t.matches('select[data-u]')){S.pedir.unit={...(S.pedir.unit||{}),[t.dataset.u]:t.value};const c=$('#pcount');if(c)c.textContent=countPedido()}
   if(t.matches('select[data-pv][data-f="canal"]')){S.catDraft.proveedores[+t.dataset.pv].canal=t.value;render(true);return}
-  if(t.matches('select[data-cal],select[data-pr],select[data-rf],select[data-xu],select[data-rto]'))t.dispatchEvent(new Event('input',{bubbles:true}));
+  if(t.matches('select[data-cal],select[data-pr],select[data-rf],select[data-xu],select[data-rto],select[data-rf2]'))t.dispatchEvent(new Event('input',{bubbles:true}));
   if(t.matches('select[data-eq]'))w(()=>updateDoc(doc(db,'equipo',t.dataset.eq),{[t.dataset.f]:t.value,...(t.dataset.f==='rol'&&TODOS_ROLES.includes(t.value)?{local:'todos'}:{})})).catch(()=>{});
 });
 document.addEventListener('keydown',e=>{if(!e.target.matches('textarea[data-chatin]'))return;const box=$('#mentions');
@@ -2587,7 +2592,7 @@ function subscribe(){
 }
 try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')}catch(e){}
 // Versión de la app: si se publica una nueva, aparece el aviso para actualizar
-const APP_V='2026-12-02g';
+const APP_V='2026-12-02h';
 async function chequearVersion(){
   try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const APP_V='([^']+)'/);
     if(m&&m[1]!==APP_V&&!document.querySelector('#nuevaV')){const d=document.createElement('button');d.id='nuevaV';d.dataset.act='recargar';d.innerHTML='✨ Hay una versión nueva de la app · <b>Actualizar</b>';document.body.appendChild(d)}}catch(e){}
