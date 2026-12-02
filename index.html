@@ -346,7 +346,7 @@ function vPanel(){
   const pend=ps.filter(p=>p.estado==='enviado'||p.estado==='pendiente');
   const corte=Date.now()-30*864e5,falt=ps.filter(p=>p.recepcion&&p.recepcion.t>corte&&!p.faltaOk&&faltantes(p).length);
   const [y,m,d]=dia.split('-').map(Number),diaTxt=esHoy?'Hoy':new Date(y,m-1,d).toLocaleDateString('es-AR',{weekday:'long',day:'numeric',month:'long'});
-  const rol=S.owner?'Administrador':(me()?.rol||'');
+  const rol=S.dueno?'Administrador':(me()?.rol||'');
   const sel=S.panelSel;
   const desglose=k=>{const L=k==='env'?enviados:k==='pend'?pend:falt;return ['villa','mara'].map(l=>`${l==='mara'?'Mara':'Villa'} ${L.filter(p=>p.local===l).length}`).join(' · ')};
   const cards=[['env',enviados.length,`Pedidos enviados ${esHoy?'hoy':'ese día'}`,''],['pend',pend.length,'Pendientes de entrega','y'],['falt',falt.length,'Faltantes por recibir','r']];
@@ -2074,7 +2074,7 @@ function loadFotos(id){
 function abrirPerfil(){
   const m=me()||{};
   $('#sheet').innerHTML=`<div class="sheet" data-act="closeSheet"><div class="perfil"><button class="xcerrar" data-act="closeSheet" aria-label="Cerrar">✕</button><div class="av" style="width:110px;height:110px;font-size:40px;border-radius:20px" id="perfilAv">${avatarIn(S.uid)}</div>
-  <h3>${esc(m.nombre||'')}</h3><p class="sub">${esc(S.owner?'Administrador':m.rol||'')}</p>
+  <h3>${esc(m.nombre||'')}</h3><p class="sub">${esc(S.dueno?'Administrador':m.rol||'')}</p>
   <label class="btn" style="cursor:pointer">📷 Cambiar foto<input type="file" accept="image/*" data-perfilfoto hidden></label>
   <form data-form="perfilNombre" style="text-align:left;margin-top:14px"><label for="pf-n">Nombre de usuario</label><div class="row"><input id="pf-n" name="nombre" required maxlength="40" value="${esc(m.nombre||'')}" style="flex:1"><button class="pri" type="submit" style="width:auto;margin-top:0">Guardar</button></div></form>
   <form data-form="perfilClave" style="text-align:left;margin-top:14px"><label for="pf-c">Cambiar contraseña</label><div class="row"><input id="pf-c" name="clave" type="password" minlength="6" required autocomplete="new-password" placeholder="Nueva (mínimo 6)" style="flex:1"><button class="pri" type="submit" style="width:auto;margin-top:0">Cambiar</button></div></form>
@@ -2571,7 +2571,7 @@ function subscribe(){
 }
 try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')}catch(e){}
 // Versión de la app: si se publica una nueva, aparece el aviso para actualizar
-const APP_V='2026-12-02b';
+const APP_V='2026-12-02c';
 async function chequearVersion(){
   try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const APP_V='([^']+)'/);
     if(m&&m[1]!==APP_V&&!document.querySelector('#nuevaV')){const d=document.createElement('button');d.id='nuevaV';d.dataset.act='recargar';d.innerHTML='✨ Hay una versión nueva de la app · <b>Actualizar</b>';document.body.appendChild(d)}}catch(e){}
@@ -2598,8 +2598,9 @@ onAuthStateChanged(auth,async u=>{
       if(S.authMode!=='dueño'){S.stage='blocked';render(true);return}
       await claim(u);o=await getDoc(doc(db,'cfg','owner'));
     }
-    S.owner=o.data().uid===u.uid;S.ownerUid=o.data().uid;
-    if(!S.owner){const m=await getDoc(doc(db,'equipo',u.uid));if(!m.exists()||!m.data().activo){S.stage='blocked';render(true);return}}
+    S.owner=o.data().uid===u.uid;S.dueno=S.owner;S.ownerUid=o.data().uid;
+    if(!S.owner){const m=await getDoc(doc(db,'equipo',u.uid));if(!m.exists()||!m.data().activo){S.stage='blocked';render(true);return}
+      if(m.data().rol==='Administración')S.owner=true} // Administración tiene el mismo acceso que el dueño
     S.stage='app';{const vv=DESDE_AVISO?null:leerVolver();if(vv){if(vv.rvLoc)S.rvLoc=vv.rvLoc;if(vv.rvTipo)S.rvTipo=vv.rvTipo;if(vv.rvDia)S.rvDia=vv.rvDia;history.replaceState(null,'',vv.h)}else if(!DESDE_AVISO||!location.hash||location.hash==='#')history.replaceState(null,'',S.local?'#panel':'#inicio')}subscribe();render(true);setTimeout(limpiarFotosViejas,8000);if(S.owner)carpeta().then(h=>{if(h)S.carpetaNom=h.name});if(S.owner)setTimeout(()=>{autoCopia().catch(e=>console.warn('autoCopia',e));copiaCarpetaAuto().catch(e=>console.warn('carpeta',e))},15000);
   }catch(e){console.error(e);if(e.code==='permission-denied'){S.stage='blocked'}else{S.stage='error';S.note=errMsg(e)+(e.code?` (${e.code})`:'')}render(true)}
 });
