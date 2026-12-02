@@ -176,6 +176,7 @@ button.kpi.y{border-top-color:var(--mus)}button.kpi.r{border-top-color:var(--red
 .prow:hover{background:var(--card)}.prow small{display:block;color:var(--mute);font-size:13px}.pfecha b{font:700 18px "Barlow Condensed",sans-serif}.pinfo b{font-size:16px}
 .recform h3{margin-bottom:4px}.rechead{display:grid;grid-template-columns:minmax(0,1fr) 84px 84px;gap:8px;font-size:12px;color:var(--mute);margin-top:12px;padding-bottom:4px;border-bottom:1px solid var(--line)}
 .recrow2{display:grid;grid-template-columns:minmax(0,1fr) 84px 84px;gap:8px;align-items:center;padding:10px 0;border-bottom:1px dashed var(--line)}.recrow2 select,.recrow2 input[data-rnota]{grid-column:1/-1}
+.rto-sel{grid-column:1/-1;font-weight:600}.rto-row{display:grid;grid-template-columns:auto minmax(0,1fr) 120px auto;gap:8px;align-items:end;margin-top:8px}.rto-row:not(:has(.rto-n)){grid-template-columns:minmax(0,1fr) 120px}.rto-n{align-self:center;background:var(--line);border-radius:50%;width:26px;height:26px;display:flex;align-items:center;justify-content:center;font-size:13px}
 .recrow2 input[data-rrem],.recrow2 input[data-rec]{text-align:right}.st.ok{color:var(--ok);font-size:13px;font-weight:700}.st.bad{color:var(--redink);font-size:13px;font-weight:700}
 .fotos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px}.foto{padding:0;border-radius:10px;overflow:hidden;aspect-ratio:1;min-height:0}.foto img{width:100%;height:100%;object-fit:cover;display:block}
 .diasel{gap:6px;flex-wrap:nowrap}.diasel input{width:auto;min-width:150px}.diasel button{padding:8px 14px;font-size:20px}
@@ -373,9 +374,9 @@ function tk(p){
 
 const PAGOS=[['','Sin indicar'],['apagar','A pagar'],['pagado','Pagado'],['ctacte','Cuenta corriente']];
 function recDraft(p){
-  if(S.rec[p.id])return S.rec[p.id];
-  const r=p.recepcion||{};
-  return S.rec[p.id]={items:p.items.map((i,k)=>{const x=r.items?.[k]||{};return {rec:x.rec??i.cant,rem:x.rem??'',cal:x.cal||'bien',nota:x.nota||''}}),monto:r.monto||'',nota:r.nota||'',nro:r.nro||'',pago:r.pago||'',entrego:r.entrego||'',temp:r.temp||''};
+  const r=p.recepcion||{},ver=`${r.t||0}-${r.editado||0}`;
+  if(S.rec[p.id]&&S.rec[p.id]._v===ver)return S.rec[p.id];
+  return S.rec[p.id]={_v:ver,items:p.items.map((i,k)=>{const x=r.items?.[k]||{};return {rec:x.rec??i.cant,rem:x.rem??'',cal:x.cal||'bien',nota:x.nota||'',rto:x.rto||0}}),remitos:(r.remitos||[{nro:r.nro||'',monto:r.monto||''}]).map(x=>({nro:x.nro||'',monto:x.monto||''})),monto:r.monto||'',nota:r.nota||'',nro:r.nro||'',pago:r.pago||'',entrego:r.entrego||'',temp:r.temp||''};
 }
 function stLabel2(i,x){const d=num(x.rec)-num(i.cant),parts=[d===0?'Llegó justo':d<0?`Faltó ${fmt(-d)} ${i.unidad}`:`Sobró ${fmt(d)} ${i.unidad}`];if(String(x.rem).trim()!==''&&num(x.rem)!==num(x.rec))parts.push(`remito dice ${fmt(num(x.rem))}`);return parts.join(' · ')}
 const stOk=(i,x)=>num(x.rec)===num(i.cant)&&(String(x.rem).trim()===''||num(x.rem)===num(x.rec));
@@ -383,10 +384,10 @@ function vRecView(p){
   const r=p.recepcion,pg=r.pago?PAGOS.find(x=>x[0]===r.pago)?.[1]||'':'';
   return `<div class="panel recform"><h3>Recepción cerrada</h3><p class="meta">Recibió ${esc(nameOf(r.por))} el ${fecha(r.t)} a las ${hora(r.t)}${r.editado?` · corregida por ${esc(nameOf(r.editadoPor))} el ${fecha(r.editado)}`:''}.</p>
   <div class="rechead"><span>Producto</span><span>Remito</span><span>Llegó</span></div>
-  ${p.items.map((i,k)=>{const x=r.items?.[k]||{rec:0,cal:'bien'},xx={rec:x.rec,rem:x.rem??''};return `<div class="recrow2"><div><b>${esc(i.nombre)}</b><br><span class="meta">Pedido: ${fmt(num(i.cant))} ${esc(i.unidad)}</span><br><span class="st ${stOk(i,xx)?'ok':'bad'}">${stLabel2(i,xx)}</span></div>
+  ${p.items.map((i,k)=>{const x=r.items?.[k]||{rec:0,cal:'bien'},xx={rec:x.rec,rem:x.rem??''};return `<div class="recrow2"><div><b>${esc(i.nombre)}</b><br><span class="meta">Pedido: ${fmt(num(i.cant))} ${esc(i.unidad)}</span><br><span class="st ${stOk(i,xx)?'ok':'bad'}">${stLabel2(i,xx)}</span>${r.remitos?.length>1?`<br><span class="meta">📄 Remito ${num(x.rto)+1}${r.remitos[num(x.rto)]?.nro?' · N° '+esc(r.remitos[num(x.rto)].nro):''}</span>`:''}</div>
   <span class="q" style="text-align:right">${x.rem!==undefined?fmt(x.rem):'–'}</span><span class="q" style="text-align:right">${fmt(x.rec)}</span>
   ${x.cal!=='bien'||x.nota?`<span class="meta" style="grid-column:1/-1">${x.cal!=='bien'?`<span class="lowtag">Calidad ${esc(x.cal)}</span> `:''}${esc(x.nota||'')}</span>`:''}</div>`}).join('')}
-  <div class="list" style="margin-top:12px">${[['N° de remito',r.nro],['Total del remito',num(r.monto)?money(num(r.monto)):''],['Pago',pg],['Lo entregó',r.entrego],['Nota',r.nota]].filter(([,v])=>v).map(([k,v])=>`<div class="li"><span class="meta">${k}</span><b>${esc(v)}</b></div>`).join('')}</div>
+  <div class="list" style="margin-top:12px">${[...(r.remitos?.length>1?r.remitos.map((x,j)=>[`Remito ${j+1}`,[x.nro?'N° '+x.nro:'',num(x.monto)?money(num(x.monto)):''].filter(Boolean).join(' · ')||'—']).concat([['Total de los remitos',num(r.monto)?money(num(r.monto)):'']]):[['N° de remito',r.nro],['Total del remito',num(r.monto)?money(num(r.monto)):'']]),['Pago',pg],['Lo entregó',r.entrego],['Nota',r.nota]].filter(([,v])=>v).map(([k,v])=>`<div class="li"><span class="meta">${k}</span><b>${esc(v)}</b></div>`).join('')}</div>
   <p class="note" style="margin-top:14px">La recepción ya está guardada y no se puede modificar. Si hay que corregir algo, pedíselo al administrador por <a href="${esc(sopLink())}" target="_blank" rel="noopener">Soporte</a>.</p></div>`;
 }
 function vRec(p){
@@ -399,10 +400,15 @@ function vRec(p){
   <input inputmode="decimal" aria-label="Según remito ${esc(i.nombre)}" data-rrem="${k}" value="${esc(x.rem)}" placeholder="–">
   <input inputmode="decimal" aria-label="Llegó ${esc(i.nombre)}" data-rec="${k}" value="${esc(x.rec)}">
   <select data-cal="${k}" aria-label="Calidad">${['bien','regular','mal'].map(c=>`<option ${x.cal===c?'selected':''} value="${c}">Calidad ${c}</option>`).join('')}</select>
-  <input placeholder="Comentario (opcional)" data-rnota="${k}" value="${esc(x.nota)}"></div>`}).join('')}
+  <input placeholder="Comentario (opcional)" data-rnota="${k}" value="${esc(x.nota)}">
+  ${d.remitos.length>1?`<select data-rto="${k}" aria-label="En qué remito vino ${esc(i.nombre)}" class="rto-sel">${d.remitos.map((r,j)=>`<option value="${j}" ${num(x.rto)===j?'selected':''}>📄 Vino en: Remito ${j+1}${r.nro?' · N° '+esc(r.nro):''}</option>`).join('')}</select>`:''}</div>`}).join('')}
+  <div class="rto-box"><p class="rv-lbl" style="margin-top:14px">${d.remitos.length>1?'Remitos / facturas':'Remito / factura'}</p>
+  ${d.remitos.map((r,j)=>`<div class="rto-row">${d.remitos.length>1?`<b class="rto-n">${j+1}</b>`:''}<div><label for="nr-${p.id}-${j}">N° de remito / factura</label><input id="nr-${p.id}-${j}" data-rtoj="${j}" data-rtof="nro" value="${esc(r.nro)}"></div>
+  <div><label for="m-${p.id}-${j}">Total ($)</label><input id="m-${p.id}-${j}" inputmode="decimal" data-money data-rtoj="${j}" data-rtof="monto" value="${esc(r.monto)}"></div>
+  ${d.remitos.length>1?`<button type="button" class="linkbtn" data-act="recRtoDel" data-id="${p.id}" data-j="${j}" aria-label="Quitar remito ${j+1}">✕</button>`:''}</div>`).join('')}
+  <button type="button" class="btn" style="margin-top:8px" data-act="recRtoAdd" data-id="${p.id}">+ Agregar otro remito</button>
+  ${d.remitos.length>1?`<p class="meta" style="margin-top:6px">Total de los ${d.remitos.length} remitos: <b>${money(d.remitos.reduce((a,x)=>a+num(x.monto),0))}</b>. En cada producto elegí en qué remito vino.</p>`:'<p class="meta" style="margin-top:6px">¿El proveedor trajo el pedido dividido en varias facturas? Agregá otro remito.</p>'}</div>
   <div class="grid2" style="margin:14px 0">
-  <div><label for="nr-${p.id}">N° de remito / factura</label><input id="nr-${p.id}" data-rf="nro" value="${esc(d.nro)}"></div>
-  <div><label for="m-${p.id}">Total del remito ($)</label><input id="m-${p.id}" inputmode="decimal" data-money data-rf="monto" value="${esc(d.monto)}"></div>
   <div><label for="en-${p.id}">Quién lo entregó</label><input id="en-${p.id}" data-rf="entrego" value="${esc(d.entrego)}" placeholder="Nombre del repartidor"></div>
   <div><label for="n-${p.id}">Nota de la entrega</label><input id="n-${p.id}" data-rf="nota" value="${esc(d.nota)}" placeholder="Llegó tarde, faltó remito…"></div></div>
 </form>`;
@@ -2285,14 +2291,15 @@ async function guardarRec(id){
   const p=S.pedidos.find(x=>x.id===id),d=S.rec[id];if(!p||!d)return;
   const prev=p.recepcion,t=Date.now();
   if(prev&&!S.owner){S.note='Esta recepción ya está cerrada. Pedíselo al administrador.';render(true);return}
-  const items=d.items.map(x=>({rec:num(x.rec),...(String(x.rem).trim()!==''?{rem:num(x.rem)}:{}),cal:x.cal,nota:String(x.nota).trim()}));
+  const rtos=(d.remitos||[{nro:d.nro,monto:d.monto}]).map(x=>({nro:String(x.nro||'').trim(),monto:num(x.monto)})),varios=rtos.length>1;
+  const items=d.items.map(x=>({rec:num(x.rec),...(String(x.rem).trim()!==''?{rem:num(x.rem)}:{}),cal:x.cal,nota:String(x.nota).trim(),...(varios?{rto:num(x.rto)}:{})}));
   const dif=items.some((x,k)=>x.rec!==num(p.items[k].cant)||x.cal!=='bien'||(x.rem!==undefined&&x.rem!==x.rec));
-  const rec={t:prev?.t||t,por:prev?.por||S.uid,items,monto:num(d.monto),nota:String(d.nota).trim(),nro:String(d.nro).trim(),pago:d.pago||'',entrego:String(d.entrego).trim(),temp:String(d.temp).trim(),...(prev?{editado:t,editadoPor:S.uid}:{})};
+  const rec={t:prev?.t||t,por:prev?.por||S.uid,items,monto:rtos.reduce((a,x)=>a+x.monto,0),nota:String(d.nota).trim(),nro:rtos.map(x=>x.nro).filter(Boolean).join(' / '),...(varios?{remitos:rtos}:{}),pago:d.pago||'',entrego:String(d.entrego).trim(),temp:String(d.temp).trim(),...(prev?{editado:t,editadoPor:S.uid}:{})};
   await w(()=>updateDoc(doc(db,'pedidos',id),{estado:dif?'diferencias':'recibido',recepcion:rec,hist:hist(p,prev?'editó la recepción':dif?'recibió con diferencias':'recibió todo OK')}));
   const add={};p.items.forEach((i,k)=>{if(!i.pid||(prod(i.pid)&&prod(i.pid).unidad!==i.unidad))return;const delta=items[k].rec-num(prev?.items?.[k]?.rec);if(delta)add[i.pid]=stockOf(p.local,i.pid)+delta});
   if(Object.keys(add).length)await w(()=>setDoc(doc(db,'stock',p.local),{items:add,t},{merge:true}));
   delete S.rec[id];render(true);
-  if(!prev)push(`${dif?'⚠️ Llegó con diferencias':'✅ Pedido recibido'} · ${locName(p.local)}`,`${prov(p.prov)?.nombre||'Proveedor'}: recibió ${nameOf(S.uid)}${num(d.monto)?` · remito ${money(num(d.monto))}`:''}${dif?'\n'+p.items.map((i,k)=>{const x=items[k],df=x.rec-num(i.cant);return df!==0||x.cal!=='bien'?`• ${i.nombre}: ${df<0?'faltó '+fmt(-df)+' '+i.unidad:df>0?'sobró '+fmt(df)+' '+i.unidad:''}${x.cal!=='bien'?' calidad '+x.cal:''}`:''}).filter(Boolean).join('\n'):''}`,[dif?'warning':'white_check_mark']);
+  if(!prev)push(`${dif?'⚠️ Llegó con diferencias':'✅ Pedido recibido'} · ${locName(p.local)}`,`${prov(p.prov)?.nombre||'Proveedor'}: recibió ${nameOf(S.uid)}${rec.monto?` · ${varios?rtos.length+' remitos':'remito'} ${money(rec.monto)}`:''}${dif?'\n'+p.items.map((i,k)=>{const x=items[k],df=x.rec-num(i.cant);return df!==0||x.cal!=='bien'?`• ${i.nombre}: ${df<0?'faltó '+fmt(-df)+' '+i.unidad:df>0?'sobró '+fmt(df)+' '+i.unidad:''}${x.cal!=='bien'?' calidad '+x.cal:''}`:''}).filter(Boolean).join('\n'):''}`,[dif?'warning':'white_check_mark']);
   toast(prev?'Cambios guardados.':dif?'Recepción guardada con diferencias.':'Recepción guardada. Stock actualizado.',prev?null:'pedidos');
 }async function guardarConteo(){
   const loc=workLocal(),ch={};for(const[k,v]of Object.entries(S.conteo))if(String(v).trim()!=='')ch[k]=num(v);
@@ -2325,6 +2332,10 @@ document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest
 document.addEventListener('click',e=>{
   const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,id=b.dataset.id;
   if(a==='closeSheet'){if(e.target!==b&&b.classList.contains('sheet'))return;if(b.tagName==='A'){setTimeout(()=>{$('#sheet').innerHTML=''},300);return}$('#sheet').innerHTML='';if(b.dataset.go)location.hash=b.dataset.go;return}
+  if(a==='recRtoAdd'||a==='recRtoDel'){const p=S.pedidos.find(x=>x.id===id);if(!p)return;const d=recDraft(p);
+    if(a==='recRtoAdd')d.remitos.push({nro:'',monto:''});
+    else{const j=+b.dataset.j;if(d.remitos.length<2)return;d.remitos.splice(j,1);d.items.forEach(x=>{if(num(x.rto)===j)x.rto=0;else if(num(x.rto)>j)x.rto=num(x.rto)-1})}
+    const y=scrollY;render(true);scrollTo(0,y);return}
   if(a==='wa'){marcarEnviado(id).catch(()=>{});if(b.closest('#sheet'))setTimeout(()=>{$('#sheet').innerHTML='';location.hash='pedidos';S.fEstado='abiertos';render(true)},300);return}
   if(a==='appHecho'){const p=S.pedidos.find(x=>x.id===id);if(!p||p.estado!=='pendiente')return;const go=b.dataset.go;
     w(()=>updateDoc(doc(db,'pedidos',id),{estado:'enviado',enviado:Date.now(),hist:hist(p,'lo cargó en '+appNom(prov(p.prov)))}),'Listo, quedó como enviado.').then(()=>{if(go){location.hash='pedidos';S.fEstado='abiertos'}}).catch(()=>{});return}
@@ -2500,7 +2511,9 @@ document.addEventListener('input',e=>{
     const k=ds.rec??ds.rrem;if(ds.rec!==undefined)d.items[+ds.rec].rec=t.value;if(ds.rrem!==undefined)d.items[+ds.rrem].rem=t.value;
     if(k!==undefined){const s=$(`#st-${id}-${k}`),i=p.items[+k],x=d.items[+k];if(s){s.textContent=stLabel2(i,x);s.className='st '+(stOk(i,x)?'ok':'bad')}}
     if(ds.cal!==undefined)d.items[+ds.cal].cal=t.value;if(ds.rnota!==undefined)d.items[+ds.rnota].nota=t.value;
-    if(ds.rf!==undefined)d[ds.rf]=t.value}
+    if(ds.rf!==undefined)d[ds.rf]=t.value;
+    if(ds.rtoj!==undefined)d.remitos[+ds.rtoj][ds.rtof]=t.value;
+    if(ds.rto!==undefined)d.items[+ds.rto].rto=+t.value}
 });
 document.addEventListener('change',e=>{
   if(e.target.matches?.('[data-gcfil]')){S.gcF=e.target.value;e.target.blur();render(true);return}
@@ -2529,7 +2542,7 @@ document.addEventListener('change',e=>{
   if(t.matches('input[data-dia]')){S.panelDia=t.value&&t.value<dayKey(Date.now())?t.value:null;t.blur();render(true)}
   if(t.matches('select[data-u]')){S.pedir.unit={...(S.pedir.unit||{}),[t.dataset.u]:t.value};const c=$('#pcount');if(c)c.textContent=countPedido()}
   if(t.matches('select[data-pv][data-f="canal"]')){S.catDraft.proveedores[+t.dataset.pv].canal=t.value;render(true);return}
-  if(t.matches('select[data-cal],select[data-pr],select[data-rf],select[data-xu]'))t.dispatchEvent(new Event('input',{bubbles:true}));
+  if(t.matches('select[data-cal],select[data-pr],select[data-rf],select[data-xu],select[data-rto]'))t.dispatchEvent(new Event('input',{bubbles:true}));
   if(t.matches('select[data-eq]'))w(()=>updateDoc(doc(db,'equipo',t.dataset.eq),{[t.dataset.f]:t.value,...(t.dataset.f==='rol'&&TODOS_ROLES.includes(t.value)?{local:'todos'}:{})})).catch(()=>{});
 });
 document.addEventListener('keydown',e=>{if(!e.target.matches('textarea[data-chatin]'))return;const box=$('#mentions');
@@ -2570,7 +2583,7 @@ function subscribe(){
 }
 try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')}catch(e){}
 // Versión de la app: si se publica una nueva, aparece el aviso para actualizar
-const APP_V='2026-12-02d';
+const APP_V='2026-12-02e';
 async function chequearVersion(){
   try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const APP_V='([^']+)'/);
     if(m&&m[1]!==APP_V&&!document.querySelector('#nuevaV')){const d=document.createElement('button');d.id='nuevaV';d.dataset.act='recargar';d.innerHTML='✨ Hay una versión nueva de la app · <b>Actualizar</b>';document.body.appendChild(d)}}catch(e){}
