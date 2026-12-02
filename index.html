@@ -806,9 +806,20 @@ function mpGuardar(now){const dia=rvDia(),id=mpId(rvLoc(),dia),M=S.plano?.mesas|
 const mpRes=(dia)=>rvActivas(rvLista('resto',dia));
 const mpDeMesa=(n,dia)=>mpRes(dia).filter(r=>String(r.mesa||'')===String(n));
 function mpMesaSVG(m,dia){const R=mpDeMesa(m.n,dia),occ=R.length,pers=R.reduce((s,r)=>s+num(r.personas),0),sel=S.mpSel===m.id;
-  const fill=occ?(R.every(r=>r.conf)?'#1f7a3a':'#c58a17'):m.f==='living'?'#5b4a7a':'#f4efe6',ink=occ||m.f==='living'?'#fff':'#17130f';
+  const sillon=m.f==='living'||m.f==='medialuna';
+  const fill=occ?(R.every(r=>r.conf)?'#1f7a3a':'#c58a17'):sillon?'#5b4a7a':'#f4efe6',ink=occ||sillon?'#fff':'#17130f';
   const st=`stroke="${sel?'#2f6fd6':'#17130f'}" stroke-width="${sel?6:2.5}"`;
   // Living: dibujo de un sillón (respaldo, apoyabrazos y almohadones)
+  // Sillón medialuna: respaldo curvo (arco) con el asiento por dentro
+  if(m.f==='medialuna'){const x0=m.x-m.w/2,y0=m.y-m.h/2,W=m.w,H=m.h,yb=y0+H,rx=W/2,ry=H,t=Math.max(14,Math.min(W,H)*.22),s2=Math.max(12,t*.9),sc=occ?fill:'#8e7bb3',dk=occ?'rgba(0,0,0,.28)':'#5b4a7a';
+    const banda=(o,g)=>`M${x0+o} ${yb} A${rx-o} ${ry-o} 0 0 1 ${x0+W-o} ${yb} L${x0+W-o-g} ${yb} A${rx-o-g} ${ry-o-g} 0 0 0 ${x0+o+g} ${yb} Z`;
+    const fs2=Math.max(15,Math.min(28,Math.min(W,H)*.3)),nom2=occ?R.map(r=>String(r.nombre||'').split(' ')[0]).join(' / '):m.etq||'';
+    return `<g class="pl-m" data-plm="${m.id}" transform="rotate(${m.r||0} ${m.x} ${m.y})">
+    <rect x="${x0}" y="${y0}" width="${W}" height="${H}" fill="transparent"/>
+    <path d="${banda(0,t+s2)}" fill="${dk}" ${st}/>
+    <path d="${banda(t,s2)}" fill="${sc}"/>
+    <text x="${m.x}" y="${yb-Math.max(4,(H-t-s2)*.35)}" text-anchor="middle" font-size="${fs2}" font-weight="700" fill="#17130f" font-family="Barlow,Arial,sans-serif">${esc(m.n)}</text>
+    ${nom2||m.cap?`<text x="${m.x}" y="${yb+19}" text-anchor="middle" font-size="17" font-weight="700" fill="#17130f" font-family="Barlow,Arial,sans-serif" paint-order="stroke" stroke="#fff" stroke-width="4">${esc((nom2?nom2+(occ?' · '+pers:''):'')||(m.cap?m.cap+' pers.':''))}</text>`:''}</g>`}
   if(m.f==='living'){const x0=m.x-m.w/2,y0=m.y-m.h/2,W=m.w,H=m.h,bk=Math.max(12,H*.3),ar=Math.max(10,W*.14),sc=occ?fill:'#8e7bb3',dk=occ?'rgba(0,0,0,.28)':'#5b4a7a',nc=Math.max(1,Math.round((W-2*ar)/Math.max(34,H*.6)));
     const cw=(W-2*ar)/nc,fs2=Math.max(15,Math.min(28,Math.min(W,H)*.32)),nom2=occ?R.map(r=>String(r.nombre||'').split(' ')[0]).join(' / '):m.etq||'';
     return `<g class="pl-m" data-plm="${m.id}" transform="rotate(${m.r||0} ${m.x} ${m.y})">
@@ -839,11 +850,11 @@ function vRvPlano(){const dia=rvDia();mpEnsure(dia);
 function mpMesaSheet(id){const m=(S.plano?.mesas||[]).find(x=>x.id===id);if(!m)return;const sc=$('#sheet .sheet>div')?.scrollTop||0;const dia=rvDia(),R=mpDeMesa(m.n,dia),otras=mpRes(dia).filter(r=>String(r.mesa||'')!==String(m.n));
   $('#sheet').innerHTML=`<div class="sheet" data-act="closeSheet"><div><h3>Mesa ${esc(m.n)}</h3>
   <div class="row" style="gap:10px;flex-wrap:wrap"><label style="flex:1;min-width:110px">Número<input id="mpN" value="${esc(m.n)}" inputmode="numeric"></label><label style="flex:1;min-width:110px">Personas (opcional)<input id="mpCap" value="${esc(m.cap||'')}" inputmode="numeric"></label></div>
-  <label>Forma</label><div class="rv-chs">${[['cuad','Cuadrada'],['redonda','Redonda'],['larga','Larga'],['living','🛋 Living']].map(([k,t])=>`<button class="rv-ch ${m.f===k?'ok':''}" data-act="mpForma" data-id="${k}">${t}</button>`).join('')}</div>
+  <label>Forma</label><div class="rv-chs">${[['cuad','Cuadrada'],['redonda','Redonda'],['larga','Larga'],['living','🛋 Living'],['medialuna','🌙 Sillón medialuna']].map(([k,t])=>`<button class="rv-ch ${m.f===k?'ok':''}" data-act="mpForma" data-id="${k}">${t}</button>`).join('')}</div>
   <label>Tamaño <small class="meta">(ancho ${Math.round(m.w)} · largo ${Math.round(m.h)}${m.r?' · girada '+m.r+'°':''})</small></label>
   <div style="background:#fff;border-radius:10px;display:flex;justify-content:center;align-items:center;height:130px;margin:4px 0 8px"><svg viewBox="${m.x-130} ${m.y-65} 260 130" style="height:126px;width:100%">${mpMesaSVG({...m,id:'prev'},rvDia()).replace('class="pl-m" data-plm="prev"','')}</svg></div>
   <div class="rv-chs"><button class="rv-ch" data-act="mpTam" data-id="w-">− ancho</button><button class="rv-ch" data-act="mpTam" data-id="w+">+ ancho</button><button class="rv-ch" data-act="mpTam" data-id="h-">− largo</button><button class="rv-ch" data-act="mpTam" data-id="h+">+ largo</button><button class="rv-ch" data-act="mpTam" data-id="rot">Girar</button></div>
-  ${m.f==='living'?`<label>Nombre del living / evento<input id="mpEtq" value="${esc(m.etq||'')}" placeholder="Ej: Cumple Sofi"></label>`:''}
+  ${m.f==='living'||m.f==='medialuna'?`<label>Nombre del living / evento<input id="mpEtq" value="${esc(m.etq||'')}" placeholder="Ej: Cumple Sofi"></label>`:''}
   <label>Sector<select id="mpSec">${rvSects().map(x=>`<option ${(m.sec||mpSectorDe(m.x,m.y))===x?'selected':''}>${esc(x)}</option>`).join('')}</select></label>
   <label>Reserva en esta mesa</label>${R.length?R.map(r=>`<div class="row" style="justify-content:space-between;margin:4px 0"><span><b>${esc(r.nombre)}</b> · ${esc(r.personas)} pers.${r.hora?' · '+esc(rvHora(r.hora)):''}</span><button class="rv-ch del" data-act="mpQuitar" data-id="${r.id}">Sacar</button></div>`).join(''):'<p class="meta">Libre</p>'}
   ${otras.length?`<select id="mpSentar"><option value="">+ Sentar una reserva acá…</option>${otras.sort(rvOrd).map(r=>`<option value="${r.id}">${esc(r.nombre)} · ${esc(r.personas)} pers.${r.mesa?' (ahora mesa '+esc(r.mesa)+')':''}</option>`).join('')}</select>`:''}
@@ -876,7 +887,7 @@ async function mpAccion(a,b,id){const M=S.plano?.mesas||[],m=M.find(x=>x.id===([
     for(const r of mpRes(rvDia()))if(r.mesa&&cambio[r.mesa])await updateDoc(doc(db,'reservas',r.id),{mesa:cambio[r.mesa]});await mpGuardar(true);render(true);return}
   if(a==='mpAsig'){S.mpAsig=id||null;S.mpMover=false;render(true);if(id)$('#mpWrap')?.scrollIntoView({behavior:'smooth',block:'center'});return}
   if(!m)return;
-  if(a==='mpForma'){m.f=id;if(id==='larga'){m.w=Math.max(m.w,120);m.h=Math.min(m.h,50)}if(id==='living'){m.w=Math.max(m.w,160);m.h=Math.max(m.h,110)}mpGuardar();render(true);mpMesaSheet(m.id);return}
+  if(a==='mpForma'){m.f=id;if(id==='larga'){m.w=Math.max(m.w,120);m.h=Math.min(m.h,50)}if(id==='living'){m.w=Math.max(m.w,160);m.h=Math.max(m.h,110)}if(id==='medialuna'){m.w=Math.max(m.w,180);m.h=Math.max(m.h,100)}mpGuardar();render(true);mpMesaSheet(m.id);return}
   if(a==='mpTam'){if(id==='rot')m.r=((m.r||0)+45)%180;else{const k=id[0],d=id[1]==='+'?20:-20;m[k]=Math.max(24,Math.min(500,m[k]+d))}mpGuardar();render(true);mpMesaSheet(m.id);return}
   if(a==='mpQuitar'){await updateDoc(doc(db,'reservas',id),{mesa:'',editado:Date.now(),editadoPor:S.uid});const r=S.res.find(x=>x.id===id);if(r)r.mesa='';render(true);mpMesaSheet(m.id);return}
   if(a==='mpDup'){const nm={...m,id:'m'+Date.now().toString(36),n:String(Math.max(0,...M.map(x=>num(x.n)))+1),x:Math.min(PL_W-30,m.x+m.w+16),etq:''};M.push(nm);mpGuardar(true);render(true);mpMesaSheet(nm.id);return}
@@ -2639,7 +2650,7 @@ function subscribe(){
 }
 try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')}catch(e){}
 // Versión de la app: si se publica una nueva, aparece el aviso para actualizar
-const APP_V='2026-12-02l';
+const APP_V='2026-12-02m';
 async function chequearVersion(){
   try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const APP_V='([^']+)'/);
     if(m&&m[1]!==APP_V&&!document.querySelector('#nuevaV')){const d=document.createElement('button');d.id='nuevaV';d.dataset.act='recargar';d.innerHTML='✨ Hay una versión nueva de la app · <b>Actualizar</b>';document.body.appendChild(d)}}catch(e){}
