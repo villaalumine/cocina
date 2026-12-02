@@ -238,7 +238,11 @@ const SOPORTE='5492236918566';
 const sopLink=()=>'https://wa.me/'+SOPORTE+'?text='+encodeURIComponent(`Hola Matías, soy ${me()?.nombre||''}. Tengo una consulta sobre la app de cocina: `);
 const UNIDADES=['kg','u','caja','bolsa','cajón','bulto'];
 const uTxt=u=>u==='u'?'unidad':u;
-const unidadesDe=loc=>loc==='mara'?['u','caja']:UNIDADES;
+const U_PL={unidad:'unidades',caja:'cajas',botella:'botellas',bulto:'bultos',bolsa:'bolsas','cajón':'cajones'};
+const uFull=(u,n)=>{const t=uTxt(String(u||'').trim()||'u');return num(n)===1?t:(U_PL[t]||t)}; // nombre completo, sin abreviar
+const unidadesDe=loc=>loc==='mara'?['botella','bulto']:UNIDADES;
+const MARA_U={u:'botella',unidad:'botella',caja:'bulto'};const nu=(loc,u)=>loc==='mara'&&MARA_U[u]||u; // en Mara: botella y bulto
+const marafy=c=>{const pm=new Set((c.proveedores||[]).filter(p=>p.local==='mara').map(p=>p.id));(c.productos||[]).forEach(p=>{if(pm.has(p.prov)&&MARA_U[p.unidad])p.unidad=MARA_U[p.unidad]});return c};
 const ROLES=['Gerente','Encargado/a','Administración','Recepción','RRPP','Mantenimiento','Jefe/a de cocina','Jefe/a de pedidos','Cocinero/a','Bartender'];
 const NIVEL={'Gerente':2,'Encargado/a':2,'Administración':2,'Jefe/a de cocina':3,'Jefe/a de pedidos':3,'Jefe/a de barra':3};
 const lvl=()=>S.owner?1:(NIVEL[me()?.rol]||4);
@@ -285,14 +289,14 @@ const lowList=loc=>prods().filter(p=>minOf(p,loc)>0&&stockOf(loc,p.id)<minOf(p,l
 const inLocal=p=>uni()?(!S.fLoc||S.fLoc==='todos'||p.local===S.fLoc):p.local===workLocal();
 
 function msgText(p){
-  const L=[`*Pedido ${locName(p.local)}* · ${fecha(p.creado)}`,'Hola! Te paso el pedido:',...p.items.map(i=>`• ${fmt(i.cant)} ${i.unidad} ${i.nombre}`)];
+  const L=[`*Pedido ${locName(p.local)}* · ${fecha(p.creado)}`,'Hola! Te paso el pedido:',...p.items.map(i=>`• ${fmt(i.cant)} ${uFull(i.unidad,i.cant)} ${i.nombre}`)];
   if(p.nota)L.push('','Nota: '+p.nota);
   L.push('','Gracias! '+nameOf(p.por));return L.join('\n');
 }
 const esApp=pv=>pv?.canal==='app';
 const appNom=pv=>pv?.appNombre||'la aplicación';
 const appLink=pv=>{let u=String(pv?.appLink||'').trim();if(u&&!/^https?:\/\//.test(u))u='https://'+u;return u};
-function listaApp(p){return p.items.map(i=>`${fmt(i.cant)} ${uTxt(i.unidad)} · ${i.nombre}`).join('\n')}
+function listaApp(p){return p.items.map(i=>`${fmt(i.cant)} ${uFull(i.unidad,i.cant)} · ${i.nombre}`).join('\n')}
 function envioBtn(p,flex){const pv=prov(p.prov),st=flex?' style="flex:1"':'';
   if(esApp(pv))return `${appLink(pv)?`<a class="btn app"${st} href="${esc(appLink(pv))}" target="_blank" rel="noopener">📲 Abrir ${esc(appNom(pv))}</a>`:''}${p.estado==='pendiente'?`<button class="pri"${st} data-act="appHecho" data-id="${p.id}">✅ Ya lo cargué en ${esc(appNom(pv))}</button>`:''}`;
   return `<a class="btn wa"${st} href="${esc(waLink(p))}" target="_blank" rel="noopener" data-act="wa" data-id="${p.id}">${p.estado==='pendiente'?'Enviar':'Reenviar'} por WhatsApp</a>`;}
@@ -434,9 +438,9 @@ function vPedir(){
     const vis=list.filter(p=>!q||p.nombre.toLowerCase().includes(q)||num(d.qty[p.id])>0);
     return vis.map(p=>{const st=stockOf(loc,p.id),mn=minOf(p,loc),low=mn>0&&st<mn;const h=p.cat&&p.cat!==last?`<h4 class="rubro">${esc(p.cat)}</h4>`:'';last=p.cat||last;
     return `${h}<div class="pitem ${low?'low':''}" data-n="${esc(p.nombre.toLowerCase())}"><div>${esc(p.nombre)}<small>Hay ${fmt(st)} ${esc(p.unidad)}${mn?` · mínimo ${fmt(mn)}`:''}${p.precio?` · ${money(p.precio)}/${esc(p.unidad)}`:''}${p.info?` · ${esc(infoTxt(p,1))}`:''}</small>${yaPidieron(loc,p.id,d)}</div>
-  <div class="qbox"><input inputmode="decimal" aria-label="Cantidad ${esc(p.nombre)}" data-q="${p.id}" value="${esc(d.qty[p.id]||'')}" placeholder="0"><select class="usel" data-u="${p.id}" aria-label="Unidad ${esc(p.nombre)}">${(loc==='mara'?unidadesDe(loc):[...new Set([p.unidad,d.unit?.[p.id],...UNIDADES].filter(Boolean))]).map(u=>`<option value="${esc(u)}" ${(d.unit?.[p.id]||p.unidad)===u?'selected':''}>${esc(uTxt(u))}</option>`).join('')}</select></div></div>`}).join('')||(q?'<p class="empty">No hay productos con ese nombre.</p>':'<p class="empty">Este proveedor no tiene productos cargados.</p>')})()}</div>
+  <div class="qbox"><input inputmode="decimal" aria-label="Cantidad ${esc(p.nombre)}" data-q="${p.id}" value="${esc(d.qty[p.id]||'')}" placeholder="0"><select class="usel" data-u="${p.id}" aria-label="Unidad ${esc(p.nombre)}">${(loc==='mara'?unidadesDe(loc):[...new Set([p.unidad,d.unit?.[p.id],...UNIDADES].filter(Boolean))]).map(u=>`<option value="${esc(u)}" ${nu(loc,d.unit?.[p.id]||p.unidad)===u?'selected':''}>${esc(uTxt(u))}</option>`).join('')}</select></div></div>`}).join('')||(q?'<p class="empty">No hay productos con ese nombre.</p>':'<p class="empty">Este proveedor no tiene productos cargados.</p>')})()}</div>
   <h3 style="margin:22px 0 8px;font-size:19px">Algo que no está en la lista</h3>
-  ${d.extra.map((x,k)=>`<div class="row" style="margin-bottom:8px"><input style="flex:3 1 150px" placeholder="Producto" data-xn="${k}" value="${esc(x.n)}"><input style="flex:1 1 70px" inputmode="decimal" placeholder="Cant." data-xq="${k}" value="${esc(x.q)}"><select style="flex:1 1 84px" data-xu="${k}" aria-label="Unidad">${(loc==='mara'?unidadesDe(loc):[...new Set([x.u||'kg',...UNIDADES])]).map(u=>`<option value="${u}" ${(x.u||'kg')===u?'selected':''}>${uTxt(u)}</option>`).join('')}</select></div>`).join('')}
+  ${d.extra.map((x,k)=>`<div class="row" style="margin-bottom:8px"><input style="flex:3 1 150px" placeholder="Producto" data-xn="${k}" value="${esc(x.n)}"><input style="flex:1 1 70px" inputmode="decimal" placeholder="Cant." data-xq="${k}" value="${esc(x.q)}"><select style="flex:1 1 84px" data-xu="${k}" aria-label="Unidad">${(loc==='mara'?unidadesDe(loc):[...new Set([x.u||'kg',...UNIDADES])]).map(u=>`<option value="${u}" ${nu(loc,x.u||(loc==='mara'?'botella':'kg'))===u?'selected':''}>${uTxt(u)}</option>`).join('')}</select></div>`).join('')}
   <button data-act="addExtra">+ Agregar otro</button></section>
   <aside><div class="panel"><label for="pnota">${canSend()?'Nota para el proveedor':'Nota para el '+jefeTxt(loc)}</label><textarea id="pnota" data-pnota placeholder="Entregar antes de las 10, por la puerta de Falucho…">${esc(d.nota)}</textarea>
   <p class="meta" id="pcount" style="margin:12px 0">${countPedido()}</p>
@@ -1900,8 +1904,8 @@ async function recGuardar(){
     S.recEdit=false;S.recDraft=null;toast('Receta guardada.');render(true)}catch(e){S.note=errMsg(e);render(true)}
 }
 function pedidoItems(){const d=S.pedir;
-  return [...prods().filter(p=>p.prov===d.prov&&num(d.qty[p.id])>0).map(p=>{const u=d.unit?.[p.id]||p.unidad;return {pid:p.id,nombre:p.nombre,unidad:u,cant:num(d.qty[p.id]),...(p.precio&&u===p.unidad?{precio:p.precio}:{})}}),
-    ...d.extra.filter(x=>x.n.trim()&&num(x.q)>0).map(x=>({pid:null,nombre:x.n.trim(),unidad:x.u.trim()||'u',cant:num(x.q)}))]}
+  return [...prods().filter(p=>p.prov===d.prov&&num(d.qty[p.id])>0).map(p=>{const u=nu(pedLoc(),d.unit?.[p.id]||p.unidad);return {pid:p.id,nombre:p.nombre,unidad:u,cant:num(d.qty[p.id]),...(p.precio&&u===nu(pedLoc(),p.unidad)?{precio:p.precio}:{})}}),
+    ...d.extra.filter(x=>x.n.trim()&&num(x.q)>0).map(x=>({pid:null,nombre:x.n.trim(),unidad:nu(pedLoc(),x.u.trim()||'u'),cant:num(x.q)}))]}
 function countPedido(){const its=pedidoItems(),n=its.length,tot=its.reduce((a,i)=>a+(i.precio||0)*i.cant,0);return n?`${n} producto${n>1?'s':''} en el pedido${tot?` · estimado ${money(tot)} según lista`:''}`:'Todavía no cargaste cantidades'}
 
 function pedFiltrados(){
@@ -1931,13 +1935,13 @@ function vAgregar(p){
   return `<div class="panel agregar"><h3>Agregar al pedido</h3><p class="meta">Cargá solo lo que te olvidaste. ${p.estado==='enviado'?'Después se abre WhatsApp con un mensaje para el proveedor con lo agregado.':'Se suma al pedido antes de mandarlo.'}</p>
   <input type="search" data-buscar placeholder="Buscar producto…" aria-label="Buscar producto" style="margin:8px 0">
   ${list.map(x=>`<div class="pitem" data-n="${esc(x.nombre.toLowerCase())}"><div>${esc(x.nombre)}${p.items.some(i=>i.pid===x.id)?`<small>Ya en el pedido: ${fmt(p.items.filter(i=>i.pid===x.id).reduce((s,i)=>s+num(i.cant),0))} ${esc(x.unidad)}</small>`:''}</div>
-  <div class="qbox"><input inputmode="decimal" aria-label="Agregar ${esc(x.nombre)}" data-aq="${x.id}" value="${esc(a.qty[x.id]||'')}" placeholder="0"><select class="usel" data-au="${x.id}" aria-label="Unidad">${[...new Set([x.unidad,...UNIDADES])].map(u=>`<option ${(a.unit[x.id]||x.unidad)===u?'selected':''}>${esc(u)}</option>`).join('')}</select></div></div>`).join('')}
+  <div class="qbox"><input inputmode="decimal" aria-label="Agregar ${esc(x.nombre)}" data-aq="${x.id}" value="${esc(a.qty[x.id]||'')}" placeholder="0"><select class="usel" data-au="${x.id}" aria-label="Unidad">${(p.local==='mara'?unidadesDe('mara'):[...new Set([x.unidad,...UNIDADES])]).map(u=>`<option ${nu(p.local,a.unit[x.id]||x.unidad)===u?'selected':''}>${esc(u)}</option>`).join('')}</select></div></div>`).join('')}
   <div class="row" style="margin-top:10px"><input style="flex:3 1 150px" placeholder="Otro producto" data-axn value="${esc(a.extra.n)}"><input style="flex:1 1 70px" inputmode="decimal" placeholder="Cant." data-axq value="${esc(a.extra.q)}"><select style="flex:1 1 84px" data-axu aria-label="Unidad">${UNIDADES.map(u=>`<option ${a.extra.u===u?'selected':''}>${u}</option>`).join('')}</select></div>
   <div class="row" style="margin-top:12px"><button class="pri" data-act="addOk" data-id="${p.id}">Agregar al pedido</button><button data-act="addCancel">Cancelar</button></div></div>`;
 }
 async function agregarItems(id){
   const p=S.pedidos.find(x=>x.id===id),a=S.agr[id];if(!p||!a||p.recepcion)return;
-  const nuevos=[...prods().filter(x=>x.prov===p.prov&&num(a.qty[x.id])>0).map(x=>{const u=a.unit[x.id]||x.unidad;return {pid:x.id,nombre:x.nombre,unidad:u,cant:num(a.qty[x.id]),...(x.precio&&u===x.unidad?{precio:x.precio}:{})}}),
+  const nuevos=[...prods().filter(x=>x.prov===p.prov&&num(a.qty[x.id])>0).map(x=>{const u=nu(p.local,a.unit[x.id]||x.unidad);return {pid:x.id,nombre:x.nombre,unidad:u,cant:num(a.qty[x.id]),...(x.precio&&u===x.unidad?{precio:x.precio}:{})}}),
     ...(a.extra.n.trim()&&num(a.extra.q)>0?[{pid:null,nombre:a.extra.n.trim(),unidad:a.extra.u||'u',cant:num(a.extra.q)}]:[])];
   if(!nuevos.length){S.note='Cargá al menos una cantidad para agregar.';render(true);return}
   const items=p.items.map(i=>({...i}));
@@ -2018,7 +2022,7 @@ async function avisarChat(room,txt,men=[]){
   }catch(e){console.warn('aviso chat',e)}
 }
 async function stockFaltante(p,signo){
-  const add={};faltantes(p).forEach(o=>{const i=o.i;if(!i.pid||(prod(i.pid)&&prod(i.pid).unidad!==i.unidad))return;add[i.pid]=(add[i.pid]??stockOf(p.local,i.pid))+signo*(num(i.cant)-o.x.rec)});
+  const add={};faltantes(p).forEach(o=>{const i=o.i;if(!i.pid||(prod(i.pid)&&nu(p.local,prod(i.pid).unidad)!==nu(p.local,i.unidad)))return;add[i.pid]=(add[i.pid]??stockOf(p.local,i.pid))+signo*(num(i.cant)-o.x.rec)});
   if(Object.keys(add).length)await setDoc(doc(db,'stock',p.local),{items:add,t:Date.now()},{merge:true});
 }
 async function faltaOk(id,modo,ok){
@@ -2296,7 +2300,7 @@ async function guardarRec(id){
   const dif=items.some((x,k)=>x.rec!==num(p.items[k].cant)||x.cal!=='bien'||(x.rem!==undefined&&x.rem!==x.rec));
   const rec={t:prev?.t||t,por:prev?.por||S.uid,items,monto:rtos.reduce((a,x)=>a+x.monto,0),nota:String(d.nota).trim(),nro:rtos.map(x=>x.nro).filter(Boolean).join(' / '),...(varios?{remitos:rtos}:{}),pago:d.pago||'',entrego:String(d.entrego).trim(),temp:String(d.temp).trim(),...(prev?{editado:t,editadoPor:S.uid}:{})};
   await w(()=>updateDoc(doc(db,'pedidos',id),{estado:dif?'diferencias':'recibido',recepcion:rec,hist:hist(p,prev?'editó la recepción':dif?'recibió con diferencias':'recibió todo OK')}));
-  const add={};p.items.forEach((i,k)=>{if(!i.pid||(prod(i.pid)&&prod(i.pid).unidad!==i.unidad))return;const delta=items[k].rec-num(prev?.items?.[k]?.rec);if(delta)add[i.pid]=stockOf(p.local,i.pid)+delta});
+  const add={};p.items.forEach((i,k)=>{if(!i.pid||(prod(i.pid)&&nu(p.local,prod(i.pid).unidad)!==nu(p.local,i.unidad)))return;const delta=items[k].rec-num(prev?.items?.[k]?.rec);if(delta)add[i.pid]=stockOf(p.local,i.pid)+delta});
   if(Object.keys(add).length)await w(()=>setDoc(doc(db,'stock',p.local),{items:add,t},{merge:true}));
   delete S.rec[id];render(true);
   if(!prev)push(`${dif?'⚠️ Llegó con diferencias':'✅ Pedido recibido'} · ${locName(p.local)}`,`${prov(p.prov)?.nombre||'Proveedor'}: recibió ${nameOf(S.uid)}${rec.monto?` · ${varios?rtos.length+' remitos':'remito'} ${money(rec.monto)}`:''}${dif?'\n'+p.items.map((i,k)=>{const x=items[k],df=x.rec-num(i.cant);return df!==0||x.cal!=='bien'?`• ${i.nombre}: ${df<0?'faltó '+fmt(-df)+' '+i.unidad:df>0?'sobró '+fmt(df)+' '+i.unidad:''}${x.cal!=='bien'?' calidad '+x.cal:''}`:''}).filter(Boolean).join('\n'):''}`,[dif?'warning':'white_check_mark']);
@@ -2573,7 +2577,7 @@ function subscribe(){
   let timer=setTimeout(()=>{S.note='Está tardando en cargar. Revisá la conexión.';render(true)},10000);
   const done=()=>{if(timer){clearTimeout(timer);timer=null;if(S.note.startsWith('Está tardando'))S.note=''}};
   const err=e=>{done();console.error(e);if(e.code==='permission-denied'){S.stage='blocked'}else{S.note='Se cortó la conexión con los datos. Recargá la página.'}render(true)};
-  S.subs.push(onSnapshot(doc(db,'cfg','catalogo'),s=>{S.cat=s.exists()?s.data():{...SEED,proveedores:[],productos:[]};if(S.catDraft&&S.view!=='catalogo')S.catDraft=null;done();render()},err));
+  S.subs.push(onSnapshot(doc(db,'cfg','catalogo'),s=>{S.cat=marafy(s.exists()?s.data():{...SEED,proveedores:[],productos:[]});if(S.catDraft&&S.view!=='catalogo')S.catDraft=null;done();render()},err));
   S.subs.push(onSnapshot(query(collection(db,'pedidos'),orderBy('creado','desc'),limit(300)),s=>{S.pedidos=s.docs.map(d=>({id:d.id,...d.data()}));render()},err));
   S.subs.push(onSnapshot(query(collection(db,'solicitudes'),orderBy('creado','desc'),limit(300)),s=>{S.sols=s.docs.map(d=>({id:d.id,...d.data()}));render()},e=>console.warn('sols',e)));
   if(S.owner)S.subs.push(onSnapshot(collection(db,'claves'),s=>{S.claves={};s.docs.forEach(d=>S.claves[d.id]=d.data().clave);render()},e=>console.warn('claves',e)));
@@ -2583,7 +2587,7 @@ function subscribe(){
 }
 try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')}catch(e){}
 // Versión de la app: si se publica una nueva, aparece el aviso para actualizar
-const APP_V='2026-12-02e';
+const APP_V='2026-12-02g';
 async function chequearVersion(){
   try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const APP_V='([^']+)'/);
     if(m&&m[1]!==APP_V&&!document.querySelector('#nuevaV')){const d=document.createElement('button');d.id='nuevaV';d.dataset.act='recargar';d.innerHTML='✨ Hay una versión nueva de la app · <b>Actualizar</b>';document.body.appendChild(d)}}catch(e){}
