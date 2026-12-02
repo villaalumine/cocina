@@ -203,6 +203,7 @@ body[data-sec=villa] .top .out,body[data-sec=mara] .top .out{color:inherit;borde
 .pe-m{display:block;font-size:13px;color:var(--mute);margin-top:2px}
 .pe-fil{display:flex;align-items:center;gap:10px;font-weight:700;margin-bottom:10px}.pe-fil select{flex:1;font-weight:600}
 .pe-xls{width:100%;margin-bottom:12px;font-weight:700}
+.rv-mesa input{border:1px solid var(--line);border-radius:8px;padding:4px 2px;font:inherit;font-weight:700;margin:0 4px}.rv-mesa-ok{padding:4px 10px;min-height:0;border-radius:8px;font-weight:800}
 .rr-list{display:flex;flex-direction:column;gap:10px}.rr-li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:8px}.rr-li-n{text-align:left;font-weight:600;font-size:16px;background:none;border:0;padding:8px 4px}.rr-li .rr-ord{grid-column:1/-1}
 .gr-entrar{display:flex;align-items:center;gap:10px;width:100%;text-align:left;margin:4px 0 14px;padding:14px;font-size:22px}.gr-entrar b{font-size:17px}.gr-entrar small{flex:1;font-size:13px;opacity:.75}.gr-entrar span{font-size:22px;opacity:.6}.gr-dirs{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}.gr-dir{display:flex;gap:8px;align-items:center;text-align:left;padding:14px 12px;font-size:20px}.gr-dir span{font-size:15px;font-weight:600}a.rr-main{color:inherit;text-decoration:none;border:1px solid var(--line);border-radius:12px}a.rr-send{text-align:center;text-decoration:none}
 .rr-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}.rr-card{display:flex;flex-direction:column;gap:6px}.rr-main{display:flex;flex-direction:column;gap:6px;padding:6px;text-align:left;align-items:stretch}.rr-main img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:8px;display:block}.rr-noimg{display:flex;align-items:center;justify-content:center;aspect-ratio:3/4;font-size:40px;background:rgba(0,0,0,.05);border-radius:8px}.rr-main b{font-size:15px;line-height:1.2}.rr-send{font-size:14px;padding:8px 6px}.rr-ord{gap:6px;flex-wrap:nowrap}.rr-ord button{flex:1;padding:6px 4px;min-height:36px;font-size:13px;white-space:nowrap}.rr-ord button:last-child{flex:2}
@@ -641,16 +642,17 @@ const canResEd=()=>S.owner||['Administración','Encargado/a','Recepción'].inclu
 const esRecep=()=>!S.owner&&me()?.rol==='Recepción';
 const canResCfg=()=>S.owner||me()?.rol==='Administración';
 const RV_MENUS=[['carta','A la carta'],['finger','Finger food'],['fingerInv','Finger food invitación'],['pasos','Menú pasos'],['sushi','Menú sushi']];
-const RV_MENUS_V=[['carta','A la carta'],['granhotel','Desayuno Gran Hotel'],['merienda11','Merienda 1+1'],['trattoria','Trattoria']];
+const RV_MENUS_V=[['carta','A la carta'],['granhotel','Desayuno Gran Hotel'],['trattoria','Trattoria']];
+const RV_MENUS_OLD=[['merienda11','Merienda 1+1']]; // ya no se ofrece, pero se lee en reservas viejas
 const rvMenus=l=>(l||rvLoc())==='villa'?RV_MENUS_V:RV_MENUS;
 const RV_SUSHI=[['suSushi','Sushi'],['suChow','Chow mein'],['suBondiola','Bondiola'],['suInv','Sushi invitación']];
-const rvMC=r=>{const m=r.menuCant||{},e=Object.entries(m).filter(([k,v])=>num(v)>0);if(e.length){const o=[...RV_MENUS,...RV_MENUS_V].map(x=>x[0]);e.sort((a,b)=>o.indexOf(a[0])-o.indexOf(b[0]));return Object.fromEntries(e.map(([k,v])=>[k,num(v)]))}return r.menu?{[r.menu]:num(r.personas)||0}:{}};
+const rvMC=r=>{const m=r.menuCant||{},e=Object.entries(m).filter(([k,v])=>num(v)>0);if(e.length){const o=[...RV_MENUS,...RV_MENUS_V,...RV_MENUS_OLD].map(x=>x[0]);e.sort((a,b)=>o.indexOf(a[0])-o.indexOf(b[0]));return Object.fromEntries(e.map(([k,v])=>[k,num(v)]))}return r.menu?{[r.menu]:num(r.personas)||0}:{}};
 const rvMenuStr=r=>{const e=Object.entries(rvMC(r));if(e.length===1&&e[0][1]===num(r.personas))return rvMenuTxt(e[0][0]);return e.map(([k,n])=>`${n} ${rvMenuTxt(k).toLowerCase()}`).join(' · ')};
 const rvSinMenu=r=>Math.max(0,num(r.personas)-Object.values(rvMC(r)).reduce((a,b)=>a+b,0));
 const rvSolo=r=>Object.keys(rvMC(r)).length===1;
 const rvSushiTxt=r=>(rvMC(r).sushi||0)>0?RV_SUSHI.filter(([k])=>num(r[k])>0).map(([k,t])=>`${num(r[k])} ${t.toLowerCase()}`).join(' · '):'';
 const RV_DIET=[['celiaco','','Sin TACC'],['vegetariano','','Vegetariano'],['vegano','','Vegano']];
-const rvMenuTxt=k=>([...RV_MENUS,...RV_MENUS_V].find(m=>m[0]===k)||[])[1]||'';
+const rvMenuTxt=k=>([...RV_MENUS,...RV_MENUS_V,...RV_MENUS_OLD].find(m=>m[0]===k)||[])[1]||'';
 const rvDietTxt=r=>RV_DIET.filter(([k])=>num(r[k])>0).map(([k,i,t])=>`${num(r[k])} ${t.toLowerCase().replace('tacc','TACC')}`).join(' · ');
 const RV_QUIEN=['Mara Reservas','Reservas Villa Aluminé','Mica','Matías Cochi','Mossstro','Quimey','Joni','Fran Ludueña','Manu','Leo Lucente','Fran Cochi','Polaco','Palomo','Cristian Fasiglione','Tato','Jaqueline','Luchoivan','Juan Argibay','Pedro','Trompeta'];
 const RV_TIPOS={resto:['','Restaurante'],vip:['','Mesas boliche'],an:['','Año Nuevo']};
@@ -707,7 +709,7 @@ function rvCard(r){
     ch.push(`<button class="rv-ch ${r.conf?'ok':'pe'}" data-act="rvTog" data-id="${r.id}" data-k="conf">${r.conf?'✓ Confirmado':'Confirmado'}</button>`);
     ch.push(`<button class="rv-ch del" data-act="rvElim" data-id="${r.id}">Eliminar</button>`);
     ch.push(`<label class="rv-ch rv-mesa${r.sectorV?' ok':''}">Sector <select data-rvsect="${r.id}" aria-label="Sector de ${esc(r.nombre||'')}"><option value="">–</option>${[...new Set([...rvSects(r.local),...(r.sectorV?[r.sectorV]:[])])].map(x=>`<option ${r.sectorV===x?'selected':''}>${esc(x)}</option>`).join('')}</select></label>`);
-    if(r.tipo!=='an')ch.push(`<label class="rv-ch rv-mesa${r.mesa?' ok':''}">Mesa <select data-rvmesa="${r.id}" aria-label="Número de mesa de ${esc(r.nombre||'')}"><option value="">–</option>${Array.from({length:60},(_,i)=>i+1).map(n=>`<option ${String(r.mesa)===String(n)?'selected':''}>${n}</option>`).join('')}${r.mesa&&!(num(r.mesa)>=1&&num(r.mesa)<=60)?`<option selected>${esc(r.mesa)}</option>`:''}</select></label>`);
+    ch.push(`<span class="rv-ch rv-mesa${r.mesa?' ok':''}">Mesa <input data-rvmesain="${r.id}" value="${esc(r.mesa||'')}" inputmode="numeric" maxlength="6" placeholder="–" aria-label="Número de mesa de ${esc(r.nombre||'')}" style="width:4.2em;text-align:center"><button type="button" class="rv-mesa-ok" data-act="rvMesaOk" data-id="${r.id}" aria-label="Confirmar mesa">✓</button></span>`);
     acts=canResEd()?`<div class="rv-chs">${ch.join('')}</div>`:'';
   }
   const info=[r.mesa?`<b class="rv-h">Mesa ${esc(r.mesa)}</b>`:'',vip?'':r.hora?`<b class="rv-h">${esc(rvHora(r.hora))}</b>`:'',`<b>${esc(r.nombre||'(sin nombre)')}</b>`,`${esc(r.personas||'?')} pers.`].filter(Boolean).join(' · ')+(!vip&&rvMenuStr(r)?` <span class="rv-menu">${esc(rvMenuStr(r))}</span>`:'')+(r.sectorV?` <span class="rv-menu rv-sec">${esc(r.sectorV)}</span>`:'');
@@ -1378,7 +1380,10 @@ async function rvAccion(a,b,id){
       if(d.tipo==='an'){d.fecha=AN_F;d.hora='';d.precioPP=num(d.precioPP)||AN_PRECIOS[AN_PRECIOS.length-1];d.adultos=num(d.adultos);d.men413=num(d.men413);d.men03=num(d.men03);d.personas=String(d.adultos+d.men413+d.men03);d.sena=d.senaMan&&num(d.sena)?num(d.sena):Math.round(anTotal(d)/2)}
       const mcS=Object.fromEntries(Object.entries(d.menuCant||{}).filter(([k,v])=>num(v)>0).map(([k,v])=>[k,num(v)]));if(d.tipo==='resto'){d.menuCant=mcS;d.menu=Object.keys(mcS).length===1?Object.keys(mcS)[0]:''}
       const o={...d,precioPP:num(d.precioPP),...Object.fromEntries(RV_SUSHI.map(([k])=>[k,num(mcS.sushi)>0?num(d[k]):0])),celiaco:num(d.celiaco),vegetariano:num(d.vegetariano),vegano:num(d.vegano),nombre:d.nombre.trim(),personas:String(d.personas||'').trim(),tel:String(d.tel||'').trim(),sena:num(d.sena),precio:num(d.precio),consumo:num(d.consumo),local:rvLoc(),editado:Date.now(),editadoPor:S.uid};
-      let rid=S.rvId;if(S.rvId){await updateDoc(doc(db,'reservas',S.rvId),o)}else{o.creado=Date.now();o.por=S.uid;o.estado='activa';rid=(await addDoc(collection(db,'reservas'),o)).id}
+      delete o._nid;let rid=S.rvId;if(S.rvId){await updateDoc(doc(db,'reservas',S.rvId),o)}else{
+        // la reserva nueva tiene un número fijo desde el primer intento: si se toca Guardar dos veces o se reintenta, se guarda la misma, nunca otra
+        d._nid=d._nid||doc(collection(db,'reservas')).id;rid=d._nid;o.creado=d._creado=d._creado||Date.now();o.por=S.uid;o.estado='activa';delete o._creado;
+        await setDoc(doc(db,'reservas',rid),o);S.rvId=rid}
       const cf=S.rvCompFile;S.rvCompFile=null;if(cf)await rvComprobante(cf,rid,{...o,id:rid});
       S.rvDia=d.fecha;S.rvTipo=d.tipo;S.rvD=null;S.rvId=null;if(!cf)toast('Reserva guardada.');render(true);
       }finally{S.rvSaving=false;if(b.isConnected){b.disabled=false;b.textContent=bt0}}return}
@@ -1386,6 +1391,8 @@ async function rvAccion(a,b,id){
     if(a==='rvBorrar'){if(!confirm('¿Eliminar esta reserva? Se borra para todos.'))return;await deleteDoc(doc(db,'reservas',S.rvId));deleteDoc(doc(db,'reservas','c_'+S.rvId)).catch(()=>{});S.rvD=null;S.rvId=null;toast('Reserva borrada.');render(true);return}
     if(a==='rvTog'){const r=S.res.find(x=>x.id===id),k=b.dataset.k;await updateDoc(doc(db,'reservas',id),{[k]:!r[k],[k+'T']:Date.now(),[k+'Por']:S.uid});return}
     if(a==='rvMsg'){updateDoc(doc(db,'reservas',id),{[b.dataset.k]:Date.now()}).catch(()=>{});return}
+    if(a==='rvMesaOk'){const inp=document.querySelector(`[data-rvmesain="${id}"]`),v=String(inp?.value||'').trim();inp?.blur();
+      await updateDoc(doc(db,'reservas',id),{mesa:v,editado:Date.now(),editadoPor:S.uid});toast(v?'Mesa '+v+' asignada.':'Mesa quitada.');render(true);return}
     if(a==='rvVer'){rvVer(id);return}
     if(a==='rvCamareros'){const t=b.textContent;b.disabled=true;b.textContent='Armando planilla…';try{await rvCamarerosPDF(rvDia())}finally{b.disabled=false;b.textContent=t}return}
     if(a==='rvListaPDF'){const t=b.textContent;b.textContent='Armando PDF…';try{await rvListaPDF(rvDia())}finally{b.textContent=t}return}
@@ -2650,7 +2657,7 @@ function subscribe(){
 }
 try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')}catch(e){}
 // Versión de la app: si se publica una nueva, aparece el aviso para actualizar
-const APP_V='2026-12-02n';
+const APP_V='2026-12-02o';
 async function chequearVersion(){
   try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const APP_V='([^']+)'/);
     if(m&&m[1]!==APP_V&&!document.querySelector('#nuevaV')){const d=document.createElement('button');d.id='nuevaV';d.dataset.act='recargar';d.innerHTML='✨ Hay una versión nueva de la app · <b>Actualizar</b>';document.body.appendChild(d)}}catch(e){}
