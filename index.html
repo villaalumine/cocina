@@ -380,7 +380,7 @@ function recDraft(p){
 function stLabel2(i,x){const d=num(x.rec)-num(i.cant),parts=[d===0?'Llegó justo':d<0?`Faltó ${fmt(-d)} ${i.unidad}`:`Sobró ${fmt(d)} ${i.unidad}`];if(String(x.rem).trim()!==''&&num(x.rem)!==num(x.rec))parts.push(`remito dice ${fmt(num(x.rem))}`);return parts.join(' · ')}
 const stOk=(i,x)=>num(x.rec)===num(i.cant)&&(String(x.rem).trim()===''||num(x.rem)===num(x.rec));
 function vRecView(p){
-  const r=p.recepcion,pg=PAGOS.find(x=>x[0]===(r.pago||''))?.[1]||'Sin indicar';
+  const r=p.recepcion,pg=r.pago?PAGOS.find(x=>x[0]===r.pago)?.[1]||'':'';
   return `<div class="panel recform"><h3>Recepción cerrada</h3><p class="meta">Recibió ${esc(nameOf(r.por))} el ${fecha(r.t)} a las ${hora(r.t)}${r.editado?` · corregida por ${esc(nameOf(r.editadoPor))} el ${fecha(r.editado)}`:''}.</p>
   <div class="rechead"><span>Producto</span><span>Remito</span><span>Llegó</span></div>
   ${p.items.map((i,k)=>{const x=r.items?.[k]||{rec:0,cal:'bien'},xx={rec:x.rec,rem:x.rem??''};return `<div class="recrow2"><div><b>${esc(i.nombre)}</b><br><span class="meta">Pedido: ${fmt(num(i.cant))} ${esc(i.unidad)}</span><br><span class="st ${stOk(i,xx)?'ok':'bad'}">${stLabel2(i,xx)}</span></div>
@@ -403,7 +403,6 @@ function vRec(p){
   <div class="grid2" style="margin:14px 0">
   <div><label for="nr-${p.id}">N° de remito / factura</label><input id="nr-${p.id}" data-rf="nro" value="${esc(d.nro)}"></div>
   <div><label for="m-${p.id}">Total del remito ($)</label><input id="m-${p.id}" inputmode="decimal" data-money data-rf="monto" value="${esc(d.monto)}"></div>
-  <div><label for="pg-${p.id}">Pago</label><select id="pg-${p.id}" data-rf="pago">${PAGOS.map(([v,n])=>`<option value="${v}" ${d.pago===v?'selected':''}>${n}</option>`).join('')}</select></div>
   <div><label for="en-${p.id}">Quién lo entregó</label><input id="en-${p.id}" data-rf="entrego" value="${esc(d.entrego)}" placeholder="Nombre del repartidor"></div>
   <div><label for="n-${p.id}">Nota de la entrega</label><input id="n-${p.id}" data-rf="nota" value="${esc(d.nota)}" placeholder="Llegó tarde, faltó remito…"></div></div>
 </form>`;
@@ -2571,7 +2570,7 @@ function subscribe(){
 }
 try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')}catch(e){}
 // Versión de la app: si se publica una nueva, aparece el aviso para actualizar
-const APP_V='2026-12-02c';
+const APP_V='2026-12-02d';
 async function chequearVersion(){
   try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const APP_V='([^']+)'/);
     if(m&&m[1]!==APP_V&&!document.querySelector('#nuevaV')){const d=document.createElement('button');d.id='nuevaV';d.dataset.act='recargar';d.innerHTML='✨ Hay una versión nueva de la app · <b>Actualizar</b>';document.body.appendChild(d)}}catch(e){}
