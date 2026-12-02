@@ -203,6 +203,7 @@ body[data-sec=villa] .top .out,body[data-sec=mara] .top .out{color:inherit;borde
 .pe-m{display:block;font-size:13px;color:var(--mute);margin-top:2px}
 .pe-fil{display:flex;align-items:center;gap:10px;font-weight:700;margin-bottom:10px}.pe-fil select{flex:1;font-weight:600}
 .pe-xls{width:100%;margin-bottom:12px;font-weight:700}
+.rr-list{display:flex;flex-direction:column;gap:10px}.rr-li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:8px}.rr-li-n{text-align:left;font-weight:600;font-size:16px;background:none;border:0;padding:8px 4px}.rr-li .rr-ord{grid-column:1/-1}
 .gr-entrar{display:flex;align-items:center;gap:10px;width:100%;text-align:left;margin:4px 0 14px;padding:14px;font-size:22px}.gr-entrar b{font-size:17px}.gr-entrar small{flex:1;font-size:13px;opacity:.75}.gr-entrar span{font-size:22px;opacity:.6}.gr-dirs{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}.gr-dir{display:flex;gap:8px;align-items:center;text-align:left;padding:14px 12px;font-size:20px}.gr-dir span{font-size:15px;font-weight:600}a.rr-main{color:inherit;text-decoration:none;border:1px solid var(--line);border-radius:12px}a.rr-send{text-align:center;text-decoration:none}
 .rr-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}.rr-card{display:flex;flex-direction:column;gap:6px}.rr-main{display:flex;flex-direction:column;gap:6px;padding:6px;text-align:left;align-items:stretch}.rr-main img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:8px;display:block}.rr-noimg{display:flex;align-items:center;justify-content:center;aspect-ratio:3/4;font-size:40px;background:rgba(0,0,0,.05);border-radius:8px}.rr-main b{font-size:15px;line-height:1.2}.rr-send{font-size:14px;padding:8px 6px}.rr-ord{gap:6px;flex-wrap:nowrap}.rr-ord button{flex:1;padding:6px 4px;min-height:36px;font-size:13px;white-space:nowrap}.rr-ord button:last-child{flex:2}
 .pe-seg{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}.pe-seg button{flex:1 1 auto;min-height:40px;padding:6px 10px;font-size:14px}.pe-seg .pe-e.on{color:#fff;border-color:transparent}.pe-seg .pe-confirmado.on{background:#1f7a3a}.pe-seg .pe-espera.on{background:#f2b400;color:#17130f}.pe-seg .pe-perdido.on{background:#6b7280}
@@ -944,19 +945,27 @@ function ensureRrpp(){if(rrSub||!canRRPP())return;rrSub=onSnapshot(collection(db
 const canREd=()=>canRREd();
 async function rrSembrar(){const L=[...RR_SEED.map(([id,titulo,img,texto])=>({id,titulo,img,texto})),{id:'seed_an',titulo:'Cena de Año Nuevo 2027',img:'rrpp/anio-nuevo.jpg',texto:RR_AN}];
   for(let i=0;i<L.length;i++){const {id,...o}=L[i];await setDoc(doc(db,'rrpp',id),{...o,orden:i+1,sv:RR_SV,creado:Date.now()})}}
+const RR_GRUPOS=[['menu','🍽️','Menú','Finger, pasos y sushi'],['an','🥂','Año Nuevo','Cena de Año Nuevo'],['cartas','📋','Cartas','Links de las cartas']];
+const rrGrupo=it=>it.grupo||(it.id==='seed_an'?'an':/^seed_carta/.test(it.id)?'cartas':'menu');
 const rrTxt=t=>esc(t||'').replace(/https?:\/\/[^\s<]+/g,u=>`<a href="${u}" target="_blank" rel="noopener">${u}</a>`).replace(/\n/g,'<br>');
 function vRrpp(){ensureRrpp();
   if(S.graf)return vGraf();
   if(S.rrD)return vRrForm();
   if(S.rrVer){const it=(S.rrpp||[]).find(x=>x.id===S.rrVer);if(it)return vRrVer(it);S.rrVer=null}
-  const ed=canRREd();
-  const head=`<div class="head"><div><h2>🎟️ RRPP</h2><p class="sub">Menús y propuestas para mandarle al cliente. Tocá uno y después «Enviar al cliente».</p></div>${ed?'<button class="pri" data-act="rrNuevo">+ Agregar</button>':''}</div>
-  <button class="gr-entrar" data-act="rrGraf">🎨 <b>Gráfica</b><small>Todas las imágenes de la diseñadora, para descargar</small><span aria-hidden="true">›</span></button>`;
+  const ed=canRREd(),G=S.rrG;
+  if(!G){const n=g=>(S.rrpp||[]).filter(x=>rrGrupo(x)===g).length;
+    return `<div class="head"><div><h2>🎟️ RRPP</h2><p class="sub">Todo lo que le podés mandar al cliente.</p></div>${ed?'<button class="pri" data-act="rrNuevo">+ Agregar</button>':''}</div>
+    <div class="rr-secs">${RR_GRUPOS.map(([g,i,t,d])=>`<button class="gr-entrar" data-act="rrSec" data-id="${g}">${i} <b>${t}</b><small>${d}${S.rrpp?` · ${n(g)}`:''}</small><span aria-hidden="true">›</span></button>`).join('')}
+    <button class="gr-entrar" data-act="rrGraf">🎨 <b>Gráfica</b><small>Imágenes de la diseñadora, para descargar</small><span aria-hidden="true">›</span></button></div>`}
+  const gi=RR_GRUPOS.find(x=>x[0]===G)||RR_GRUPOS[0];
+  const head=`<div class="head"><div><h2>${gi[1]} ${gi[2]}</h2></div>${ed?`<button class="pri" data-act="rrNuevo">+ Agregar</button>`:''}</div>`;
   if(!S.rrpp)return head+'<p class="empty">Cargando…</p>';
-  if(!S.rrpp.length)return head+`<p class="empty">Todavía no hay nada cargado.${ed?' Tocá «+ Agregar».':''}</p>`;
-  return head+`<div class="rr-grid">${S.rrpp.map((it,i)=>`<div class="rr-card"><button class="rr-main" data-act="rrVer" data-id="${it.id}">${it.img?`<img src="${esc(it.img)}" alt="" loading="lazy">`:'<span class="rr-noimg">📝</span>'}<b>${esc(it.titulo||'')}</b></button>
-    <button class="pri rr-send" data-act="rrEnviar" data-id="${it.id}">📤 Enviar al cliente</button>
-    ${ed?`<div class="row rr-ord"><button data-act="rrMover" data-id="${it.id}" data-d="-1" ${i?'':'disabled'} aria-label="Subir">↑</button><button data-act="rrMover" data-id="${it.id}" data-d="1" ${i<S.rrpp.length-1?'':'disabled'} aria-label="Bajar">↓</button><button data-act="rrEditar" data-id="${it.id}">✏️ Editar</button></div>`:''}</div>`).join('')}</div>`}
+  const L=S.rrpp.filter(x=>rrGrupo(x)===G);
+  if(!L.length)return head+`<p class="empty">Todavía no hay nada acá.${ed?' Tocá «+ Agregar».':''}</p>`;
+  const ord=(it,i)=>ed?`<div class="row rr-ord"><button data-act="rrMover" data-id="${it.id}" data-d="-1" ${i?'':'disabled'} aria-label="Subir">↑</button><button data-act="rrMover" data-id="${it.id}" data-d="1" ${i<L.length-1?'':'disabled'} aria-label="Bajar">↓</button><button data-act="rrEditar" data-id="${it.id}">✏️ Editar</button></div>`:'';
+  if(G==='cartas')return head+`<div class="rr-list">${L.map((it,i)=>`<div class="rr-li"><button class="rr-li-n" data-act="rrVer" data-id="${it.id}">📋 ${esc(it.titulo||'')}</button><button class="pri" data-act="rrEnviar" data-id="${it.id}">📤 Enviar</button>${ord(it,i)}</div>`).join('')}</div>`;
+  return head+`<div class="rr-grid">${L.map((it,i)=>`<div class="rr-card"><button class="rr-main" data-act="rrVer" data-id="${it.id}">${it.img?`<img src="${esc(it.img)}" alt="" loading="lazy">`:'<span class="rr-noimg">📝</span>'}<b>${esc(it.titulo||'')}</b></button>
+    <button class="pri rr-send" data-act="rrEnviar" data-id="${it.id}">📤 Enviar al cliente</button>${ord(it,i)}</div>`).join('')}</div>`}
 function vRrVer(it){return `<div class="head"><div><h2>${esc(it.titulo||'')}</h2></div></div><div class="panel">
   ${it.img?`<img src="${esc(it.img)}" alt="${esc(it.titulo||'')}" style="width:100%;max-width:520px;border-radius:12px;display:block;margin:0 auto 12px">`:''}
   <div style="white-space:normal;line-height:1.45">${rrTxt(it.texto)}</div>
@@ -964,6 +973,7 @@ function vRrVer(it){return `<div class="head"><div><h2>${esc(it.titulo||'')}</h2
   <button style="width:100%;margin-top:8px" data-act="rrCopiar" data-id="${it.id}">📋 Copiar solo el texto</button>
   ${canRREd()?`<button style="width:100%;margin-top:8px" data-act="rrEditar" data-id="${it.id}">✏️ Editar</button>`:''}</div>`}
 function vRrForm(){const d=S.rrD;return `<div class="head"><div><h2>${d.id?'Editar':'Agregar'}</h2><p class="sub">Lo que pongas acá es lo que le llega al cliente.</p></div></div><div class="panel">
+  <p class="rv-lbl">¿Dónde va?</p><div class="rv-chs">${RR_GRUPOS.map(([g,i,t])=>`<button type="button" class="rv-ch ${d.grupo===g?'ok':''}" data-act="rrGrupoSel" data-id="${g}">${i} ${t}</button>`).join('')}</div>
   <label>Nombre (cómo lo ven los RRPP)<input data-rr="titulo" value="${esc(d.titulo||'')}" placeholder="Ej: Menú Finger · $50.000"></label>
   <p class="rv-lbl">Imagen</p><div id="rrImgBox">${d.img?`<img src="${esc(d.img)}" alt="" style="max-width:180px;max-height:240px;border-radius:8px;display:block;margin-bottom:6px">`:''}<label class="btn" style="cursor:pointer">📷 ${d.img?'Cambiar imagen':'Subir imagen'}<input type="file" accept="image/*" data-rrimg hidden></label>${d.img?' <button class="linkbtn" data-act="rrSinImg">Quitar imagen</button>':''}</div>
   <label>Texto que se manda<textarea data-rr="texto" rows="16">${esc(d.texto||'')}</textarea></label>
@@ -971,6 +981,8 @@ function vRrForm(){const d=S.rrD;return `<div class="head"><div><h2>${d.id?'Edit
 async function rrArchivo(it){if(!it.img)return null;const r=await fetch(it.img);const bl=await r.blob();return new File([bl],(it.titulo||'menu').replace(/[^\wÀ-ÿ $.-]+/g,'').trim()+'.jpg',{type:bl.type||'image/jpeg'})}
 async function rrAccion(a,b,id){
   const it=(S.rrpp||[]).find(x=>x.id===id);
+  if(a==='rrSecAtras'){S.rrG=null;render(true);scrollTo(0,0);return}
+  if(a==='rrSec'){S.rrG=id;render(true);scrollTo(0,0);return}
   if(a==='rrGraf'){S.graf=[{id:GRAF_ROOT,name:'Gráfica'}];S.grafErr=null;render(true);scrollTo(0,0);return}
   if(a==='rrGrafAbrir'){S.graf.push({id,name:b.dataset.n});S.grafErr=null;render(true);scrollTo(0,0);return}
   if(a==='rrGrafIr'){S.graf=S.graf.slice(0,+id+1);S.grafErr=null;render(true);scrollTo(0,0);return}
@@ -987,16 +999,17 @@ async function rrAccion(a,b,id){
       abrirWA('https://wa.me/?text='+encodeURIComponent(txt));if(f)toast('Se descargó la imagen: adjuntala en el chat.')}
     finally{b.disabled=false;b.textContent=t}return}
   if(!canRREd())return;
-  if(a==='rrNuevo'){S.rrD={titulo:'',texto:'',img:''};S.rrVer=null;render(true);scrollTo(0,0);return}
-  if(a==='rrEditar'){S.rrD={...it};render(true);scrollTo(0,0);return}
+  if(a==='rrNuevo'){S.rrD={titulo:'',texto:'',img:'',grupo:S.rrG||'menu'};S.rrVer=null;render(true);scrollTo(0,0);return}
+  if(a==='rrEditar'){S.rrD={...it,grupo:rrGrupo(it)};render(true);scrollTo(0,0);return}
   if(a==='rrCancelar'){S.rrD=null;render(true);return}
+  if(a==='rrGrupoSel'){S.rrD.grupo=id;render(true);return}
   if(a==='rrSinImg'){S.rrD.img='';render(true);return}
-  if(a==='rrMover'){const L=S.rrpp,i=L.findIndex(x=>x.id===id),j=i+(+b.dataset.d);if(j<0||j>=L.length)return;[L[i],L[j]]=[L[j],L[i]];render(true);
+  if(a==='rrMover'){const L=S.rrpp,g=rrGrupo(it),i=L.findIndex(x=>x.id===id);let j=i+(+b.dataset.d);while(j>=0&&j<L.length&&rrGrupo(L[j])!==g)j+=(+b.dataset.d);if(j<0||j>=L.length)return;[L[i],L[j]]=[L[j],L[i]];render(true);
     await Promise.all(L.map((x,k)=>num(x.orden)===k+1?null:updateDoc(doc(db,'rrpp',x.id),{orden:k+1})));return}
   if(a==='rrBorrar'){if(!confirm(`¿Eliminar «${S.rrD.titulo}»? Los RRPP ya no lo van a ver.`))return;await deleteDoc(doc(db,'rrpp',S.rrD.id));S.rrD=null;S.rrVer=null;render(true);toast('Eliminado.');return}
   if(a==='rrGuardar'){const d=S.rrD;if(!String(d.titulo||'').trim()){alert('Poné un nombre.');return}if(!String(d.texto||'').trim()&&!d.img){alert('Poné un texto o una imagen.');return}
     const t=b.textContent;b.disabled=true;b.textContent='Guardando…';
-    try{const o={titulo:String(d.titulo).trim(),texto:String(d.texto||'').trim(),img:d.img||'',editado:Date.now(),editadoPor:S.uid};
+    try{const o={titulo:String(d.titulo).trim(),texto:String(d.texto||'').trim(),img:d.img||'',grupo:d.grupo||'menu',editado:Date.now(),editadoPor:S.uid};
       if(d.id)await updateDoc(doc(db,'rrpp',d.id),o);else await addDoc(collection(db,'rrpp'),{...o,orden:(S.rrpp||[]).reduce((m,x)=>Math.max(m,num(x.orden)),0)+1,creado:Date.now()});
       S.rrD=null;render(true);toast('Guardado.')}catch(er){console.error(er);alert(errMsg(er))}finally{b.disabled=false;b.textContent=t}return}
 }
@@ -2285,9 +2298,9 @@ function render(force){
   const html=pid?vPedido(pid):{panel:vPanel,recetario:vRecetario,mant:vMant,pedir:vPedir,solicitudes:vSolicitudes,pedidos:vPedidos,stock:vStock,catalogo:vCatalogo,equipo:vEquipo,copia:vCopia,admin:vAdmin,ped:vPed,presup:vPresup,pe:vPe,eventos:vEventos,gift:vGift,rrpp:vRrpp,avisos:vAvisos,cartas:vCartas,ventas:vVentas,reservas:vReservas}[v]();
   $('#main').innerHTML=(v!=='panel'&&!pid?volverBtn():'')+(S.note?`<p class="note">${esc(S.note)}</p>`:'')+html;
 }
-const volverBtn=()=>location.hash.slice(1)==='rrpp'&&S.graf?`<button class="btn volver" data-act="rrGrafAtras">‹ ${S.graf.length>1?esc(S.graf[S.graf.length-2].name):'RRPP'}</button>`:location.hash.slice(1)==='rrpp'&&S.rrD?'<button class="btn volver" data-act="rrCancelar">‹ RRPP</button>':location.hash.slice(1)==='rrpp'&&S.rrVer?'<button class="btn volver" data-act="rrAtras">‹ RRPP</button>':location.hash.slice(1)==='gift'&&S.gcD?'<button class="btn volver" data-act="gcCancelar">‹ Gift Card</button>':location.hash.slice(1)==='gift'&&canPresup()?'<a class="btn volver" href="#presup">‹ Presupuestos</a>':location.hash.slice(1)==='equipo'&&S.eqAlta?'<button class="btn volver" data-act="eqCerrar">‹ Equipo</button>':location.hash.slice(1)==='reservas'&&(S.rvD||S.rvComps||S.rvCfgOn||S.rvRes||S.rvVL||S.rvPlano)?'<button class="btn volver" data-act="rvCerrar">‹ Reservas</button>':location.hash.slice(1)==='reservas'&&S.rvLoc&&!rvLocFijo()?'<button class="btn volver" data-act="rvLocSalir">‹ Villa / Mara</button>':location.hash.slice(1)==='pe'?(S.peDesde==='eventos'?'<a class="btn volver" href="#eventos">‹ Eventos</a>':'<a class="btn volver" href="#presup">‹ Presupuestos</a>'):location.hash.slice(1)==='presup'&&S.presupDesde==='eventos'?'<a class="btn volver" href="#eventos">‹ Eventos</a>':lvl()<=2&&location.hash.slice(1)==='solicitudes'?'<a class="btn volver" href="#avisos">‹ Solicitudes</a>':!soloVer()&&['pedir','pedidos'].includes(location.hash.slice(1))?'<a class="btn volver" href="#ped">‹ Pedidos</a>':esAdm()&&ADMIN_V.includes(location.hash.slice(1))?'<a class="btn volver" href="#admin">‹ Administración</a>':'<a class="btn volver" href="#panel">‹ Inicio</a>';
+const volverBtn=()=>location.hash.slice(1)==='rrpp'&&S.graf?`<button class="btn volver" data-act="rrGrafAtras">‹ ${S.graf.length>1?esc(S.graf[S.graf.length-2].name):'RRPP'}</button>`:location.hash.slice(1)==='rrpp'&&S.rrD?'<button class="btn volver" data-act="rrCancelar">‹ RRPP</button>':location.hash.slice(1)==='rrpp'&&S.rrVer?`<button class="btn volver" data-act="rrAtras">‹ ${S.rrG?esc((RR_GRUPOS.find(x=>x[0]===S.rrG)||[])[2]||'RRPP'):'RRPP'}</button>`:location.hash.slice(1)==='rrpp'&&S.rrG?'<button class="btn volver" data-act="rrSecAtras">‹ RRPP</button>':location.hash.slice(1)==='gift'&&S.gcD?'<button class="btn volver" data-act="gcCancelar">‹ Gift Card</button>':location.hash.slice(1)==='gift'&&canPresup()?'<a class="btn volver" href="#presup">‹ Presupuestos</a>':location.hash.slice(1)==='equipo'&&S.eqAlta?'<button class="btn volver" data-act="eqCerrar">‹ Equipo</button>':location.hash.slice(1)==='reservas'&&(S.rvD||S.rvComps||S.rvCfgOn||S.rvRes||S.rvVL||S.rvPlano)?'<button class="btn volver" data-act="rvCerrar">‹ Reservas</button>':location.hash.slice(1)==='reservas'&&S.rvLoc&&!rvLocFijo()?'<button class="btn volver" data-act="rvLocSalir">‹ Villa / Mara</button>':location.hash.slice(1)==='pe'?(S.peDesde==='eventos'?'<a class="btn volver" href="#eventos">‹ Eventos</a>':'<a class="btn volver" href="#presup">‹ Presupuestos</a>'):location.hash.slice(1)==='presup'&&S.presupDesde==='eventos'?'<a class="btn volver" href="#eventos">‹ Eventos</a>':lvl()<=2&&location.hash.slice(1)==='solicitudes'?'<a class="btn volver" href="#avisos">‹ Solicitudes</a>':!soloVer()&&['pedir','pedidos'].includes(location.hash.slice(1))?'<a class="btn volver" href="#ped">‹ Pedidos</a>':esAdm()&&ADMIN_V.includes(location.hash.slice(1))?'<a class="btn volver" href="#admin">‹ Administración</a>':'<a class="btn volver" href="#panel">‹ Inicio</a>';
 document.addEventListener('focusout',()=>setTimeout(()=>{const a=document.activeElement;if(S.pending&&!(a&&a.closest&&a.closest('#main')&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)))render()},50));
-addEventListener('hashchange',ev=>{if((String(ev.oldURL||'').split('#')[1]||'')==='pe'&&location.hash!=='#pe')peAuto();S.recOpen=null;S.eqAlta=false;{const vo=(String(ev.oldURL||'').split('#')[1]||''),vn=location.hash.slice(1);if(vn==='presup'&&vo!=='pe')S.presupDesde=vo==='eventos'?'eventos':'';}S.gcD=null;S.rrD=null;S.rrVer=null;S.graf=null;if(location.hash==='#reservas'){S.rvLoc=null;S.rvD=null;S.rvRes=false;S.rvVL=false;S.rvPlano=false}S.note='';render(true);scrollTo(0,0)});
+addEventListener('hashchange',ev=>{if((String(ev.oldURL||'').split('#')[1]||'')==='pe'&&location.hash!=='#pe')peAuto();S.recOpen=null;S.eqAlta=false;{const vo=(String(ev.oldURL||'').split('#')[1]||''),vn=location.hash.slice(1);if(vn==='presup'&&vo!=='pe')S.presupDesde=vo==='eventos'?'eventos':'';}S.gcD=null;S.rrD=null;S.rrVer=null;S.graf=null;S.rrG=null;if(location.hash==='#reservas'){S.rvLoc=null;S.rvD=null;S.rvRes=false;S.rvVL=false;S.rvPlano=false}S.note='';render(true);scrollTo(0,0)});
 $('#localSel').addEventListener('change',e=>{S.local=e.target.value;try{localStorage.setItem('cocina.local',S.local)}catch(x){}render(true)});
 $('#salir').addEventListener('click',()=>signOut(auth));
 
@@ -2625,7 +2638,7 @@ function subscribe(){
 }
 try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')}catch(e){}
 // Versión de la app: si se publica una nueva, aparece el aviso para actualizar
-const APP_V='2026-12-02j';
+const APP_V='2026-12-02k';
 async function chequearVersion(){
   try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const APP_V='([^']+)'/);
     if(m&&m[1]!==APP_V&&!document.querySelector('#nuevaV')){const d=document.createElement('button');d.id='nuevaV';d.dataset.act='recargar';d.innerHTML='✨ Hay una versión nueva de la app · <b>Actualizar</b>';document.body.appendChild(d)}}catch(e){}
