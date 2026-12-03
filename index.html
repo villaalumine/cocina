@@ -3012,10 +3012,14 @@ async function darAlta(f){
   if(!usuario){S.note='El usuario tiene que tener letras o números.';render(true);return}
   if(Object.values(S.equipo).some(x=>usuarioDe(x)===usuario)){S.note=`Ya existe el usuario "${usuario}". Elegí otro.`;render(true);return}
   const m={nombre:String(fd.get('nombre')).trim(),usuario,email:usuario+DOM_U,rol:fd.get('rol'),local:TODOS_ROLES.includes(fd.get('rol'))?'todos':fd.get('local'),activo:true,alta:Date.now()};
-  let cred;
-  try{cred=await createUserWithEmailAndPassword(auth2,m.email,clave)}catch(e){S.note=e?.code==='auth/email-already-in-use'?`Ya existe el usuario "${usuario}". Elegí otro.`:errMsg(e);render(true);return}
+  let cred,recup=false;
+  try{cred=await createUserWithEmailAndPassword(auth2,m.email,clave)}catch(e){
+    if(e?.code!=='auth/email-already-in-use'){S.note=errMsg(e);render(true);return}
+    // El usuario existe para entrar pero no tiene perfil (quedó a medio crear): si la contraseña es la misma de esa vez, lo recuperamos
+    try{cred=await signInWithEmailAndPassword(auth2,m.email,clave);recup=true}
+    catch(e2){S.note=`El usuario "${usuario}" quedó creado a medias la vez anterior (se creó para entrar, pero no su perfil en Equipo). Volvé a darlo de alta con la MISMA contraseña que pusiste esa vez y lo recupero. Si no te acordás de esa contraseña, usá otro usuario, por ejemplo "${usuario}2".`;render(true);return}}
   await signOut(auth2).catch(()=>{});
-  await w(async()=>{await setDoc(doc(db,'equipo',cred.user.uid),m);await setDoc(doc(db,'claves',cred.user.uid),{clave,t:Date.now()})},`${m.nombre} ya puede entrar. Usuario: ${usuario} · Contraseña: ${clave}`);S.eqAlta=false;render(true);
+  await w(async()=>{await setDoc(doc(db,'equipo',cred.user.uid),m);await setDoc(doc(db,'claves',cred.user.uid),{clave,t:Date.now()})},`${recup?'Recuperé el usuario. ':''}${m.nombre} ya puede entrar. Usuario: ${usuario} · Contraseña: ${clave}`);S.eqAlta=false;render(true);
 }
 
 /* ---------- eventos ---------- */
@@ -3331,7 +3335,7 @@ function subscribe(){
 }
 try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')}catch(e){}
 // Versión de la app: si se publica una nueva, aparece el aviso para actualizar
-const APP_V='2026.12.03zd';
+const APP_V='2026.12.03ze';
 async function chequearVersion(){
   try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const APP_V='([^']+)'/);
     if(m&&m[1]!==APP_V&&!document.querySelector('#nuevaV')){const d=document.createElement('button');d.id='nuevaV';d.dataset.act='recargar';d.innerHTML='✨ Hay una versión nueva de la app · <b>Actualizar</b>';document.body.appendChild(d)}}catch(e){}
