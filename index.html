@@ -157,7 +157,7 @@ body[data-sec=villa] nav.tabs a.on{background:#f93604;color:#fff}body[data-sec=m
 .provbtn{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;min-height:96px;padding:16px 18px;border-radius:16px;background:var(--card);border:1px solid var(--line);font-weight:400}
 .provbtn small{color:var(--mute);font-size:13px;text-transform:none}.provbtn b{font:700 24px "Barlow Condensed",sans-serif}.provbtn span{color:var(--mute);font-size:14px}
 body[data-sec=villa] .provbtn{border-left:6px solid #f93604}body[data-sec=mara] .provbtn{border-left:6px solid #a17a57}
-.bwrap{display:inline-flex;flex-direction:column;align-items:flex-end;gap:4px}.bwrap .badge{font-size:inherit}.b-dif{background:var(--bg);color:var(--redink);border-color:var(--redink)}
+.bwrap{display:inline-flex;flex-direction:column;align-items:flex-end;gap:4px}.bwrap .badge{font-size:inherit}.b-dif{background:var(--bg);color:var(--redink);border-color:var(--redink)}.b-mod{background:var(--bg);color:#b26a00;border-color:#b26a00}.mod-it{display:flex;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}.mod-it.q{opacity:.45;text-decoration:line-through}.mod-it>div:first-child{flex:1;min-width:0}
 .agregar{border:2px solid var(--ink);margin-bottom:16px}
 .b-fok{background:var(--bg);color:var(--ok);border-color:var(--ok)}.b-fno{background:#fdf0d5;color:#8a5a00;border-color:#e6b85c}
 .difs.res{border-color:var(--line);background:var(--card)}.panel.no{background:#fdf0d5;border-color:#e6b85c}
@@ -335,7 +335,7 @@ const shiftDay=(k,n)=>{const [y,m,d]=k.split('-').map(Number);return dayKey(new 
 function prowHTML(p,extra){const r=p.recepcion;return `<button class="prow" data-act="abrir" data-id="${p.id}"><span class="pfecha"><b>${new Date(p.creado).toLocaleDateString('es-AR',{day:'2-digit',month:'2-digit'})}</b><small>${hora(p.creado)}</small></span>
   <span class="pinfo"><b>${locTag(p.local)}${esc(prov(p.prov)?.nombre||'Proveedor')}</b><small>${extra||`${p.items.length} producto${p.items.length>1?'s':''} · ${esc(nameOf(p.por))}${r&&num(r.monto)?' · '+money(num(r.monto)):''}${p.fotos?' · 📷':''}`}</small></span>
   ${badgeHTML(p)}</button>`}
-const badgeHTML=(p,big)=>`<span class="bwrap"${big?' style="font-size:15px"':''}><span class="badge b-${p.estado}">${ESTADOS[p.estado]||p.estado}</span>${p.estado==='diferencias'?(p.faltaOk?(p.faltaOk.tipo==='no'?'<span class="badge b-fno">Faltante sin entregar</span>':'<span class="badge b-fok">Faltante entregado ✓</span>'):'<span class="badge b-dif">Con diferencias</span>'):''}</span>`;
+const badgeHTML=(p,big)=>`<span class="bwrap"${big?' style="font-size:15px"':''}><span class="badge b-${p.estado}">${ESTADOS[p.estado]||p.estado}</span>${p.estado==='diferencias'?(p.faltaOk?(p.faltaOk.tipo==='no'?'<span class="badge b-fno">Faltante sin entregar</span>':'<span class="badge b-fok">Faltante entregado ✓</span>'):'<span class="badge b-dif">Con diferencias</span>'):''}${p.mods?.length?'<span class="badge b-mod">✏️ Modificado</span>':''}</span>`;
 const faltantes=p=>p.recepcion?p.items.map((i,k)=>({i,x:p.recepcion.items?.[k]})).filter(o=>o.x&&o.x.rec<num(o.i.cant)):[];
 function accesos(nPend){
   const L=lvl(),ns=solsPend(listLoc()).length,room=workLocal(),nc=(S.chat[room]||[]).filter(m=>m.uid!==S.uid&&m.t>lastRead(room)).length;
@@ -390,7 +390,7 @@ function tk(p){
 
 const PAGOS=[['','Sin indicar'],['apagar','A pagar'],['pagado','Pagado'],['ctacte','Cuenta corriente']];
 function recDraft(p){
-  const r=p.recepcion||{},ver=`${r.t||0}-${r.editado||0}`;
+  const r=p.recepcion||{},ver=`${r.t||0}-${r.editado||0}-${p.mods?.length||0}-${p.items.length}`;
   if(S.rec[p.id]&&S.rec[p.id]._v===ver)return S.rec[p.id];
   return S.rec[p.id]={_v:ver,items:p.items.map((i,k)=>{const x=r.items?.[k]||{};return {rec:x.rec??i.cant,rem:x.rem??'',cal:x.cal||'bien',nota:x.nota||'',rto:x.rto||0}}),remitos:(r.remitos||[{nro:r.nro||'',monto:r.monto||''}]).map(x=>({nro:x.nro||'',monto:x.monto||''})),monto:r.monto||'',nota:r.nota||'',nro:r.nro||'',pago:r.pago||'',entrego:r.entrego||'',temp:r.temp||''};
 }
@@ -2348,6 +2348,39 @@ async function agregarItems(id){
   }else toast('Agregado al pedido. Acordate de mandarlo por WhatsApp.');
   render(true);
 }
+function vModificar(p){const d=S.modP;
+  return `<div class="panel agregar"><h3>✏️ Modificar pedido</h3><p class="meta">Corregí las cantidades o sacá lo que no va. El pedido queda marcado como <b>modificado</b>, con quién lo cambió y qué cambió.</p>
+  ${p.items.map((i,k)=>{const x=d.items[k];return `<div class="mod-it${x.quitar?' q':''}"><div>${esc(i.nombre)}<small class="meta" style="display:block">Antes: ${fmt(num(i.cant))} ${esc(uFull(i.unidad,num(i.cant)))}</small></div>
+    ${x.quitar?'':`<div class="qbox"><input inputmode="decimal" aria-label="Cantidad de ${esc(i.nombre)}" data-mq="${k}" value="${esc(x.cant)}"><select class="usel" data-mu="${k}" aria-label="Unidad">${[...new Set([x.unidad,...(p.local==='mara'?unidadesDe('mara'):UNIDADES)])].map(u=>`<option ${x.unidad===u?'selected':''}>${esc(u)}</option>`).join('')}</select></div>`}
+    <button class="${x.quitar?'':'del'}" data-act="modQuitar" data-id="${k}" aria-label="${x.quitar?'Volver a poner':'Sacar'} ${esc(i.nombre)}">${x.quitar?'↩️':'✕'}</button></div>`}).join('')}
+  <label style="margin-top:12px" for="mod-mot">¿Por qué se modifica? (opcional)</label><input id="mod-mot" data-mmot value="${esc(d.motivo||'')}" placeholder="Ej: me equivoqué en la cantidad de papa">
+  <div class="row" style="margin-top:12px"><button class="pri" data-act="modOk" data-id="${p.id}">Guardar cambios</button><button data-act="modCancel">Cancelar</button></div></div>`}
+function modsHTML(p){if(!p.mods?.length)return '';
+  return `<div class="panel" style="margin-bottom:16px;border-color:#b26a00"><h3>✏️ Pedido modificado</h3>${p.mods.slice().reverse().map(m=>`<p class="meta" style="margin:8px 0 2px"><b>${esc(nameOf(m.uid))}</b> · ${fecha(m.t)} ${hora(m.t)}${m.motivo?` · "${esc(m.motivo)}"`:''}</p><ul class="meta" style="margin:0;padding-left:18px">${m.cambios.map(c=>`<li>${esc(c)}</li>`).join('')}</ul>`).join('')}</div>`}
+async function modificarPedido(id){
+  const p=S.pedidos.find(x=>x.id===id),d=S.modP;if(!p||!d||p.recepcion)return;
+  const cambios=[],items=[];
+  p.items.forEach((i,k)=>{const x=d.items[k],c=num(x.cant),u=x.unidad;
+    if(x.quitar||!(c>0)){cambios.push(`${i.nombre} (${fmt(num(i.cant))} ${uFull(i.unidad,num(i.cant))}): se saca del pedido`);return}
+    if(c!==num(i.cant)||u!==i.unidad)cambios.push(`${i.nombre}: ${fmt(num(i.cant))} ${uFull(i.unidad,num(i.cant))} → ${fmt(c)} ${uFull(u,c)}`);
+    const n={...i,cant:c,unidad:u};if(u!==i.unidad)delete n.precio;items.push(n)});
+  if(!cambios.length){S.note='No cambiaste nada.';render(true);return}
+  if(!items.length){S.note='Sacaste todo el pedido. Si no va más, usá "Eliminar pedido".';render(true);return}
+  const motivo=String(d.motivo||'').trim().slice(0,200),m={t:Date.now(),uid:S.uid,cambios,...(motivo?{motivo}:{})};
+  await w(()=>updateDoc(doc(db,'pedidos',id),{items,mods:[...(p.mods||[]),m],hist:hist(p,'modificó el pedido: '+cambios.join('; '))}));
+  S.modP=null;
+  push(`✏️ Pedido modificado · ${locName(p.local)}`,`${nameOf(S.uid)} modificó el pedido de ${prov(p.prov)?.nombre||'proveedor'}:\n${cambios.map(c=>'• '+c).join('\n')}${motivo?`\nMotivo: ${motivo}`:''}`,['pencil2']);
+  const np={...p,items};
+  if(p.estado==='enviado'&&esApp(prov(p.prov))){const pv=prov(p.prov);
+    $('#sheet').innerHTML=`<div class="sheet"><div><h3>Pedido modificado</h3><p class="sub">Corregilo también en ${esc(appNom(pv))}. Así quedó:</p><pre>${esc(listaApp(np))}</pre><p class="sub">Cambios:</p><pre>${esc(cambios.join('\n'))}</pre>
+    ${appLink(pv)?`<a class="btn app" style="width:100%" href="${esc(appLink(pv))}" target="_blank" rel="noopener" data-act="closeSheet">📲 Abrir ${esc(appNom(pv))}</a>`:''}<button style="margin-top:10px;width:100%" data-act="closeSheet">Listo</button></div></div>`}
+  else if(p.estado==='enviado'){const t=String(prov(p.prov)?.tel||'').replace(/\D/g,'');
+    const msg=[`*Corrección del pedido de ${locName(p.local)}* · ${fecha(p.creado)}`,'Hola! Te corrijo el pedido que te mandé:',...cambios.map(c=>'• '+c),'','*Queda así:*',...items.map(i=>`• ${fmt(i.cant)} ${uFull(i.unidad,i.cant)} ${i.nombre}`),'','Perdón y gracias! '+nameOf(S.uid)].join('\n');
+    $('#sheet').innerHTML=`<div class="sheet"><div><h3>Pedido modificado</h3><p class="sub">Avisale al proveedor. El mensaje ya está armado.</p><pre>${esc(msg)}</pre>
+    <a class="btn wa" style="width:100%" href="${esc('https://wa.me/'+t+'?text='+encodeURIComponent(msg))}" target="_blank" rel="noopener" data-act="closeSheet">Mandar por WhatsApp</a>
+    <button style="margin-top:10px;width:100%" data-act="closeSheet">Lo mando después</button></div></div>`}
+  else toast('Pedido modificado. Quedó marcado como modificado.');
+  render(true)}
 const CHAT_ON=false; // chat en pausa
 const chatSubs={};
 function ensureChat(room){
@@ -2442,7 +2475,8 @@ function vPedido(id){
   const reclamo=falt.length&&pv?'https://wa.me/'+String(pv.tel||'').replace(/\D/g,'')+'?text='+encodeURIComponent(`Hola! En el pedido del ${fecha(p.creado)} para ${locName(p.local)} faltó:\n${falt.map(o=>`• ${fmt(num(o.i.cant)-o.x.rec)} ${o.i.unidad} ${o.i.nombre}`).join('\n')}\n¿Lo podés mandar? Gracias!`):'';
   return `<button data-act="volver" style="margin-bottom:14px">‹ Todos los pedidos</button>
   <div class="head"><div><h2>${esc(pv?.nombre||'Proveedor')}</h2><p class="sub">${esc(locName(p.local))} · pidió ${esc(nameOf(p.por))} el ${fecha(p.creado)} a las ${hora(p.creado)}</p></div>${badgeHTML(p,1)}</div>
-  ${abierto&&canSend()?`<div class="row" style="margin-bottom:16px">${envioBtn(p)}<button class="dark" data-act="addOpen" data-id="${p.id}">➕ Agregar productos</button><button class="del" data-act="delPed" data-id="${p.id}">🗑 Eliminar pedido</button></div>${S.addOpen===p.id?vAgregar(p):''}`:''}
+  ${abierto&&canSend()?`<div class="row" style="margin-bottom:16px">${envioBtn(p)}<button class="dark" data-act="addOpen" data-id="${p.id}">➕ Agregar productos</button><button class="dark" data-act="modOpen" data-id="${p.id}">✏️ Modificar pedido</button><button class="del" data-act="delPed" data-id="${p.id}">🗑 Eliminar pedido</button></div>${S.addOpen===p.id?vAgregar(p):''}${S.modP?.id===p.id?vModificar(p):''}`:''}
+  ${modsHTML(p)}
   ${p.nota?`<p class="note">Nota del pedido: ${esc(p.nota)}</p>`:''}
   <div class="detalle">${difsBox(p)}${vRec(p)}
   <div class="panel"><h3>Fotos del remito</h3>
@@ -2736,8 +2770,12 @@ document.addEventListener('click',e=>{
   if(a==='delPed'){const p=S.pedidos.find(x=>x.id===id);if(!p)return;$('#sheet').innerHTML=`<div class="sheet"><div><h3>¿Eliminar este pedido?</h3><p class="sub">Pedido a ${esc(prov(p.prov)?.nombre||'proveedor')} del ${fecha(p.creado)}, ${p.items.length} producto${p.items.length>1?'s':''}. No se puede deshacer.</p>${p.estado==='enviado'?'<p class="note">Este pedido ya se mandó por WhatsApp: avisale al proveedor que lo cancelás.</p>':''}<div class="row" style="margin-top:14px"><button class="del" style="flex:1" data-act="delPedOk" data-id="${id}">Sí, eliminar</button><button style="flex:1" data-act="closeSheet">Cancelar</button></div></div></div>`;return}
   if(a==='delPedOk'){const p=S.pedidos.find(x=>x.id===id);$('#sheet').innerHTML='';if(!p||p.recepcion)return;
     w(async()=>{try{const fs=await getDocs(query(collection(db,'fotos'),where('pid','==',id)));for(const f of fs.docs)await deleteDoc(f.ref).catch(()=>{})}catch(e){}await deleteDoc(doc(db,'pedidos',id));delete S.fotos[id];delete S.rec[id]},'Pedido eliminado.').then(()=>{location.hash='pedidos'}).catch(()=>{});return}
-  if(a==='addOpen'){S.addOpen=S.addOpen===id?null:id;render(true);return}
+  if(a==='addOpen'){S.addOpen=S.addOpen===id?null:id;S.modP=null;render(true);return}
   if(a==='addCancel'){S.addOpen=null;render(true);return}
+  if(a==='modOpen'){const p=S.pedidos.find(x=>x.id===id);S.addOpen=null;S.modP=S.modP?.id===id||!p?null:{id,motivo:'',items:p.items.map(i=>({cant:String(i.cant),unidad:i.unidad,quitar:false}))};render(true);return}
+  if(a==='modCancel'){S.modP=null;render(true);return}
+  if(a==='modQuitar'){const x=S.modP?.items[+id];if(x){x.quitar=!x.quitar;render(true)}return}
+  if(a==='modOk'){modificarPedido(id).catch(()=>{});return}
   if(a==='addOk'){agregarItems(id).catch(()=>{});return}
   if(a==='provBack'){const n=Object.values(S.pedir.qty).filter(v=>num(v)>0).length;if(n&&!b.dataset.ok){$('#sheet').innerHTML=`<div class="sheet"><div><h3>¿Salir sin guardar?</h3><p class="sub">Tenés ${n} producto${n>1?'s':''} cargado${n>1?'s':''} en este pedido. Si volvés, se borran.</p><div class="row" style="margin-top:14px"><button class="del" style="flex:1" data-act="provBack" data-ok="1">Salir</button><button style="flex:1" data-act="closeSheet">Seguir pidiendo</button></div></div></div>`;return}
     $('#sheet').innerHTML='';S.pedir={prov:null,qty:{},unit:{},extra:[],nota:''};render(true);scrollTo(0,0);return}
@@ -2901,6 +2939,7 @@ document.addEventListener('input',e=>{
   if(ds.ri!==undefined&&S.recDraft){S.recDraft.ing[+ds.ri][ds.rk]=t.value;recRowCosto(+ds.ri);return}
   if(ds.recbus!==undefined){S.recBus=t.value;render(true);const n=document.querySelector('input[data-recbus]');if(n){n.focus();n.setSelectionRange(n.value.length,n.value.length)}return}
   if(ds.usrchk!==undefined){const u=userSlug(t.value),m=$('#usrmsg'),ya=u&&Object.values(S.equipo).some(x=>usuarioDe(x)===u);if(m){m.textContent=!u?'':ya?`❌ El usuario "${u}" ya existe. Elegí otro.`:`✅ "${u}" está libre.`;m.style.color=ya?'var(--redink)':'var(--ok)'}return}
+  if(S.modP&&(ds.mq!==undefined||ds.mu!==undefined||ds.mmot!==undefined)){const d=S.modP;if(ds.mq!==undefined)d.items[+ds.mq].cant=t.value;if(ds.mu!==undefined)d.items[+ds.mu].unidad=t.value;if(ds.mmot!==undefined)d.motivo=t.value;return}
   if(ds.aq!==undefined||ds.axn!==undefined||ds.axq!==undefined){const a=S.agr[S.addOpen];if(a){if(ds.aq!==undefined)a.qty[ds.aq]=t.value;if(ds.axn!==undefined)a.extra.n=t.value;if(ds.axq!==undefined)a.extra.q=t.value}return}
   if(ds.filtro!==undefined){const q=t.value.trim().toLowerCase();document.querySelectorAll('#main tr[data-n]').forEach(r=>r.hidden=!!r.dataset.off||(!!q&&!r.dataset.n.includes(q)));document.querySelectorAll('#main .grp').forEach(g=>g.hidden=!!q&&!g.querySelector('tr[data-n]:not([hidden])'));return}
   if(ds.buscar!==undefined){S.pedir.buscar=t.value;const q=t.value.trim().toLowerCase();document.querySelectorAll('#main .pitem').forEach(el=>{const inp=el.querySelector('input');el.hidden=!!q&&!el.dataset.n.includes(q)&&!(num(inp.value)>0)});document.querySelectorAll('#main h4.rubro').forEach(h=>h.hidden=!!q)}
@@ -2949,7 +2988,7 @@ document.addEventListener('change',e=>{
   if(t.matches('input[data-dia]')){S.panelDia=t.value&&t.value<dayKey(Date.now())?t.value:null;t.blur();render(true)}
   if(t.matches('select[data-u]')){S.pedir.unit={...(S.pedir.unit||{}),[t.dataset.u]:t.value};const c=$('#pcount');if(c)c.textContent=countPedido()}
   if(t.matches('select[data-pv][data-f="canal"]')){S.catDraft.proveedores[+t.dataset.pv].canal=t.value;render(true);return}
-  if(t.matches('select[data-cal],select[data-pr],select[data-rf],select[data-xu],select[data-rto],select[data-rf2]'))t.dispatchEvent(new Event('input',{bubbles:true}));
+  if(t.matches('select[data-cal],select[data-pr],select[data-rf],select[data-xu],select[data-rto],select[data-rf2],select[data-mu]'))t.dispatchEvent(new Event('input',{bubbles:true}));
   if(t.matches('select[data-eq]'))w(()=>updateDoc(doc(db,'equipo',t.dataset.eq),{[t.dataset.f]:t.value,...(t.dataset.f==='rol'&&TODOS_ROLES.includes(t.value)?{local:'todos'}:{})})).catch(()=>{});
 });
 document.addEventListener('keydown',e=>{if(!e.target.matches('textarea[data-chatin]'))return;const box=$('#mentions');
@@ -2990,7 +3029,7 @@ function subscribe(){
 }
 try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')}catch(e){}
 // Versión de la app: si se publica una nueva, aparece el aviso para actualizar
-const APP_V='2026-12-03e';
+const APP_V='2026.12.03b';
 async function chequearVersion(){
   try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const APP_V='([^']+)'/);
     if(m&&m[1]!==APP_V&&!document.querySelector('#nuevaV')){const d=document.createElement('button');d.id='nuevaV';d.dataset.act='recargar';d.innerHTML='✨ Hay una versión nueva de la app · <b>Actualizar</b>';document.body.appendChild(d)}}catch(e){}
