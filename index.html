@@ -1589,7 +1589,7 @@ function peSecHTML(){const p=S.pe,k=S.peSec.k,cl=String(p.titulo||p.cliente||'Ev
       <div class="row" style="margin-top:12px"><button class="pri" data-act="pePagoOk">Guardar pago</button><button data-act="pePgCancel">Cancelar</button></div></div>`
     :`<button class="pri" style="margin-top:10px;width:100%" data-act="pePgNuevo">+ Registrar pago (seña o total)</button>`}</div>`}
 async function peReciboPDF(p,i){
-  const P=pePagos(p),x=P[i];if(!x)return;const J=await cargarJsPDF(),pdf=new J({unit:'pt',format:'letter'});
+  const money=n=>'$'+Math.round(num(n)).toLocaleString('es-AR');const P=pePagos(p),x=P[i];if(!x)return;const J=await cargarJsPDF(),pdf=new J({unit:'pt',format:'letter'});
   const MES=['ENERO','FEBRERO','MARZO','ABRIL','MAYO','JUNIO','JULIO','AGOSTO','SEPTIEMBRE','OCTUBRE','NOVIEMBRE','DICIEMBRE'],dt=new Date(x.t),dd=n=>String(n).padStart(2,'0');
   const fDia=d=>`${dd(d.getDate())}/${dd(d.getMonth()+1)}/${d.getFullYear()}`;
   try{const im=await new Promise((ok,no)=>{const m=new Image();m.onload=()=>ok(m);m.onerror=no;m.src='recibo-membrete.png'});pdf.addImage(im,'PNG',90,84,440,60)}catch(e){pdf.setFont('times','bold');pdf.setFontSize(44);pdf.setTextColor(225);pdf.text('Villa Aluminé',92,128)}
@@ -3123,7 +3123,7 @@ function subscribe(){
 }
 try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')}catch(e){}
 // Versión de la app: si se publica una nueva, aparece el aviso para actualizar
-const APP_V='2026.12.03c';
+const APP_V='2026.12.03d';
 async function chequearVersion(){
   try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const APP_V='([^']+)'/);
     if(m&&m[1]!==APP_V&&!document.querySelector('#nuevaV')){const d=document.createElement('button');d.id='nuevaV';d.dataset.act='recargar';d.innerHTML='✨ Hay una versión nueva de la app · <b>Actualizar</b>';document.body.appendChild(d)}}catch(e){}
