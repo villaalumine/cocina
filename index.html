@@ -1868,29 +1868,27 @@ async function peAccion(a,b,id){
 // ===== Eventos: PDF operativo (sin precios) y lista de invitados =====
 const evBusca=id=>{const p=(S.presup||[]).find(x=>x.id===id);if(p)return {...evDoc(id,p),id};return (S.res||[]).find(x=>x.id===id)};
 async function evOpPDF(e){
-  const JS=await cargarJsPDF(),pdf=new JS({unit:'mm',format:'a4'}),W=210,H=297,M=16;let y=M;
-  const t=(x,yy,txt,o={})=>{pdf.setFont('helvetica',o.b?'bold':o.i?'italic':'normal');pdf.setFontSize(o.s||10.5);pdf.setTextColor(...(o.c||[20,20,20]));pdf.text(String(txt??''),x,yy,o.r?{align:'right'}:o.ctr?{align:'center'}:undefined)};
-  const salto=h=>{if(y+h>H-M){pdf.addPage();y=M}};
-  const parrafo=(txt,o={})=>{const w=o.w||W-2*M-(o.ind||0);pdf.setFont('helvetica',o.b?'bold':'normal');pdf.setFontSize(o.s||10.5);pdf.splitTextToSize(String(txt||''),w).forEach(l=>{salto(5.4);t(M+(o.ind||0),y,l,o);y+=5.2})};
-  const seccion=txt=>{y+=4;salto(12);pdf.setFillColor(230,224,212);pdf.rect(M,y-4.6,W-2*M,7,'F');t(M+2,y,txt.toUpperCase(),{b:1,s:11});y+=8};
+  // Siempre en una sola hoja: si no entra, se achica todo (letra y renglones) hasta que entre
+  const JS=await cargarJsPDF(),W=210,H=297,M=14;let pdf,k=1;
   const [yy,mm,dd]=String(e.fecha||'').split('-').map(Number),fl=yy>2000?new Date(yy,mm-1,dd).toLocaleDateString('es-AR',{weekday:'long',day:'numeric',month:'long',year:'numeric'}):'a confirmar';
-  const casa=e.marca==='mara'||e.sector==='Mara'?'Mara Social Club':'Villa Aluminé';
-  t(W/2,y+4,casa,{b:1,s:18,ctr:1});y+=11;t(W/2,y,'ORDEN DE SERVICIO · EVENTO',{b:1,s:12,ctr:1,c:[110,90,60]});y+=9;
-  const cl=String(e.cliente||'').trim(),ti=String(e.titulo||'').trim();
-  const datos=[['Cliente',cl+(e.tel?'  ·  Tel: '+e.tel:'')],...(ti&&ti.toLowerCase()!==cl.toLowerCase()?[['Evento',ti]]:[]),['Fecha',fl],['Horario',e.hora||'a confirmar'],['Lugar',e.sector||''],['Invitados',String(e.invitados||'')],['Menú',e.menuTipo||e.plNombre||'']];
-  datos.forEach(([k,v])=>{salto(7.5);pdf.setDrawColor(190);pdf.rect(M,y-5,38,7.5);pdf.rect(M+38,y-5,W-2*M-38,7.5);t(M+2,y,k,{b:1});t(M+40,y,String(v).slice(0,95));y+=7.5});
-  const ob=String(e.obs||'').trim();
-  if(ob){seccion('Observaciones / restricciones alimentarias');parrafo(ob,{b:1,c:[150,40,20]})}
-  const B=e.bloques||[];if(B.length){seccion('Menú');B.forEach(b=>{if(b.titulo){y+=1;salto(7);t(M,y,b.titulo,{b:1,s:11});y+=5.6}
-    if(b.tipo==='lista')(b.items||[]).forEach(x=>parrafo('• '+x,{ind:3}));
-    else (b.items||[]).forEach(it=>{if(it.t)parrafo(it.t,{b:1,ind:3});if(it.x)parrafo(it.x,{ind:6})});y+=1})}
-  const A=e.adicFull||e.adicOn||[];seccion('Adicionales confirmados');if(A.length)A.forEach(x=>parrafo('• '+x,{ind:2}));else parrafo('Sin adicionales.',{i:1});
-  const L=String(e.lista||'').split('\n').map(x=>x.trim()).filter(Boolean);
-  seccion(`Lista de invitados${L.length?' ('+L.length+')':''}`);
-  if(!L.length)parrafo('Todavía no se cargó la lista.',{i:1});
-  else{const col=(W-2*M)/2;L.forEach((n,i)=>{const c=i%2;if(c===0)salto(6);pdf.setDrawColor(150);pdf.rect(M+c*col+1,y-3.4,3.6,3.6);t(M+c*col+7,y,`${i+1}. ${n}`.slice(0,48),{s:10});if(c===1||i===L.length-1)y+=6})}
-  y+=8;salto(20);t(M,y,'Observaciones del encargado:',{b:1});y+=4;for(let i=0;i<3;i++){pdf.setDrawColor(170);pdf.line(M,y+6,W-M,y+6);y+=8}
-  const n=pdf.getNumberOfPages();for(let i=1;i<=n;i++){pdf.setPage(i);t(M,H-8,`${casa} · ${cl} · ${e.fecha?e.fecha.split('-').reverse().join('/'):''}`,{s:8,c:[120,120,120]});t(W-M,H-8,`Hoja ${i} de ${n} · sin precios`,{s:8,c:[120,120,120],r:1})}
+  const casa=e.marca==='mara'||e.sector==='Mara'?'Mara Social Club':'Villa Aluminé',cl=String(e.cliente||'').trim(),ti=String(e.titulo||'').trim();
+  const armar=k=>{pdf=new JS({unit:'mm',format:'a4'});let y=M,lleno=false;const f=n=>n*k;
+    const t=(x,yy,txt,o={})=>{pdf.setFont('helvetica',o.b?'bold':o.i?'italic':'normal');pdf.setFontSize(f(o.s||10.5));pdf.setTextColor(...(o.c||[20,20,20]));pdf.text(String(txt??''),x,yy,o.r?{align:'right'}:o.ctr?{align:'center'}:undefined)};
+    const chk=h=>{if(y+h>H-M-6)lleno=true};
+    const parrafo=(txt,o={})=>{const w=W-2*M-(o.ind||0);pdf.setFont('helvetica',o.b?'bold':'normal');pdf.setFontSize(f(o.s||10.5));pdf.splitTextToSize(String(txt||''),w).forEach(l=>{chk(f(5.2));t(M+(o.ind||0),y,l,o);y+=f(5.2)})};
+    const seccion=txt=>{y+=f(3.5);chk(f(10));pdf.setFillColor(230,224,212);pdf.rect(M,y-f(4.6),W-2*M,f(7),'F');t(M+2,y,txt.toUpperCase(),{b:1,s:11});y+=f(7.5)};
+    t(W/2,y+f(4),casa,{b:1,s:18,ctr:1});y+=f(11);t(W/2,y,'ORDEN DE SERVICIO · EVENTO',{b:1,s:12,ctr:1,c:[110,90,60]});y+=f(8);
+    const datos=[['Cliente',cl+(e.tel?'  ·  Tel: '+e.tel:'')],...(ti&&ti.toLowerCase()!==cl.toLowerCase()?[['Evento',ti]]:[]),['Fecha',fl],['Horario',e.hora||'a confirmar'],['Lugar',e.sector||''],['Invitados',String(e.invitados||'')],['Menú',e.menuTipo||e.plNombre||'']];
+    const rh=f(7);datos.forEach(([a,v])=>{pdf.setDrawColor(190);pdf.rect(M,y-rh*.68,38,rh);pdf.rect(M+38,y-rh*.68,W-2*M-38,rh);t(M+2,y,a,{b:1});t(M+40,y,String(v).slice(0,100));y+=rh});
+    const ob=String(e.obs||'').trim();if(ob){seccion('Observaciones / restricciones alimentarias');parrafo(ob,{b:1,c:[150,40,20]})}
+    const B=e.bloques||[];if(B.length){seccion('Menú');B.forEach(b=>{if(b.titulo){y+=f(1);t(M,y,b.titulo,{b:1,s:11});y+=f(5.4)}
+      if(b.tipo==='lista')(b.items||[]).forEach(x=>parrafo('• '+x,{ind:3}));
+      else (b.items||[]).forEach(it=>{if(it.t)parrafo(it.t,{b:1,ind:3});if(it.x)parrafo(it.x,{ind:6})});y+=f(1)})}
+    const A=e.adicFull||e.adicOn||[];seccion('Adicionales confirmados');if(A.length)A.forEach(x=>parrafo('• '+x,{ind:2}));else parrafo('Sin adicionales.',{i:1});
+    seccion('Observaciones del encargado');for(let i=0;i<4;i++){y+=f(7);chk(0);pdf.setDrawColor(170);pdf.line(M,y,W-M,y)}
+    t(M,H-8,`${casa} · ${cl} · ${e.fecha?e.fecha.split('-').reverse().join('/'):''}`,{s:8/k,c:[120,120,120]});t(W-M,H-8,'Sin precios',{s:8/k,c:[120,120,120],r:1});
+    return !lleno};
+  while(!armar(k)&&k>0.4)k=Math.round((k-0.05)*100)/100;
   await guardarPDF(pdf,`Operativo ${cl||'evento'} ${e.fecha?e.fecha.split('-').reverse().join('-'):''}.pdf`)}
 function evOpLista(e){const L=evListaN(e);
   $('#sheet').innerHTML=`<div class="sheet" data-act="closeSheet"><div><h3>👥 Lista de invitados (${L.length})</h3><p class="meta">${esc(e.cliente||'')} · ${esc(fEv(e.fecha))}${e.sector?' · '+esc(e.sector):''}</p><ol class="ev-op-l">${L.map(n=>`<li>${esc(n)}</li>`).join('')}</ol>
@@ -3177,7 +3175,7 @@ function subscribe(){
 }
 try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')}catch(e){}
 // Versión de la app: si se publica una nueva, aparece el aviso para actualizar
-const APP_V='2026.12.03g';
+const APP_V='2026.12.03h';
 async function chequearVersion(){
   try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const APP_V='([^']+)'/);
     if(m&&m[1]!==APP_V&&!document.querySelector('#nuevaV')){const d=document.createElement('button');d.id='nuevaV';d.dataset.act='recargar';d.innerHTML='✨ Hay una versión nueva de la app · <b>Actualizar</b>';document.body.appendChild(d)}}catch(e){}
