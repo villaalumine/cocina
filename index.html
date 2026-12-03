@@ -1548,6 +1548,9 @@ function peDesdePl(pl){
     bloques:JSON.parse(JSON.stringify(pl.bloques||[])),cliente:'',tel:'',fecha:'',hora:'',invitados:'',sector:pl.marca==='villa'?'Villa Aluminé':pl.marca==='mara'?'Mara':'Salón Falucho',precioEf:'',precioOtros:'',estado:'borrador',hist:[]};
 }
 // ===== Herramientas desde la lista: PDF enviado, invitados, adicionales, pagos y recibos =====
+const nPes=v=>num(String(v||'').replace(/\./g,'').replace(/\D/g,''));
+const usdTxt=n=>'US$ '+Math.round(num(n)).toLocaleString('es-AR');
+const pgUsdTxt=d=>{const u=nPes(d.m),tc=nPes(d.tc);return u&&tc?`= <b>${money(u*tc)}</b> (${usdTxt(u)} × ${money(tc)})`:'Poné el monto en dólares y el tipo de cambio: la app lo pasa a pesos.'};
 const PG_TIPO={sena:'Seña',total:'Pago total',resto:'Saldo',adic:'Adicionales'};
 const PG_FORMAS=['Efectivo','Transferencia','Débito','Crédito'];
 const pePagos=p=>p.pagos||[];
@@ -1585,12 +1588,14 @@ function peSecHTML(){const p=S.pe,k=S.peSec.k,cl=String(p.titulo||p.cliente||'Ev
     <details style="margin-top:8px"${num(p.totalEv)?' open':''}><summary class="meta" style="cursor:pointer">¿El total es otro? Escribilo a mano</summary><input inputmode="numeric" data-money data-pf="totalEv" value="${esc(p.totalEv?fmtPesos(p.totalEv):'')}" placeholder="Dejalo vacío para usar el calculado" style="margin-top:6px">${num(p.totalEv)?'<p class="meta" style="margin:4px 0 0">Se usa el total escrito a mano. Borralo para volver al calculado.</p>':''}</details>
     <div class="pe-pg-res"><div><small>Total</small><b>${tot?money(tot):'—'}</b></div><div><small>Pagado</small><b>${money(pg)}</b></div><div class="${tot&&pg<tot?'falta':''}"><small>${tot&&pg>tot?'Pagó de más':'Pendiente'}</small><b>${tot?money(Math.abs(tot-pg)):'—'}</b></div></div>
     ${pg?`<p class="meta" style="margin:6px 0 0">🧾 Con factura: <b>${money(cf)}</b> · Sin factura: <b>${money(sf)}</b></p>`:''}</div>
-  <div class="panel"><h3 style="margin-top:0">Pagos registrados</h3>${P.length?P.map((x,i)=>`<div class="rv-pago" style="flex-wrap:wrap"><span style="flex:1 1 200px"><b>${money(x.m)}</b> · ${esc(PG_TIPO[x.tipo]||'Pago')} · ${esc(x.forma||'')} · <span class="badge ${x.fac?'b-recibido':'b-pendiente'}" style="font-size:12px">${x.fac?'Con factura':'Sin factura'}</span><br><small class="meta">${esc(fecha(x.t))} · ${esc(nameOf(x.por))}${x.nota?` · "${esc(x.nota)}"`:''}</small></span>
+  <div class="panel"><h3 style="margin-top:0">Pagos registrados</h3>${P.length?P.map((x,i)=>`<div class="rv-pago" style="flex-wrap:wrap"><span style="flex:1 1 200px"><b>${money(x.m)}</b>${x.usd?` <small class="meta">(${esc(usdTxt(x.usd))} × ${esc(money(x.tc))})</small>`:''} · ${esc(PG_TIPO[x.tipo]||'Pago')} · ${esc(x.forma||'')} · <span class="badge ${x.fac?'b-recibido':'b-pendiente'}" style="font-size:12px">${x.fac?'Con factura':'Sin factura'}</span><br><small class="meta">${esc(fecha(x.t))} · ${esc(nameOf(x.por))}${x.nota?` · "${esc(x.nota)}"`:''}</small></span>
       <span class="row" style="gap:6px">${x.comp?`<button data-act="peComp" data-id="${i}">📎 Comprobante</button>`:''}<button class="pri" data-act="peRecibo" data-id="${i}">🧾 Recibo</button>${S.owner?`<button data-act="pePagoDel" data-id="${i}" aria-label="Quitar pago" style="color:#b42318">✕</button>`:''}</span></div>`).join(''):'<p class="meta">Todavía no hay pagos.</p>'}
     ${d?`<div class="pe-pg-form"><h3>Nuevo pago</h3>
       <p class="rv-lbl">¿Qué paga?</p><div class="rv-chs">${Object.entries(PG_TIPO).map(([k2,t])=>`<button class="rv-ch ${d.tipo===k2?'ok':''}" data-act="pePgSet" data-id="tipo" data-v="${k2}">${t}</button>`).join('')}</div>
-      <label style="margin-top:10px">Monto<input inputmode="numeric" data-money data-pepg="m" value="${esc(d.m||'')}" placeholder="Ej: 1.320.000"></label>
-      ${d.tipo==='total'||d.tipo==='resto'?`<button class="linkbtn" data-act="pePgSet" data-id="m" data-v="${Math.max(0,tot-pg)}">Usar lo que falta: ${money(Math.max(0,tot-pg))}</button>`:''}
+      <p class="rv-lbl" style="margin-top:10px">Moneda</p><div class="rv-chs"><button class="rv-ch ${d.mon!=='usd'?'ok':''}" data-act="pePgSet" data-id="mon" data-v="ars">$ Pesos</button><button class="rv-ch ${d.mon==='usd'?'ok':''}" data-act="pePgSet" data-id="mon" data-v="usd">US$ Dólares</button></div>
+      ${d.mon==='usd'?`<div class="row" style="gap:8px;margin-top:10px"><label style="flex:1">Monto en dólares<input inputmode="numeric" data-money data-pepg="m" value="${esc(d.m||'')}" placeholder="Ej: 1.000"></label><label style="flex:1">Tipo de cambio ($ por dólar)<input inputmode="numeric" data-money data-pepg="tc" value="${esc(d.tc||'')}" placeholder="Ej: 1.200"></label></div><p class="meta" id="peUsdCalc" style="margin:4px 0 0">${pgUsdTxt(d)}</p>`
+      :`<label style="margin-top:10px">Monto<input inputmode="numeric" data-money data-pepg="m" value="${esc(d.m||'')}" placeholder="Ej: 1.320.000"></label>`}
+      ${(d.tipo==='total'||d.tipo==='resto')&&d.mon!=='usd'?`<button class="linkbtn" data-act="pePgSet" data-id="m" data-v="${Math.max(0,tot-pg)}">Usar lo que falta: ${money(Math.max(0,tot-pg))}</button>`:''}
       <p class="rv-lbl" style="margin-top:10px">Forma de pago</p><div class="rv-chs">${PG_FORMAS.map(f=>`<button class="rv-ch ${d.forma===f?'ok':''}" data-act="pePgSet" data-id="forma" data-v="${f}">${f}</button>`).join('')}</div>
       <label style="margin-top:10px">Nota (opcional)<input data-pepg="nota" value="${esc(d.nota||'')}" placeholder="Ej: transfirió el padre"></label>
       <div id="peCompBox" style="margin-top:10px">${S.peComp?`<img src="${S.peComp}" alt="Comprobante" style="max-width:160px;max-height:200px;border-radius:8px;display:block"><button class="linkbtn" data-act="peCompQuitar">Quitar foto</button>`:`<label class="btn" style="cursor:pointer">📎 Subir comprobante (opcional)<input type="file" accept="image/*" data-pecomp hidden></label>`}</div>
@@ -1606,7 +1611,7 @@ async function peReciboPDF(p,i){
   pdf.setFont('helvetica','bold');pdf.text('A quien corresponda:',84,170);pdf.setFont('helvetica','normal');
   const [y,m,d]=String(p.fecha||'').split('-').map(Number),fev=y?`${dd(d)}/${dd(m)}/${y}`:'a confirmar';
   const conc={sena:'SEÑA',total:'pago TOTAL',resto:'pago del SALDO',adic:'pago de ADICIONALES'}[x.tipo]||'pago';
-  const cuerpo=`La empresa Villa Aluminé recibió de ${String(p.cliente||'').trim().toUpperCase()} la cantidad de (PESOS) ${money(num(x.m))}.- en concepto de ${conc} evento para el dia ${fev}${x.forma?` (${x.forma.toLowerCase()}${x.fac?', con factura':''})`:''}.`;
+  const cuerpo=`La empresa Villa Aluminé recibió de ${String(p.cliente||'').trim().toUpperCase()} ${x.usd?`la cantidad de (DÓLARES) US$${Math.round(num(x.usd)).toLocaleString('es-AR')}.- (tipo de cambio ${money(x.tc)}, equivalente a ${money(num(x.m))}) en concepto de`:`la cantidad de (PESOS) ${money(num(x.m))}.- en concepto de`} ${conc} evento para el dia ${fev}${x.forma?` (${x.forma.toLowerCase()}${x.fac?', con factura':''})`:''}.`;
   const lines=pdf.splitTextToSize(cuerpo,442);let yy=214;lines.forEach(l=>{pdf.text(l,84,yy);yy+=19});
   const tot=peTotal(p),hasta=P.slice(0,i+1).reduce((a,q)=>a+num(q.m),0);yy+=16;
   if(tot){pdf.text(`TOTAL EVENTO: ${money(tot)}`,84,yy);yy+=24;pdf.text(`PENDIENTE AL ${fDia(dt)}: ${money(Math.max(0,tot-hasta))}`,84,yy);yy+=24}
@@ -1810,18 +1815,19 @@ async function peAccion(a,b,id){
     if(a==='peIva'){S.pe.iva=id==='1';peMarcar();render(true);return}
     if(a==='pePgNuevo'){const P=pePagos(S.pe);S.pePg={tipo:P.length?'resto':'sena',m:'',forma:'',fac:!!S.pe.iva,nota:''};S.peComp=null;render(true);return}
     if(a==='pePgCancel'){S.pePg=null;S.peComp=null;render(true);return}
-    if(a==='pePgSet'){const d=S.pePg;if(!d)return;const k=id,v=b.dataset.v;d[k]=k==='fac'?v==='1':k==='m'?fmtPesos(v):v;render(true);return}
+    if(a==='pePgSet'){const d=S.pePg;if(!d)return;const k=id,v=b.dataset.v;if(k==='mon'&&d.mon!==v){d.m='';d.tc=''}d[k]=k==='fac'?v==='1':k==='m'?fmtPesos(v):v;render(true);return}
     if(a==='peCompQuitar'){S.peComp=null;render(true);return}
-    if(a==='pePagoOk'){const d=S.pePg,p=S.pe,m=num(String(d?.m||'').replace(/\./g,'').replace(/\D/g,''));
+    if(a==='pePagoOk'){const d=S.pePg,p=S.pe,usd=d?.mon==='usd',u=nPes(d?.m),tc=nPes(d?.tc),m=usd?u*tc:nPes(d?.m);
+      if(usd&&!u){S.note='Poné el monto en dólares.';render(true);return}if(usd&&!tc){S.note='Poné el tipo de cambio.';render(true);return}
       if(!m){S.note='Poné el monto.';render(true);return}if(!d.forma){S.note='Elegí la forma de pago.';render(true);return}d.fac=!!p.iva;
-      const now=Date.now(),x={m,tipo:d.tipo,forma:d.forma,fac:d.fac,t:now,por:S.uid,...(d.nota.trim()?{nota:d.nota.trim().slice(0,200)}:{}),...(S.peComp?{comp:true}:{})};
+      const now=Date.now(),x={m,tipo:d.tipo,forma:d.forma,fac:d.fac,t:now,por:S.uid,...(usd?{usd:u,tc}:{}),...(d.nota.trim()?{nota:d.nota.trim().slice(0,200)}:{}),...(S.peComp?{comp:true}:{})};
       const conf=!['confirmado','cancelado'].includes(p.estado);b.disabled=true;b.textContent='Guardando…';
       if(S.peComp)await addDoc(collection(db,'giftComp'),{gid:'pe_'+S.peId,img:S.peComp,m,tipo:d.tipo,forma:d.forma,t:now,por:S.uid});
-      const hl=[...(p.hist||[]),{t:now,txt:`${PG_TIPO[d.tipo]}: ${money(m)} (${d.forma}, ${d.fac?'con':'sin'} factura)`,por:S.uid},...(conf?[{t:now,txt:'Confirmado (pagó la seña)',por:S.uid}]:[])];
+      const hl=[...(p.hist||[]),{t:now,txt:`${PG_TIPO[d.tipo]}: ${usd?usdTxt(u)+' × '+money(tc)+' = ':''}${money(m)} (${d.forma}, ${d.fac?'con':'sin'} factura)`,por:S.uid},...(conf?[{t:now,txt:'Confirmado (pagó la seña)',por:S.uid}]:[])];
       await peGuardar({pagos:[...pePagos(p),x],hist:hl,...(conf?{estado:'confirmado',espera:false}:{})},true);
-      movLog({origen:'evento',ref:S.peId,nombre:String(p.titulo||p.cliente||'Evento').trim(),monto:m,forma:`${d.forma} · ${d.fac?'con':'sin'} factura`,comp:!!S.peComp,local:p.marca==='mara'?'mara':'villa',detalle:`Evento ${fEv(p.fecha)} · ${PG_TIPO[d.tipo]}${peTotal(p)?' · pendiente '+money(Math.max(0,peTotal(p)-pePagado(p))):''}`});
+      movLog({origen:'evento',ref:S.peId,nombre:String(p.titulo||p.cliente||'Evento').trim(),monto:m,forma:`${d.forma} · ${d.fac?'con':'sin'} factura`,comp:!!S.peComp,local:p.marca==='mara'?'mara':'villa',detalle:`Evento ${fEv(p.fecha)} · ${PG_TIPO[d.tipo]}${usd?` · ${usdTxt(u)} a ${money(tc)}`:''}${peTotal(p)?' · pendiente '+money(Math.max(0,peTotal(p)-pePagado(p))):''}`});
       S.pePg=null;S.peComp=null;const i=pePagos(p).length-1;render(true);
-      $('#sheet').innerHTML=`<div class="sheet"><div><h3>✓ Pago guardado</h3><p class="sub">${money(m)} · ${esc(PG_TIPO[d.tipo])} · ${esc(d.forma)} · ${d.fac?'con':'sin'} factura${conf?'<br>El evento quedó <b>confirmado</b>.':''}</p>
+      $('#sheet').innerHTML=`<div class="sheet"><div><h3>✓ Pago guardado</h3><p class="sub">${usd?esc(usdTxt(u))+' → ':''}${money(m)} · ${esc(PG_TIPO[d.tipo])} · ${esc(d.forma)} · ${d.fac?'con':'sin'} factura${conf?'<br>El evento quedó <b>confirmado</b>.':''}</p>
       <button class="pri" style="width:100%;margin-top:12px" data-act="peRecibo" data-id="${i}">🧾 Emitir recibo</button>${conf?`<button style="width:100%;margin-top:10px" data-act="peGrupo" data-id="${S.peId}">Avisar al grupo de reservas</button>`:''}<button style="width:100%;margin-top:10px" data-act="closeSheet">Listo</button></div></div>`;return}
     if(a==='peRecibo'){const t0=b.textContent;b.textContent='Armando recibo…';try{await peReciboPDF(S.pe,+id)}catch(e){console.error(e);S.note='No se pudo armar el recibo.';render(true)}b.textContent=t0;return}
     if(a==='peComp'){await peVerComps(S.peId,+id);return}
@@ -3070,7 +3076,7 @@ document.addEventListener('input',e=>{const t=e.target;if(!t.matches||!t.matches
  const mo=new MutationObserver(ms=>ms.forEach(m=>m.addedNodes.forEach(n=>{if(n.nodeType===1){if(n.matches('input[data-money]'))fmtAll(n.parentNode);else fmtAll(n)}})));
  ['#main','#sheet'].forEach(q=>{const el=document.querySelector(q);if(el)mo.observe(el,{childList:true,subtree:true})});}
 document.addEventListener('input',e=>{
-  if(e.target.dataset?.pepg!==undefined&&S.pePg){S.pePg[e.target.dataset.pepg]=e.target.value;return}
+  if(e.target.dataset?.pepg!==undefined&&S.pePg){S.pePg[e.target.dataset.pepg]=e.target.value;const c=$('#peUsdCalc');if(c&&S.pePg.mon==='usd')c.innerHTML=pgUsdTxt(S.pePg);return}
   if(S.cajaD&&(e.target.dataset?.cj!==undefined||e.target.dataset?.cjb!==undefined||e.target.dataset?.cjl!==undefined)){const t=e.target,d=S.cajaD;
     if(t.dataset.cj!==undefined)d[t.dataset.cj]=t.dataset.cj==='cajero'||t.dataset.cj==='notas'||t.dataset.cj==='cubiertos'?t.value:num(String(t.value).replace(/\./g,'').replace(/[^\d-]/g,''));
     else if(t.dataset.cjb!==undefined){d.bill=d.bill||{};d.bill[t.dataset.cjb]=num(t.value);const sm=document.querySelector(`[data-cjbv="${t.dataset.cjb}"]`);if(sm)sm.textContent=num(t.value)?money(num(t.value)*+t.dataset.cjb):''}
@@ -3188,7 +3194,7 @@ function subscribe(){
 }
 try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')}catch(e){}
 // Versión de la app: si se publica una nueva, aparece el aviso para actualizar
-const APP_V='2026.12.03n';
+const APP_V='2026.12.03o';
 async function chequearVersion(){
   try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const APP_V='([^']+)'/);
     if(m&&m[1]!==APP_V&&!document.querySelector('#nuevaV')){const d=document.createElement('button');d.id='nuevaV';d.dataset.act='recargar';d.innerHTML='✨ Hay una versión nueva de la app · <b>Actualizar</b>';document.body.appendChild(d)}}catch(e){}
