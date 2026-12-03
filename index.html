@@ -204,6 +204,7 @@ body[data-sec=villa] .top .out,body[data-sec=mara] .top .out{color:inherit;borde
 .pe-fil{display:flex;align-items:center;gap:10px;font-weight:700;margin-bottom:10px}.pe-fil select{flex:1;font-weight:600}
 .pe-xls{width:100%;margin-bottom:12px;font-weight:700}
 .rv-mesa input{border:1px solid var(--line);border-radius:8px;padding:4px 2px;font:inherit;font-weight:700;margin:0 4px}.rv-mesa-ok{padding:4px 10px;min-height:0;border-radius:8px;font-weight:800}
+.cj-jor{width:100%;margin-top:10px}.cj-jor-ok{margin-top:10px;border-color:#1f7a3a;background:rgba(31,122,58,.06)}
 .soc-p{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}.soc-p.on{font-weight:700}.soc-p .stepper{display:flex;align-items:center;gap:8px}.soc-p .stepper button{min-width:38px;min-height:36px;padding:0}.soc-p .stepper b{min-width:22px;text-align:center}
 .cj-bill{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}.cj-b{display:grid;grid-template-columns:70px 1fr;align-items:center;gap:6px;margin:0}.cj-b span{font-weight:700;text-align:right}.cj-b input{text-align:center}.cj-b small{grid-column:2;font-size:12px;opacity:.7;min-height:1em}.cj-total,.cj-res{margin-top:12px}.cj-l{display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-bottom:1px solid var(--line)}.cj-tot{font-size:17px;border-bottom:2px solid var(--ink,#17130f)}.cj-row{width:100%}.cj-form h3{margin:18px 0 8px;font-size:16px}
 .ev-ad{border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin:6px 0;display:grid;gap:6px}.ev-ad.on{border-color:#1f7a3a;background:rgba(31,122,58,.06)}.ev-ad-n{display:flex;gap:8px;align-items:center;font-weight:600;margin:0}.ev-ad-n input[type=checkbox]{width:22px;height:22px;min-height:0;flex:none}.ev-ad-p{display:flex;gap:6px;align-items:center}.ev-ad-p input{max-width:130px}.ev-ad-p select{max-width:140px}.ev-ad-tot{margin:10px 0 0;font-size:15px}.ev-lista{max-height:50vh;overflow:auto;padding-left:22px;margin:0 0 10px}
@@ -1354,14 +1355,14 @@ const MV_FORMAS=['Efectivo','Transferencia','Débito','Crédito'];
 // Todo lo que les llega a las administrativas también le llega al dueño
 const adminUids=()=>Object.entries(S.equipo||{}).filter(([u,m])=>m.activo!==false&&m.rol==='Administración').map(([u])=>u);
 async function movLog(o){try{const m={t:Date.now(),por:S.uid,revisado:false,...o};await addDoc(collection(db,'movs'),m);
-    const tit=o.anulado?`↩️ Pago desmarcado · ${o.nombre}`:`💵 ${o.origen==='gift'?'Gift card':o.origen==='vip'?'Mesa VIP':'Seña'} · ${o.nombre}`;
-    pushUids([...new Set([...adminUids(),S.ownerUid])].filter(u=>u&&u!==S.uid),tit,`${o.monto?money(o.monto)+' · ':''}${o.forma||'Sin forma de pago'}${o.comp?' · con comprobante':' · sin comprobante'}\n${o.detalle||''}\nLo cargó ${nameOf(S.uid)}`,'#movs')}
+    const tit=o.origen==='caja'?`${o.alerta?'⚠️':'💰'} ${o.nombre} cerrada`:o.anulado?`↩️ Pago desmarcado · ${o.nombre}`:`💵 ${o.origen==='gift'?'Gift card':o.origen==='vip'?'Mesa VIP':'Seña'} · ${o.nombre}`;
+    pushUids([...new Set([...adminUids(),S.ownerUid])].filter(u=>u&&u!==S.uid),tit,o.origen==='caja'?`Facturación ${money(o.monto)}\n${o.detalle||''}\nCerró ${nameOf(S.uid)}`:`${o.monto?money(o.monto)+' · ':''}${o.forma||'Sin forma de pago'}${o.comp?' · con comprobante':' · sin comprobante'}\n${o.detalle||''}\nLo cargó ${nameOf(S.uid)}`,'#movs')}
   catch(e){console.warn('mov',e)}}
 let mvSub=null;
 function ensureMovs(){if(mvSub||!canMovs())return;const desde=Date.now()-60*864e5;
   mvSub=onSnapshot(query(collection(db,'movs'),where('t','>=',desde)),q=>{S.movs=q.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>b.t-a.t);render()},e=>{console.warn('movs',e);S.movs=[];render()});
   S.subs.push(()=>{mvSub&&mvSub();mvSub=null})}
-const mvIco=m=>m.anulado?'↩️':m.origen==='gift'?'🎁':m.origen==='vip'?'🥂':'📖';
+const mvIco=m=>m.origen==='caja'?(m.alerta?'⚠️':'💰'):m.anulado?'↩️':m.origen==='gift'?'🎁':m.origen==='vip'?'🥂':'📖';
 function vMovs(){ensureMovs();const F=S.mvF||'pend';
   const L=(S.movs||[]).filter(m=>F==='todos'||(F==='pend'?!m.revisado:m.revisado)),np=(S.movs||[]).filter(m=>!m.revisado).length;
   const head=`<div class="head"><div><h2>📥 Movimientos</h2><p class="sub">Señas y pagos que carga el equipo, para chequear.</p></div>${np&&F!=='rev'?'<button class="btn" data-act="mvTodos">✓ Marcar todo revisado</button>':''}</div>
@@ -1370,14 +1371,16 @@ function vMovs(){ensureMovs();const F=S.mvF||'pend';
   if(!L.length)return head+`<p class="empty">${F==='pend'?'Nada para revisar. ✓':'No hay movimientos.'}</p>`;
   let last='';return head+L.map(m=>{const dk=dayKey(m.t),sep=dk!==last?`<h3 class="mv-dia">${esc(rvDiaTxt(dk))}</h3>`:'';last=dk;
     return sep+`<div class="panel mv ${m.revisado?'mv-ok':''}"><div class="mv-t"><span class="mv-i">${mvIco(m)}</span><div style="flex:1;min-width:0"><b>${esc(m.nombre||'')}</b>${m.monto?` <b class="mv-m">${money(m.monto)}</b>`:''}
-      <p class="meta" style="margin:2px 0">${esc(hora(m.t))} · ${m.anulado?'Desmarcó el pago':esc(m.forma||'Sin forma de pago')} · ${m.comp?'📎 con comprobante':'sin comprobante'}${m.local?' · '+esc(locName(m.local)):''}</p>
+      <p class="meta" style="margin:2px 0">${esc(hora(m.t))} · ${m.origen==='caja'?'Cierre de caja':m.anulado?'Desmarcó el pago':esc(m.forma||'Sin forma de pago')+' · '+(m.comp?'📎 con comprobante':'sin comprobante')}${m.local?' · '+esc(locName(m.local)):''}</p>
       <p class="meta" style="margin:0">${esc(m.detalle||'')}${m.detalle?' · ':''}Lo cargó ${esc(nameOf(m.por))}</p>
       ${m.revisado?`<p class="meta" style="margin:2px 0 0">✓ Revisado por ${esc(nameOf(m.revPor))} · ${esc(fecha(m.revT))}</p>`:''}</div></div>
-      <div class="row" style="gap:8px;margin-top:8px;flex-wrap:wrap">${m.comp?`<button data-act="mvComp" data-id="${m.id}">📎 Ver comprobante</button>`:''}<button class="${m.revisado?'':'pri'}" data-act="mvRev" data-id="${m.id}">${m.revisado?'Volver a pendiente':'✓ Revisado'}</button></div></div>`}).join('')}
+      <div class="row" style="gap:8px;margin-top:8px;flex-wrap:wrap">${m.comp?`<button data-act="mvComp" data-id="${m.id}">📎 Ver comprobante</button>`:''}${m.origen==='caja'?`<button data-act="mvCajaPDF" data-id="${m.id}">📄 PDF</button><button data-act="mvCajaVer" data-id="${m.id}">Ver cajas</button>`:''}<button class="${m.revisado?'':'pri'}" data-act="mvRev" data-id="${m.id}">${m.revisado?'Volver a pendiente':'✓ Revisado'}</button></div></div>`}).join('')}
 async function mvAccion(a,b,id){const m=(S.movs||[]).find(x=>x.id===id);
   if(a==='mvFil'){S.mvF=id;render(true);return}
-  if(a==='mvRev'){const v=!m.revisado;Object.assign(m,{revisado:v});render(true);await updateDoc(doc(db,'movs',id),{revisado:v,revPor:S.uid,revT:Date.now()});return}
+  if(a==='mvRev'){const v=!m.revisado;Object.assign(m,{revisado:v});render(true);await updateDoc(doc(db,'movs',id),{revisado:v,revPor:S.uid,revT:Date.now()});if(m.origen==='caja'&&m.ref)updateDoc(doc(db,'cajas',m.ref),{revisado:v,revPor:S.uid,revT:Date.now()}).catch(()=>{});return}
   if(a==='mvTodos'){const P=(S.movs||[]).filter(x=>!x.revisado);if(!confirm(`¿Marcar los ${P.length} movimientos como revisados?`))return;const t=Date.now();await Promise.all(P.map(x=>updateDoc(doc(db,'movs',x.id),{revisado:true,revPor:S.uid,revT:t})));toast('Todo revisado.');return}
+  if(a==='mvCajaPDF'){b.disabled=true;try{await cjCompartirPDF(m.local,m.fecha)}finally{b.disabled=false}return}
+  if(a==='mvCajaVer'){S.cajaLoc=m.local;S.cajaF=m.fecha;S.cajaD=null;S.soc=null;location.hash='cajas';return}
   if(a==='mvComp'){if(m.origen==='gift'){S.gifts=S.gifts||[];if(!S.gifts.find(x=>x.id===m.ref))S.gifts.push({id:m.ref,codigo:m.codigo||'',pagos:[]});gcVerComp(m.ref);return}rvVer(m.ref,m.cid);return}}
 // ===== Pagos de una reserva: puede haber varios (seña en partes, resto, distintas cuentas) =====
 const rvPagos=r=>r.pagos||((r.senaOk||r.pagoOk)?[{m:num(r.tipo==='vip'?r.precio:r.sena),forma:r[r.tipo==='vip'?'pagoForma':'senaForma']||'',t:r[r.tipo==='vip'?'pagoOkT':'senaOkT']||0,por:r[r.tipo==='vip'?'pagoOkPor':'senaOkPor']||'',comp:!!r.comp,cid:r.comp?'c_'+r.id:'',viejo:true}]:[]);
@@ -1796,7 +1799,7 @@ const cjCalc=d=>{const cont=CJ_BILL.reduce((a,v)=>a+v*num(d.bill?.[v]),0),efe=co
 const cjPuedeEditar=c=>S.owner||(me()?.rol==='Encargado/a'&&c.estado!=='cerrada');
 let cjSub=null,cjKey='';
 function ensureCajas(L,F){const k=L+'|'+F;if(cjKey===k&&cjSub)return;cjSub&&cjSub();cjKey=k;S.cajas=null;
-  cjSub=onSnapshot(query(collection(db,'cajas'),where('local','==',L),where('fecha','==',F)),q=>{const D=q.docs.map(d=>({id:d.id,...d.data()}));S.cajaSoc=D.find(x=>x.tipo==='socios')||null;S.cajas=D.filter(x=>x.tipo!=='socios').sort((a,b)=>CJ_CAJAS[L].indexOf(a.caja)-CJ_CAJAS[L].indexOf(b.caja)||(a.t||0)-(b.t||0));render()},e=>{console.warn('cajas',e);S.cajas=[];S.cajaErr=errMsg(e);render()});
+  cjSub=onSnapshot(query(collection(db,'cajas'),where('local','==',L),where('fecha','==',F)),q=>{const D=q.docs.map(d=>({id:d.id,...d.data()}));S.cajaSoc=D.find(x=>x.tipo==='socios')||null;S.cajaJor=D.find(x=>x.tipo==='jornada')||null;S.cajas=D.filter(x=>!x.tipo).sort((a,b)=>CJ_CAJAS[L].indexOf(a.caja)-CJ_CAJAS[L].indexOf(b.caja)||(a.t||0)-(b.t||0));render()},e=>{console.warn('cajas',e);S.cajas=[];S.cajaErr=errMsg(e);render()});
   S.subs.push(()=>{cjSub&&cjSub();cjSub=null;cjKey=''})}
 const cjDifTxt=v=>v==null?'<span class="meta">sin sistema</span>':v===0?'<b style="color:#1f7a3a">Dif $0 ✓</b>':`<b style="color:${v<0?'#b42318':'#c58a17'}">Dif ${v<0?'−':'+'}${money(Math.abs(v))}</b>`;
 // ===== Consumo de socios (solapa del Excel de Mara): cantidades por socio, a precio de carta y a costo =====
@@ -1817,6 +1820,62 @@ function vSocios(){const x=S.soc,so=x.sel,ed=canCajaCarga()||S.owner,q=String(S.
     ${P.filter(p=>p[0][0]==='b').map(fila).join('')}${P.some(p=>p[0][0]==='o')?'<p class="rv-lbl" style="margin-top:12px">Botellas</p>':''}${P.filter(p=>p[0][0]==='o').map(fila).join('')}</div>`:'<p class="meta" style="margin-top:8px">Elegí un socio para cargarle lo que consumió.</p>'}
   <div class="panel cj-res"><h3 style="margin-top:0">Totales de la noche</h3>${tot.filter(([,t])=>t.n).map(([n,t])=>`<div class="cj-l"><span>${esc(n)} <small class="meta">(${t.n})</small></span><b>${money(t.carta)}</b></div>`).join('')||'<p class="meta">Todavía no hay consumos.</p>'}
   <div class="cj-l cj-tot"><span>Invitaciones a precio de carta</span><b>${money(T.carta)}</b></div><div class="cj-l"><span>Invitaciones a costo</span><b>${money(T.costo)}</b></div></div>`}
+// ===== Cierre de jornada: PDF (resumen + cada caja + socios), texto y aviso a Administración =====
+const CJ_ALERTA=5000; // diferencia a partir de la cual el aviso sale con ⚠️
+async function cjDatos(L,F){const q=await getDocs(query(collection(db,'cajas'),where('local','==',L),where('fecha','==',F)));const D=q.docs.map(d=>({id:d.id,...d.data()}));
+  return {C:D.filter(x=>!x.tipo).sort((a,b)=>CJ_CAJAS[L].indexOf(a.caja)-CJ_CAJAS[L].indexOf(b.caja)||(a.t||0)-(b.t||0)),soc:D.find(x=>x.tipo==='socios')||null,jor:D.find(x=>x.tipo==='jornada')||null}}
+const cjTotales=(L,C,soc)=>{const K=C.map(c=>({c,k:cjCalc(c)})),sum=f=>K.reduce((a,x)=>a+f(x),0),con=K.filter(x=>x.k.dif!=null);
+  const so=soc?(soc.socios||SOC_LISTA).reduce((a,n)=>{const t=socTot(soc.items,n);return {carta:a.carta+t.carta,costo:a.costo+t.costo,n:a.n+t.n}},{carta:0,costo:0,n:0}):{carta:0,costo:0,n:0};
+  return {K,ing:sum(x=>x.k.ing),efe:sum(x=>x.k.efe),cob:sum(x=>x.k.cob),sal:sum(x=>x.k.sal),dif:con.length?con.reduce((a,x)=>a+x.k.dif,0):null,med:CJ_MEDIOS[L].map(([k,t])=>[t,sum(x=>num(x.c[k]))]),pers:sum(x=>num(x.c.cubiertos)),socMonto:sum(x=>num(x.c.socios)),so}};
+const pesoTxt=v=>(v<0?'-':'')+'$'+Math.abs(Math.round(v)).toLocaleString('es-AR');
+async function cjPDF(L,F,datos){const {C,soc,jor}=datos||await cjDatos(L,F),T=cjTotales(L,C,soc);
+  const JS=await cargarJsPDF(),pdf=new JS({unit:'mm',format:'a4',orientation:'landscape'}),W=297,H=210,M=12;let y=M;
+  const t=(x,yy,txt,o={})=>{pdf.setFont('helvetica',o.b?'bold':'normal');pdf.setFontSize(o.s||10);pdf.text(String(txt??''),x,yy,o.r?{align:'right'}:undefined)};
+  const tabla=(cols,rows,opt={})=>{const h=7;const fila=(cells,bold,fill)=>{if(y+h>H-M){pdf.addPage();y=M}let x=M;if(fill){pdf.setFillColor(...fill);pdf.rect(M,y,cols.reduce((a,c)=>a+c[1],0),h,'F')}
+      cells.forEach((v,i)=>{const [_,w,al]=cols[i];pdf.setDrawColor(150);pdf.rect(x,y,w,h);t(al==='r'?x+w-1.5:x+1.5,y+4.9,String(v??'').slice(0,Math.floor(w/1.9)),{b:bold,s:9,r:al==='r'});x+=w});y+=h};
+    fila(cols.map(c=>c[0]),true,[230,224,212]);rows.forEach(r=>fila(r.cells||r,r.b,r.fill));};
+  const titulo=(txt,sub)=>{t(M,y+6,txt,{b:1,s:17});y+=10;if(sub){t(M,y+3,sub,{s:10});y+=8}};
+  const hora=x=>x?new Date(x).toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit'}):'';
+  // 1) Resumen
+  titulo(`Cierre de caja · ${locName(L)}`,`Jornada: ${rvDiaTxt(F)} (${F.split('-').reverse().join('/')})${jor?` · Jornada cerrada por ${nameOf(jor.cerradaPor)} a las ${hora(jor.cerradaT)}`:''}`);
+  const med=CJ_MEDIOS[L];
+  const cols=[['Caja',30],['Cajero/a',38],['Efectivo',26,'r'],...med.map(([k,tt])=>[tt.replace(' (transferencias)','').replace('Transferencias / Adm','Transf./Adm'),26,'r']),['A cobrar',24,'r'],['Salidas',22,'r'],['Total',28,'r'],['Sistema',26,'r'],['Dif.',22,'r']];
+  const sis=c=>L==='villa'?(String(c.sisEft??'')!==''||String(c.sisTarj??'')!==''?num(c.sisEft)+num(c.sisTarj):''):(String(c.sistema??'')!==''?num(c.sistema):'');
+  tabla(cols,[...T.K.map(({c,k})=>[c.caja+(c.estado==='cerrada'?'':' *'),c.cajero||'',pesoTxt(k.efe),...med.map(([f])=>num(c[f])?pesoTxt(num(c[f])):''),k.cob?pesoTxt(k.cob):'',k.sal?pesoTxt(k.sal):'',pesoTxt(k.ing),sis(c)===''?'':pesoTxt(sis(c)),k.dif==null?'':pesoTxt(k.dif)]),
+    {cells:['TOTAL','',pesoTxt(T.efe),...T.med.map(([,v])=>pesoTxt(v)),pesoTxt(T.cob),pesoTxt(T.sal),pesoTxt(T.ing),'',T.dif==null?'':pesoTxt(T.dif)],b:1,fill:[245,240,230]}]);
+  if(T.K.some(x=>x.c.estado!=='cerrada')){t(M,y+4,'* Caja sin cerrar al momento de generar este PDF.',{s:8});y+=6}
+  y+=4;const col2=M+150;let y0=y;
+  t(M,y+4,'Facturación total',{b:1,s:12});t(M+95,y+4,pesoTxt(T.ing),{b:1,s:12,r:1});y+=8;
+  t(M,y+4,'Diferencia total');t(M+95,y+4,T.dif==null?'sin datos del sistema':pesoTxt(T.dif),{b:1,r:1});y+=7;
+  if(T.pers){t(M,y+4,(L==='villa'?'Cubiertos':'Ingresados')+': '+T.pers);t(M+95,y+4,'Por persona '+pesoTxt(T.ing/T.pers),{r:1});y+=7}
+  if(T.so.n){t(M,y+4,`Consumo socios (${T.so.n}) · a carta`);t(M+95,y+4,pesoTxt(T.so.carta),{r:1});y+=6;t(M,y+4,'Consumo socios · a costo');t(M+95,y+4,pesoTxt(T.so.costo),{r:1});y+=7}
+  if(T.socMonto){t(M,y+4,'Consumo socios (cargado en cajas)');t(M+95,y+4,pesoTxt(T.socMonto),{r:1});y+=7}
+  let y2=y0;const lst=(tit,arr)=>{if(!arr.length)return;t(col2,y2+4,tit,{b:1});y2+=6;arr.forEach(([a,b])=>{t(col2,y2+4,String(a).slice(0,55));t(W-M,y2+4,pesoTxt(b),{r:1});y2+=5.5});y2+=3};
+  lst('A cobrar',T.K.flatMap(({c})=>(c.cobrar||[]).map(x=>[`${x.n||'Sin nombre'} (${c.caja})`,num(x.m)])));
+  lst('Salidas de caja',T.K.flatMap(({c})=>(c.salidas||[]).map(x=>[`${x.n||'Sin detalle'} (${c.caja})`,num(x.m)])));
+  // 2) Una hoja por caja
+  T.K.forEach(({c,k})=>{pdf.addPage();y=M;
+    titulo(`${c.caja} · ${locName(L)}`,`Jornada: ${rvDiaTxt(F)} · Cajero/a: ${c.cajero||'-'} · ${c.estado==='cerrada'?`Cerrada por ${nameOf(c.cerradaPor)} ${hora(c.cerradaT)}`:'SIN CERRAR'}`);
+    const yb=y;tabla([['Billete',30],['Cantidad',25,'r'],['Valor',35,'r']],[...CJ_BILL.filter(v=>num(c.bill?.[v])).map(v=>['$'+v.toLocaleString('es-AR'),num(c.bill[v]),pesoTxt(v*num(c.bill[v]))]),{cells:['Contado','',pesoTxt(k.cont)],b:1},{cells:['Inicio','','-'+pesoTxt(num(c.inicio)).replace('-','')]},{cells:['EFECTIVO','',pesoTxt(k.efe)],b:1,fill:[245,240,230]}]);
+    let yy=yb;const X=M+110,lin=(a,b,o={})=>{t(X,yy+4,a,o);t(W-M,yy+4,b,{...o,r:1});yy+=6.5};
+    lin('Efectivo',pesoTxt(k.efe));med.forEach(([f,tt])=>lin(tt,pesoTxt(num(c[f]))));if(L==='villa'&&num(c.socios))lin('Consumo socios (no suma)',pesoTxt(num(c.socios)));
+    (c.cobrar||[]).forEach(x=>lin('A cobrar · '+(x.n||''),pesoTxt(num(x.m))));(c.salidas||[]).forEach(x=>lin('Salida · '+(x.n||''),pesoTxt(num(x.m))));
+    yy+=2;lin('TOTAL DE LA CAJA',pesoTxt(k.ing),{b:1,s:12});
+    if(L==='villa'){if(String(c.sisEft??'')!=='')lin('Efectivo según sistema · dif.',`${pesoTxt(num(c.sisEft))} · ${pesoTxt(k.difEft)}`);if(String(c.sisTarj??'')!=='')lin('Créd.+déb. según sistema · dif.',`${pesoTxt(num(c.sisTarj))} · ${pesoTxt(k.difTarj)}`)}
+    else if(String(c.sistema??'')!=='')lin('Según sistema',pesoTxt(num(c.sistema)));
+    lin('DIFERENCIA',k.dif==null?'sin datos':pesoTxt(k.dif),{b:1,s:12});if(num(c.cubiertos))lin((L==='villa'?'Cubiertos':'Ingresados')+': '+c.cubiertos,'Por persona '+pesoTxt(k.ing/num(c.cubiertos)));
+    y=Math.max(y,yy)+6;if(c.notas){t(M,y+4,'Notas: '+String(c.notas).replace(/\n/g,' ').slice(0,180));y+=8}
+    y=Math.max(y,H-30);pdf.setDrawColor(0);[[M,'Firma cajero/a de turno'],[M+95,'Aclaración'],[M+190,'Firma del encargado']].forEach(([x,tt])=>{pdf.line(x,y,x+80,y);t(x,y+5,tt,{s:9})})});
+  // 3) Consumo de socios
+  if(T.so.n){pdf.addPage();y=M;titulo(`Consumo de socios · ${locName(L)}`,`Jornada: ${rvDiaTxt(F)}`);
+    const S2=(soc.socios||SOC_LISTA).map(n=>[n,socTot(soc.items,n)]).filter(([,x])=>x.n);
+    tabla([['Socio',40],['Consumos',22,'r'],['Detalle',140],['Carta',32,'r'],['Costo',32,'r']],[...S2.map(([n,x])=>[n,x.n,Object.entries(soc.items[n]||{}).filter(([,q])=>num(q)).map(([kk,q])=>`${q} ${(SOC_PROD.find(p=>p[0]===kk)||[,kk])[1]}`).join(', '),pesoTxt(x.carta),pesoTxt(x.costo)]),{cells:['TOTAL',T.so.n,'',pesoTxt(T.so.carta),pesoTxt(T.so.costo)],b:1,fill:[245,240,230]}])}
+  return {pdf,nombre:`Caja ${locName(L)} ${F}.pdf`,T,C}}
+function cjResTexto(L,F,C,soc){const T=cjTotales(L,C,soc);return cjResumenTxt(L,F,C)+(T.so.n?`\nConsumo socios: ${money(T.so.carta)} a carta · ${money(T.so.costo)} a costo`:'')}
+async function cjCompartirPDF(L,F){const D=await cjDatos(L,F);if(!D.C.length){alert('No hay cajas cargadas ese día.');return}toast('Armando el PDF…');
+  const {pdf,nombre}=await cjPDF(L,F,D),txt=cjResTexto(L,F,D.C,D.soc),file=new File([pdf.output('blob')],nombre,{type:'application/pdf'});try{await navigator.clipboard?.writeText(txt)}catch(e){}marcarVolver();
+  if(navigator.canShare&&navigator.canShare({files:[file],text:txt})){try{await navigator.share({files:[file],text:txt});return}catch(e){if(e.name==='AbortError')return}}
+  await guardarPDF(pdf,nombre);toast('Se descargó el PDF. El resumen quedó copiado para pegarlo en el chat.')}
 function vCajas(){const L=S.cajaLoc;
   if(!L)return `<div class="head"><div><h2>💰 Cajas diarias</h2><p class="sub">Elegí el local.</p></div></div>
   <div class="accesos">${[['villa','☀️','Villa Aluminé'],['mara','🌙','Mara']].map(([k,i,t])=>`<button class="acc2" data-act="cajaLoc" data-id="${k}"><span class="ai">${i}</span><b>${t}</b><small>Cierre de caja</small></button>`).join('')}</div>`;
@@ -1831,7 +1890,11 @@ function vCajas(){const L=S.cajaLoc;
   const nuevo=canCajaCarga()?`<p class="rv-lbl" style="margin-top:14px">+ Cargar caja</p><div class="rv-chs">${CJ_CAJAS[L].map(x=>`<button class="rv-ch ${cargadas.has(x)?'ok':''}" data-act="cajaNueva" data-id="${esc(x)}">${cargadas.has(x)?'✓ ':''}${esc(x)}</button>`).join('')}</div>`:'';
   const st=S.cajaSoc?(()=>{const T=(S.cajaSoc.socios||SOC_LISTA).reduce((a,n)=>{const t=socTot(S.cajaSoc.items,n);return {carta:a.carta+t.carta,costo:a.costo+t.costo,n:a.n+t.n}},{carta:0,costo:0,n:0});return T})():null;
   const socB=L==='mara'?`<button class="gr-entrar" data-act="cajaSoc">🥂 <b>Consumo de socios</b><small>${st&&st.n?`${st.n} consumos · carta ${money(st.carta)} · costo ${money(st.costo)}`:'Cargar lo que consumió cada socio'}</small><span aria-hidden="true">›</span></button>`:'';
-  return head+`<div class="panel" style="padding:4px 14px">${lista}</div>${nuevo}${socB}${C.length?cjResumenHTML(L,F,C):''}`}
+  const J=S.cajaJor,abiertas=C.filter(c=>c.estado!=='cerrada').length;
+  const jorB=J?`<div class="panel cj-jor-ok"><b>✓ Jornada cerrada</b> por ${esc(nameOf(J.cerradaPor))} · ${esc(fecha(J.cerradaT))} ${esc(hora(J.cerradaT))}${J.revisado?` · revisada por ${esc(nameOf(J.revPor))}`:''}</div>`:
+    C.length&&canCajaCarga()?`<button class="pri cj-jor" data-act="cajaJornada" ${abiertas?'disabled':''}>✓ Cerrar jornada</button>${abiertas?`<p class="meta" style="margin:4px 0 0;text-align:center">Faltan cerrar ${abiertas} caja${abiertas>1?'s':''}.</p>`:''}`:'';
+  const pdfB=C.length?`<button class="cj-jor" data-act="cajaPDF">📄 PDF de la jornada + resumen</button>`:'';
+  return head+`<div class="panel" style="padding:4px 14px">${lista}</div>${nuevo}${socB}${C.length?cjResumenHTML(L,F,C):''}${jorB}${pdfB}`}
 function cjResumenHTML(L,F,C){const K=C.map(c=>({c,k:cjCalc(c)})),sum=f=>K.reduce((a,x)=>a+f(x),0);
   const filas=[['Efectivo',sum(x=>x.k.efe)],...CJ_MEDIOS[L].map(([k,t])=>[t,sum(x=>num(x.c[k]))]),['A cobrar',sum(x=>x.k.cob)],['Salidas de caja',sum(x=>x.k.sal)]].filter(x=>x[1]);
   const ing=sum(x=>x.k.ing),con=K.filter(x=>x.k.dif!=null),dif=con.reduce((a,x)=>a+x.k.dif,0),soc=sum(x=>num(x.c.socios)),pers=sum(x=>num(x.c.cubiertos));
@@ -1867,6 +1930,16 @@ function cjTotHTML(d){const k=cjCalc(d),L=d.local;
   <div class="cj-l"><span>Diferencia${L==='villa'?' total':''}</span>${cjDifTxt(k.dif)}</div>${num(d.cubiertos)?`<div class="cj-l"><span>Por persona</span><b>${money(Math.round(k.ing/num(d.cubiertos)))}</b></div>`:''}</div>`}
 async function cajaAccion(a,b,id){const L=S.cajaLoc;
   if(a==='cajaDia'){const d=new Date((S.cajaF||cjJornada())+'T12:00');d.setDate(d.getDate()+(+id));S.cajaF=dayKey(d.getTime());render(true);return}
+  if(a==='cajaPDF'){b.disabled=true;try{await cjCompartirPDF(L,S.cajaF||cjJornada())}finally{b.disabled=false}return}
+  if(a==='cajaJornada'){const F=S.cajaF||cjJornada(),D=await cjDatos(L,F);if(D.C.some(c=>c.estado!=='cerrada')){alert('Todavía hay cajas sin cerrar.');return}
+    if(L==='mara'&&!D.soc&&!confirm('No se cargó el consumo de socios. ¿Cerrar la jornada igual?'))return;
+    const T=cjTotales(L,D.C,D.soc);if(!confirm(`¿Cerrar la jornada del ${F.split('-').reverse().join('/')}?\n\nFacturación total: ${money(T.ing)}${T.dif!=null?`\nDiferencia: ${T.dif<0?'−':T.dif>0?'+':''}${money(Math.abs(T.dif))}`:''}\n\nSe le avisa a Administración.`))return;
+    b.disabled=true;const now=Date.now(),jid=`jor_${L}_${F}`;
+    await setDoc(doc(db,'cajas',jid),{tipo:'jornada',local:L,fecha:F,cerradaPor:S.uid,cerradaT:now,ing:T.ing,dif:T.dif,cajas:D.C.length,revisado:false});
+    const alerta=T.dif!=null&&Math.abs(T.dif)>=CJ_ALERTA,nCob=D.C.reduce((a,c)=>a+(c.cobrar||[]).length,0);
+    movLog({origen:'caja',ref:jid,local:L,fecha:F,nombre:`Jornada ${locName(L)} · ${F.split('-').reverse().join('/')}`,monto:T.ing,dif:T.dif,alerta,comp:false,forma:'',
+      detalle:`${D.C.length} caja${D.C.length>1?'s':''}${T.dif!=null?` · diferencia ${T.dif<0?'−':T.dif>0?'+':''}${money(Math.abs(T.dif))}`:''}${nCob?` · ${nCob} a cobrar`:''}${T.so.n?` · socios ${money(T.so.carta)}`:''}`});
+    toast('Jornada cerrada. Se le avisó a Administración.');b.disabled=false;return}
   if(a==='cajaSoc'){const F=S.cajaF||cjJornada(),c=S.cajaSoc;S.soc={local:L,fecha:F,items:JSON.parse(JSON.stringify(c?.items||{})),socios:[...(c?.socios||SOC_LISTA)],sel:null};S.socQ='';render(true);scrollTo(0,0);return}
   if(a==='cajaSocSel'){S.soc.sel=id;S.socQ='';render(true);return}
   if(a==='cajaSocNuevo'){const n=String(prompt('Nombre del socio')||'').trim();if(!n)return;if(!S.soc.socios.includes(n))S.soc.socios.push(n);S.soc.sel=n;socGuardar();render(true);return}
@@ -2917,7 +2990,7 @@ function subscribe(){
 }
 try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')}catch(e){}
 // Versión de la app: si se publica una nueva, aparece el aviso para actualizar
-const APP_V='2026-12-03d';
+const APP_V='2026-12-03e';
 async function chequearVersion(){
   try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const APP_V='([^']+)'/);
     if(m&&m[1]!==APP_V&&!document.querySelector('#nuevaV')){const d=document.createElement('button');d.id='nuevaV';d.dataset.act='recargar';d.innerHTML='✨ Hay una versión nueva de la app · <b>Actualizar</b>';document.body.appendChild(d)}}catch(e){}
