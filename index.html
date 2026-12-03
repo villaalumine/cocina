@@ -3069,6 +3069,7 @@ document.addEventListener('input',e=>{const t=e.target;if(!t.matches||!t.matches
  const mo=new MutationObserver(ms=>ms.forEach(m=>m.addedNodes.forEach(n=>{if(n.nodeType===1){if(n.matches('input[data-money]'))fmtAll(n.parentNode);else fmtAll(n)}})));
  ['#main','#sheet'].forEach(q=>{const el=document.querySelector(q);if(el)mo.observe(el,{childList:true,subtree:true})});}
 document.addEventListener('input',e=>{
+  if(e.target.dataset?.pepg!==undefined&&S.pePg){S.pePg[e.target.dataset.pepg]=e.target.value;return}
   if(S.cajaD&&(e.target.dataset?.cj!==undefined||e.target.dataset?.cjb!==undefined||e.target.dataset?.cjl!==undefined)){const t=e.target,d=S.cajaD;
     if(t.dataset.cj!==undefined)d[t.dataset.cj]=t.dataset.cj==='cajero'||t.dataset.cj==='notas'||t.dataset.cj==='cubiertos'?t.value:num(String(t.value).replace(/\./g,'').replace(/[^\d-]/g,''));
     else if(t.dataset.cjb!==undefined){d.bill=d.bill||{};d.bill[t.dataset.cjb]=num(t.value);const sm=document.querySelector(`[data-cjbv="${t.dataset.cjb}"]`);if(sm)sm.textContent=num(t.value)?money(num(t.value)*+t.dataset.cjb):''}
@@ -3118,7 +3119,6 @@ document.addEventListener('input',e=>{
 document.addEventListener('change',e=>{
   if(e.target.matches?.('[data-gcfil]')){S.gcF=e.target.value;e.target.blur();render(true);return}
   if(e.target.dataset?.gc&&S.gcD){const k=e.target.dataset.gc;S.gcD[k]=e.target.value;if(k==='fecha'&&e.target.value)S.gcD.vence=shiftDay(e.target.value,30);if(k==='fecha'||k==='vence')render(true);return}
-  if(e.target.dataset?.pepg!==undefined&&S.pePg){S.pePg[e.target.dataset.pepg]=e.target.value;return}
   if(e.target.matches?.('[data-pefil]')){S.peF=e.target.value;e.target.blur();render(true);return}
   if(e.target.dataset?.rvsect){const id=e.target.dataset.rvsect,v=e.target.value;updateDoc(doc(db,'reservas',id),{sectorV:v,editado:Date.now(),editadoPor:S.uid}).then(()=>toast(v?'Sector: '+v:'Sector quitado.')).catch(er=>{S.note=errMsg(er);render(true)});return}
   if(e.target.dataset?.rvmesa){const id=e.target.dataset.rvmesa,v=e.target.value;updateDoc(doc(db,'reservas',id),{mesa:v,editado:Date.now(),editadoPor:S.uid}).then(()=>toast(v?'Mesa '+v+' asignada.':'Mesa quitada.')).catch(er=>{S.note=errMsg(er);render(true)});return}
@@ -3187,7 +3187,7 @@ function subscribe(){
 }
 try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')}catch(e){}
 // Versión de la app: si se publica una nueva, aparece el aviso para actualizar
-const APP_V='2026.12.03k';
+const APP_V='2026.12.03l';
 async function chequearVersion(){
   try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const APP_V='([^']+)'/);
     if(m&&m[1]!==APP_V&&!document.querySelector('#nuevaV')){const d=document.createElement('button');d.id='nuevaV';d.dataset.act='recargar';d.innerHTML='✨ Hay una versión nueva de la app · <b>Actualizar</b>';document.body.appendChild(d)}}catch(e){}
