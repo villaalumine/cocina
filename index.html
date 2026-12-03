@@ -1525,7 +1525,7 @@ async function rvAccion(a,b,id){
 const canPresup=()=>S.owner||me()?.rol==='Administración';
 let presSub=null,PRm=null;const PR=()=>PRm||(PRm=import('./presup.js?v='+APP_V));
 const canEv=()=>canPresup()||me()?.rol==='Gerente';
-let evRsOk=false;function evResync(){if(evRsOk||!S.presup)return;evRsOk=true;try{if(localStorage.getItem('cocina.evrs')==='2')return;localStorage.setItem('cocina.evrs','2')}catch(e){}S.presup.forEach(p=>evSync(p.id,p).catch(()=>{}))}
+let evRsOk=false;function evResync(){if(evRsOk||!S.presup)return;evRsOk=true;try{if(localStorage.getItem('cocina.evrs')==='3')return;localStorage.setItem('cocina.evrs','3')}catch(e){}S.presup.forEach(p=>evSync(p.id,p).catch(()=>{}))}
 function ensurePresup(){
   if(presSub||!canPresup())return;
   const u1=onSnapshot(collection(db,'presupuestos'),q=>{S.presup=q.docs.map(d=>({id:d.id,...d.data()}));render();evResync()},e=>console.warn('presup',e));
