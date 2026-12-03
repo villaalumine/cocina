@@ -1833,13 +1833,13 @@ async function cjPDF(L,F,datos){const {C,soc,jor}=datos||await cjDatos(L,F),T=cj
   const t=(x,yy,txt,o={})=>{pdf.setFont('helvetica',o.b?'bold':'normal');pdf.setFontSize(o.s||10);pdf.text(String(txt??''),x,yy,o.r?{align:'right'}:undefined)};
   const tabla=(cols,rows,opt={})=>{const h=7;const fila=(cells,bold,fill)=>{if(y+h>H-M){pdf.addPage();y=M}let x=M;if(fill){pdf.setFillColor(...fill);pdf.rect(M,y,cols.reduce((a,c)=>a+c[1],0),h,'F')}
       cells.forEach((v,i)=>{const [_,w,al]=cols[i];pdf.setDrawColor(150);pdf.rect(x,y,w,h);t(al==='r'?x+w-1.5:x+1.5,y+4.9,String(v??'').slice(0,Math.floor(w/1.9)),{b:bold,s:9,r:al==='r'});x+=w});y+=h};
-    fila(cols.map(c=>c[0]),true,[230,224,212]);rows.forEach(r=>fila(r.cells||r,r.b,r.fill));};
+    fila(cols.map(c=>c[0]),true,[230,224,212]);rows.forEach(r=>Array.isArray(r)?fila(r):fila(r.cells,r.b,r.fill));};
   const titulo=(txt,sub)=>{t(M,y+6,txt,{b:1,s:17});y+=10;if(sub){t(M,y+3,sub,{s:10});y+=8}};
   const hora=x=>x?new Date(x).toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit'}):'';
   // 1) Resumen
   titulo(`Cierre de caja · ${locName(L)}`,`Jornada: ${rvDiaTxt(F)} (${F.split('-').reverse().join('/')})${jor?` · Jornada cerrada por ${nameOf(jor.cerradaPor)} a las ${hora(jor.cerradaT)}`:''}`);
   const med=CJ_MEDIOS[L];
-  const cols=[['Caja',30],['Cajero/a',38],['Efectivo',26,'r'],...med.map(([k,tt])=>[tt.replace(' (transferencias)','').replace('Transferencias / Adm','Transf./Adm'),26,'r']),['A cobrar',24,'r'],['Salidas',22,'r'],['Total',28,'r'],['Sistema',26,'r'],['Dif.',22,'r']];
+  const cw=(W-2*M-56)/(med.length+6),cols=[['Caja',26],['Cajero/a',30],['Efectivo',cw,'r'],...med.map(([k,tt])=>[tt.replace(' (transferencias)','').replace('Transferencias / Adm','Transf./Adm').replace('Dinero en cuenta','En cuenta'),cw,'r']),['A cobrar',cw,'r'],['Salidas',cw,'r'],['Total',cw,'r'],['Sistema',cw,'r'],['Dif.',cw,'r']];
   const sis=c=>L==='villa'?(String(c.sisEft??'')!==''||String(c.sisTarj??'')!==''?num(c.sisEft)+num(c.sisTarj):''):(String(c.sistema??'')!==''?num(c.sistema):'');
   tabla(cols,[...T.K.map(({c,k})=>[c.caja+(c.estado==='cerrada'?'':' *'),c.cajero||'',pesoTxt(k.efe),...med.map(([f])=>num(c[f])?pesoTxt(num(c[f])):''),k.cob?pesoTxt(k.cob):'',k.sal?pesoTxt(k.sal):'',pesoTxt(k.ing),sis(c)===''?'':pesoTxt(sis(c)),k.dif==null?'':pesoTxt(k.dif)]),
     {cells:['TOTAL','',pesoTxt(T.efe),...T.med.map(([,v])=>pesoTxt(v)),pesoTxt(T.cob),pesoTxt(T.sal),pesoTxt(T.ing),'',T.dif==null?'':pesoTxt(T.dif)],b:1,fill:[245,240,230]}]);
