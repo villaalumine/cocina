@@ -1213,13 +1213,13 @@ async function gcAccion(a,b,id){
   if(a==='gcDiasR'){S.gcD.diasSel=gcSelDe(id);S.gcD.dias=id;render(true);return}
   if(a==='gcDia'){const i=+id,s=new Set(S.gcD.diasSel||[]);s.has(i)?s.delete(i):s.add(i);S.gcD.diasSel=[...s].sort((x,y)=>x-y);S.gcD.dias=gcDiasTxt(S.gcD.diasSel);render(true);return}
   if(a==='gcEditar'){const g=S.gifts.find(x=>x.id===id);$('#sheet').innerHTML='';S.gcD=JSON.parse(JSON.stringify(g));if(!S.gcD.diasSel)S.gcD.diasSel=gcSelDe(S.gcD.dias);if(!S.gcD.vence)S.gcD.vence=gcVence(g);render(true);scrollTo(0,0);return}
-  if(a==='gcGuardar'){const d=S.gcD;if(!String(d.para||'').trim()){alert('Poné para quién es la gift card.');return}if(!d.quien){alert('Elegí quién la hizo.');return}if(!d.dias){alert('Elegí los días que se puede usar.');return}if(d.vence&&d.vence<d.fecha){alert('La fecha de vencimiento es antes de la fecha de la gift card.');return}
-    const t=b.textContent;b.disabled=true;b.textContent='Guardando…';
+  if(a==='gcGuardar'){if(S.gcSaving)return;const d=S.gcD;if(!String(d.para||'').trim()){alert('Poné para quién es la gift card.');return}if(!d.quien){alert('Elegí quién la hizo.');return}if(!d.dias){alert('Elegí los días que se puede usar.');return}if(d.vence&&d.vence<d.fecha){alert('La fecha de vencimiento es antes de la fecha de la gift card.');return}
+    const t=b.textContent;b.disabled=true;b.textContent='Guardando…';S.gcSaving=true;
     try{const o={opcion:d.opcion,personas:num(d.personas)||1,pago:d.opcion==='buffet'?(d.pago||'efectivo'):'',dias:d.dias,diasSel:d.diasSel||gcSelDe(d.dias),vence:d.vence||shiftDay(d.fecha,30),de:String(d.de||'').trim(),para:String(d.para).trim(),tel:String(d.tel||'').trim(),fecha:d.fecha||dayKey(Date.now()),precio:num(d.precio)||'',quien:d.quien,nota:String(d.nota||'').trim(),editado:Date.now(),editadoPor:S.uid};
       let id2=d.id;
       if(id2){await updateDoc(doc(db,'giftcards',id2),o);mvCambio({cat:'gift',col:'giftcards',ref:id2,nombre:`${d.codigo} · ${o.para}`,detalle:'Editó la gift card'})}
       else{const seq=doc(db,'giftcards','_seq');const r=await runTransaction(db,async tx=>{const s=await tx.get(seq),n=(s.exists()?num(s.data().n):0)+1,ref=doc(collection(db,'giftcards'));tx.set(seq,{n});tx.set(ref,{...o,codigo:gcCodigo(n),nro:n,creado:Date.now(),creadoPor:S.uid,usada:false,est:'espera'});return {id:ref.id,codigo:gcCodigo(n)}});id2=r.id;mvCambio({cat:'gift',col:'giftcards',ref:id2,nombre:`${r.codigo} · ${o.para}`,detalle:`Gift card nueva · ${gcOpc(o)[1]} ${o.personas} pers.${o.precio?' · '+money(o.precio):''}`});toast('Gift card '+r.codigo+' creada.')}
-      S.gcD=null;S.gcF=S.gcF||'todas';render(true);setTimeout(()=>gcVerSheet(id2),400)}catch(er){console.error(er);S.note=errMsg(er);render(true)}finally{b.disabled=false;b.textContent=t}return}
+      S.gcD=null;S.gcF=S.gcF||'todas';render(true);setTimeout(()=>gcVerSheet(id2),400)}catch(er){console.error(er);S.note=errMsg(er);render(true)}finally{S.gcSaving=false;b.disabled=false;b.textContent=t}return}
   if(a==='gcVer'){gcVerSheet(id);return}
   if(a==='gcF'){S.gcF=S.gcF===id?null:id;render(true);return}
   if(a==='gcExcel'){await gcExcel(b);return}
@@ -2994,6 +2994,14 @@ function abrirWA(u){marcarVolver();
   window.open(u,'_blank','noopener');
 }
 document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[href^="https://wa.me/"]');if(!a)return;e.preventDefault();abrirWA(a.href)},true);
+// Doble toque: el mismo botón tocado dos veces seguidas cuenta una sola vez (así nada se guarda dos veces).
+// Los botones de sumar/restar (+ / −) y de agregar renglones sí se pueden tocar seguido.
+const TOQUE_LIBRE=/^(rvMC|rvDiet|gcPers|cajaSocQ|cajaDia|mpZoom|mpTam|mpAdd|addExtra|addPr|addPv|cItem|cSeccion|cajaLstAdd|evAdicAdd|peItAdd|peItDel|recAddIng|recRtoAdd|recRtoDel|mencionar|closeSheet|gcObsAdd|peObsAdd)$/;
+let ultToque={k:'',t:0};
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;if(TOQUE_LIBRE.test(a))return;
+  const ds=b.dataset,k=[a,ds.id,ds.e,ds.k,ds.v,ds.i,ds.n].join('|'),t=Date.now();
+  if(ultToque.k===k&&t-ultToque.t<1500){e.preventDefault();e.stopImmediatePropagation();return}ultToque={k,t}},true);
+document.addEventListener('submit',e=>{const f=e.target,t=Date.now();if(f.dataset.form!=='chat'&&f._t&&t-f._t<2500){e.preventDefault();e.stopImmediatePropagation();return}f._t=t},true);
 document.addEventListener('click',e=>{
   const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,id=b.dataset.id;
   if(a==='closeSheet'){if(e.target!==b&&b.classList.contains('sheet'))return;if(b.tagName==='A'){setTimeout(()=>{$('#sheet').innerHTML=''},300);return}$('#sheet').innerHTML='';if(b.dataset.go)location.hash=b.dataset.go;return}
@@ -3279,7 +3287,7 @@ function subscribe(){
 }
 try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')}catch(e){}
 // Versión de la app: si se publica una nueva, aparece el aviso para actualizar
-const APP_V='2026.12.03y';
+const APP_V='2026.12.03z';
 async function chequearVersion(){
   try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const APP_V='([^']+)'/);
     if(m&&m[1]!==APP_V&&!document.querySelector('#nuevaV')){const d=document.createElement('button');d.id='nuevaV';d.dataset.act='recargar';d.innerHTML='✨ Hay una versión nueva de la app · <b>Actualizar</b>';document.body.appendChild(d)}}catch(e){}
