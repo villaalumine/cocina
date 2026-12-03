@@ -1410,8 +1410,8 @@ const rvDifTxt=(a,b)=>{const F=[['fecha','día',v=>rvDiaTxt(v)],['hora','hora',v
 const rvCat=r=>r?.tipo==='an'?'anio':(r?.local||'mara')==='villa'?'resvilla':'resmara';
 const mvCatDe=m=>m.cat||(m.origen==='caja'?'caja':m.origen==='gift'?'gift':m.origen==='evento'?'eventos':m.local==='villa'?'resvilla':'resmara');
 const mvCatTxt=k=>(MV_CAT.find(x=>x[0]===k)||[,'',''])[2];
-// Cambio hecho por alguien del equipo (no el dueño): queda en Movimientos y les avisa a administración y al dueño
-async function mvCambio(o){if(S.dueno)return;try{const m={t:Date.now(),por:S.uid,revisado:false,tipoMov:'cambio',...o};await addDoc(collection(db,'movs'),m);
+// Cambio hecho por cualquiera del equipo (también el dueño): queda en Movimientos y les avisa a administración y al dueño
+async function mvCambio(o){try{const m={t:Date.now(),por:S.uid,revisado:false,tipoMov:'cambio',...o};await addDoc(collection(db,'movs'),m);
     if(o.col&&o.ref)updateDoc(doc(db,o.col,o.ref),{revAdm:null}).catch(()=>{});
     pushUids([...new Set([...adminUids(),S.ownerUid])].filter(u=>u&&u!==S.uid),`✏️ ${mvCatTxt(o.cat)} · ${o.nombre||''}`,`${o.detalle||''}\nLo hizo ${nameOf(S.uid)}`,'#movs')}
   catch(e){console.warn('mov cambio',e)}}
@@ -3270,7 +3270,7 @@ function subscribe(){
 }
 try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')}catch(e){}
 // Versión de la app: si se publica una nueva, aparece el aviso para actualizar
-const APP_V='2026.12.03v';
+const APP_V='2026.12.03w';
 async function chequearVersion(){
   try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const APP_V='([^']+)'/);
     if(m&&m[1]!==APP_V&&!document.querySelector('#nuevaV')){const d=document.createElement('button');d.id='nuevaV';d.dataset.act='recargar';d.innerHTML='✨ Hay una versión nueva de la app · <b>Actualizar</b>';document.body.appendChild(d)}}catch(e){}
