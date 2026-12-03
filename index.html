@@ -1645,10 +1645,11 @@ function vPresup(){
     .sort((a,b)=>{ // por fecha del evento: próximos primero (del más cercano al más lejano), después los pasados (del más reciente), sin fecha al final
       const h=dayKey(Date.now()),fa=String(a.fecha||''),fb=String(b.fecha||''),ga=!fa?2:fa>=h?0:1,gb=!fb?2:fb>=h?0:1;
       if(ga!==gb)return ga-gb;if(ga===0)return fa.localeCompare(fb)||String(a.hora||'').localeCompare(String(b.hora||''));if(ga===1)return fb.localeCompare(fa);return (b.editado||b.creado||0)-(a.editado||a.creado||0)});
+  S.peFil=fil;
   const chips=[['todos','Todos'],['enviado','En espera'],['borrador','Borradores'],['confirmado','Confirmados'],['perdido','No se hicieron']];
   return head+`<div class="pe-bots">${chips.map(([k,t])=>`<button class="pe-bot ${S.peF===k?'on':''}" aria-pressed="${S.peF===k}" data-act="peF" data-id="${k}"><b>${n(k)}</b><span>${t}</span></button>`).join('')}</div>
   <input type="search" placeholder="Buscar por cliente, teléfono o tipo…" value="${esc(S.peBus||'')}" data-pebus style="margin-bottom:8px">
-  ${L.length?`<button class="pe-xls" data-act="peExcel">📊 Exportar todos los eventos a Excel</button>`:''}
+  ${verL&&fil.length?`<button class="pe-xls" data-act="peExcel">📊 Exportar ${q&&!S.peF?'esta búsqueda':esc((chips.find(c=>c[0]===F2)||[,''])[1].toLowerCase())} a Excel (${fil.length})</button>`:''}
   ${!verL?'<p class="empty">Tocá un botón para ver los presupuestos.</p>':fil.length?`<div class="panel" style="padding:4px 16px">${fil.map(p=>{const [et,ec]=p.estado==='enviado'&&p.espera?['En espera','b-pendiente']:PE_EST[p.estado]||[p.estado,''];const cl=String(p.cliente||'').trim(),ti=String(p.titulo||'').trim();const nom=ti&&ti.toLowerCase()!==cl.toLowerCase()?ti:(cl||'(sin nombre)');const sub=[ti&&ti.toLowerCase()!==cl.toLowerCase()?cl:'',p.plNombre].filter(Boolean).join(' · ');
     return `<div class="perow"><div class="pe-main"><span class="pe-top"><span class="pe-n">${esc(nom)}</span><span class="badge ${ec}">${et}</span></span>${adicNombres(p).length?`<span class="pe-t">➕ ${esc(adicNombres(p).join(' · '))}</span>`:''}${sub?`<span class="pe-t">${esc(sub)}</span>`:''}<span class="pe-m">${fEv(p.fecha)} · ${esc(p.sector||'')}${p.invitados?` · ${esc(p.invitados)} invitados`:''}${p.enviadoT?` · enviado ${diasDesde(p.enviadoT)}`:''}</span></div>${p.estado==='borrador'?`<div class="pe-tools"><button data-act="peAbrir" data-id="${p.id}">✏️ Abrir evento</button></div>`:''}${p.estado==='confirmado'?`<button class="pe-canc-s" data-act="peCancelar" data-id="${p.id}">Cancelar evento</button>`:''}
     ${p.estado==='perdido'&&p.cancT?`<p class="meta" style="margin:4px 0 6px">🚫 Evento cancelado${p.cancT?' el '+esc(fecha(p.cancT)):''}${p.cancMot?` · "${esc(p.cancMot)}"`:''}</p>`:''}${p.estado==='cancelado'?`<p class="meta" style="margin:4px 0 6px">🚫 Cancelado${p.cancT?' el '+esc(fecha(p.cancT)):''}${p.cancMot?` · "${esc(p.cancMot)}"`:''}</p><div class="pe-tools">${peTools(p)}<button data-act="peReactivar" data-id="${p.id}">↩️ Reactivar</button><button data-act="peBorrarL" data-id="${p.id}" style="color:#b42318">🗑 Eliminar</button></div>`:''}
@@ -1757,12 +1758,12 @@ function cargarXLSX(){return window.XLSX?Promise.resolve(window.XLSX):new Promis
 async function peExcel(b){const t=b.textContent;b.disabled=true;b.textContent='Armando Excel…';
   try{const X=await cargarXLSX(),est=p=>p.estado==='enviado'&&p.espera?'En espera':p.estado==='enviado'?'Enviado':(PE_EST[p.estado]||[p.estado])[0].replace(' ✓','');
     const fecha=f=>{if(!f)return '';const [y,m,d]=String(f).split('-').map(Number);return y?new Date(y,m-1,d):f},dt=t=>t?new Date(t):'';
-    const L=[...S.presup].sort((a,b)=>String(a.fecha||'9999').localeCompare(String(b.fecha||'9999')));
+    const L=[...(S.peFil||S.presup)].sort((a,b)=>String(a.fecha||'9999').localeCompare(String(b.fecha||'9999')));
     const rows=L.map(p=>({'Fecha del evento':fecha(p.fecha),'Horario':p.hora||'','Cliente':String(p.cliente||'').trim(),'Teléfono':String(p.tel||'').trim(),'Evento':String(p.titulo||'').trim(),'Lugar':p.sector||'','Invitados':num(p.invitados)||String(p.invitados||''),'Menú':p.menuTipo||p.plNombre||'','Precio x persona (efectivo)':num(p.precioEf)||'','Precio x persona (otros medios)':num(p.precioOtros)||'','Estado':est(p),'Enviado':dt(p.enviadoT),'Creado':dt(p.creado),'Armó':p.creadoPor?nameOf(p.creadoPor):''}));
     const ws=X.utils.json_to_sheet(rows,{cellDates:true});ws['!cols']=[12,10,24,16,22,16,10,22,14,14,12,12,12,14].map(w=>({wch:w}));
     Object.keys(ws).forEach(k=>{const c=ws[k];if(c&&c.t==='d')c.z=/^[LM]/.test(k)?'dd/mm/yyyy hh:mm':'dd/mm/yyyy'});ws['!autofilter']={ref:ws['!ref']};
     const wb=X.utils.book_new();X.utils.book_append_sheet(wb,ws,'Eventos');const out=X.write(wb,{bookType:'xlsx',type:'array'});
-    const nom=`Eventos presupuestados ${dayKey(Date.now())}.xlsx`,blob=new Blob([out],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),file=new File([blob],nom,{type:blob.type});marcarVolver();
+    const nom=`Eventos ${{todos:'todos',enviado:'en espera',borrador:'borradores',confirmado:'confirmados',perdido:'no se hicieron'}[S.peF]||'busqueda'} ${dayKey(Date.now())}.xlsx`,blob=new Blob([out],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),file=new File([blob],nom,{type:blob.type});marcarVolver();
     if(esCelu()&&navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:nom})}catch(e){}}
     else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=nom;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000)}
   }catch(e){console.error(e);S.note=e.message||'No se pudo armar el Excel.';render(true)}b.disabled=false;b.textContent=t}
@@ -3194,7 +3195,7 @@ function subscribe(){
 }
 try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')}catch(e){}
 // Versión de la app: si se publica una nueva, aparece el aviso para actualizar
-const APP_V='2026.12.03p';
+const APP_V='2026.12.03q';
 async function chequearVersion(){
   try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const APP_V='([^']+)'/);
     if(m&&m[1]!==APP_V&&!document.querySelector('#nuevaV')){const d=document.createElement('button');d.id='nuevaV';d.dataset.act='recargar';d.innerHTML='✨ Hay una versión nueva de la app · <b>Actualizar</b>';document.body.appendChild(d)}}catch(e){}
