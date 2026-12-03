@@ -157,7 +157,7 @@ body[data-sec=villa] nav.tabs a.on{background:#f93604;color:#fff}body[data-sec=m
 .provbtn{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;min-height:96px;padding:16px 18px;border-radius:16px;background:var(--card);border:1px solid var(--line);font-weight:400}
 .provbtn small{color:var(--mute);font-size:13px;text-transform:none}.provbtn b{font:700 24px "Barlow Condensed",sans-serif}.provbtn span{color:var(--mute);font-size:14px}
 body[data-sec=villa] .provbtn{border-left:6px solid #f93604}body[data-sec=mara] .provbtn{border-left:6px solid #a17a57}
-.bwrap{display:inline-flex;flex-direction:column;align-items:flex-end;gap:4px}.bwrap .badge{font-size:inherit}.b-dif{background:var(--bg);color:var(--redink);border-color:var(--redink)}.b-mod{background:var(--bg);color:#b26a00;border-color:#b26a00}.mod-it{display:flex;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}.mod-it.q{opacity:.45;text-decoration:line-through}.mod-it>div:first-child{flex:1;min-width:0}
+.bwrap{display:inline-flex;flex-direction:column;align-items:flex-end;gap:4px}.bwrap .badge{font-size:inherit}.b-dif{background:var(--bg);color:var(--redink);border-color:var(--redink)}.pe-tools{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px}.pe-tools button{font-size:13.5px;padding:6px 10px;min-height:0}.pe-pg-ok{border-color:#1f8a4c!important;color:#1f5e33}.pe-cancel{color:#b42318!important}.pe-pg-res{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}.pe-pg-res>div{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 10px}.pe-pg-res small{display:block;color:#6b7280;font-size:12px}.pe-pg-res b{font-size:15px}.pe-pg-res .falta b{color:#b42318}.pe-pg-form{border-top:1px solid var(--line);margin-top:12px;padding-top:4px}.b-mod{background:var(--bg);color:#b26a00;border-color:#b26a00}.mod-it{display:flex;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}.mod-it.q{opacity:.45;text-decoration:line-through}.mod-it>div:first-child{flex:1;min-width:0}
 .agregar{border:2px solid var(--ink);margin-bottom:16px}
 .b-fok{background:var(--bg);color:var(--ok);border-color:var(--ok)}.b-fno{background:#fdf0d5;color:#8a5a00;border-color:#e6b85c}
 .difs.res{border-color:var(--line);background:var(--card)}.panel.no{background:#fdf0d5;border-color:#e6b85c}
@@ -1355,14 +1355,14 @@ const MV_FORMAS=['Efectivo','Transferencia','Débito','Crédito'];
 // Todo lo que les llega a las administrativas también le llega al dueño
 const adminUids=()=>Object.entries(S.equipo||{}).filter(([u,m])=>m.activo!==false&&m.rol==='Administración').map(([u])=>u);
 async function movLog(o){try{const m={t:Date.now(),por:S.uid,revisado:false,...o};await addDoc(collection(db,'movs'),m);
-    const tit=o.origen==='caja'?`${o.alerta?'⚠️':'💰'} ${o.nombre} cerrada`:o.anulado?`↩️ Pago desmarcado · ${o.nombre}`:`💵 ${o.origen==='gift'?'Gift card':o.origen==='vip'?'Mesa VIP':'Seña'} · ${o.nombre}`;
+    const tit=o.origen==='caja'?`${o.alerta?'⚠️':'💰'} ${o.nombre} cerrada`:o.anulado?`↩️ Pago desmarcado · ${o.nombre}`:`💵 ${o.origen==='gift'?'Gift card':o.origen==='vip'?'Mesa VIP':o.origen==='evento'?'Pago evento':'Seña'} · ${o.nombre}`;
     pushUids([...new Set([...adminUids(),S.ownerUid])].filter(u=>u&&u!==S.uid),tit,o.origen==='caja'?`Facturación ${money(o.monto)}\n${o.detalle||''}\nCerró ${nameOf(S.uid)}`:`${o.monto?money(o.monto)+' · ':''}${o.forma||'Sin forma de pago'}${o.comp?' · con comprobante':' · sin comprobante'}\n${o.detalle||''}\nLo cargó ${nameOf(S.uid)}`,'#movs')}
   catch(e){console.warn('mov',e)}}
 let mvSub=null;
 function ensureMovs(){if(mvSub||!canMovs())return;const desde=Date.now()-60*864e5;
   mvSub=onSnapshot(query(collection(db,'movs'),where('t','>=',desde)),q=>{S.movs=q.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>b.t-a.t);render()},e=>{console.warn('movs',e);S.movs=[];render()});
   S.subs.push(()=>{mvSub&&mvSub();mvSub=null})}
-const mvIco=m=>m.origen==='caja'?(m.alerta?'⚠️':'💰'):m.anulado?'↩️':m.origen==='gift'?'🎁':m.origen==='vip'?'🥂':'📖';
+const mvIco=m=>m.origen==='caja'?(m.alerta?'⚠️':'💰'):m.anulado?'↩️':m.origen==='evento'?'🎉':m.origen==='gift'?'🎁':m.origen==='vip'?'🥂':'📖';
 function vMovs(){ensureMovs();const F=S.mvF||'pend';
   const L=(S.movs||[]).filter(m=>F==='todos'||(F==='pend'?!m.revisado:m.revisado)),np=(S.movs||[]).filter(m=>!m.revisado).length;
   const head=`<div class="head"><div><h2>📥 Movimientos</h2><p class="sub">Señas y pagos que carga el equipo, para chequear.</p></div>${np&&F!=='rev'?'<button class="btn" data-act="mvTodos">✓ Marcar todo revisado</button>':''}</div>
@@ -1381,7 +1381,7 @@ async function mvAccion(a,b,id){const m=(S.movs||[]).find(x=>x.id===id);
   if(a==='mvTodos'){const P=(S.movs||[]).filter(x=>!x.revisado);if(!confirm(`¿Marcar los ${P.length} movimientos como revisados?`))return;const t=Date.now();await Promise.all(P.map(x=>updateDoc(doc(db,'movs',x.id),{revisado:true,revPor:S.uid,revT:t})));toast('Todo revisado.');return}
   if(a==='mvCajaPDF'){b.disabled=true;try{await cjCompartirPDF(m.local,m.fecha)}finally{b.disabled=false}return}
   if(a==='mvCajaVer'){S.cajaLoc=m.local;S.cajaF=m.fecha;S.cajaD=null;S.soc=null;location.hash='cajas';return}
-  if(a==='mvComp'){if(m.origen==='gift'){S.gifts=S.gifts||[];if(!S.gifts.find(x=>x.id===m.ref))S.gifts.push({id:m.ref,codigo:m.codigo||'',pagos:[]});gcVerComp(m.ref);return}rvVer(m.ref,m.cid);return}}
+  if(a==='mvComp'){if(m.origen==='evento'){peVerComps(m.ref);return}if(m.origen==='gift'){S.gifts=S.gifts||[];if(!S.gifts.find(x=>x.id===m.ref))S.gifts.push({id:m.ref,codigo:m.codigo||'',pagos:[]});gcVerComp(m.ref);return}rvVer(m.ref,m.cid);return}}
 // ===== Pagos de una reserva: puede haber varios (seña en partes, resto, distintas cuentas) =====
 const rvPagos=r=>r.pagos||((r.senaOk||r.pagoOk)?[{m:num(r.tipo==='vip'?r.precio:r.sena),forma:r[r.tipo==='vip'?'pagoForma':'senaForma']||'',t:r[r.tipo==='vip'?'pagoOkT':'senaOkT']||0,por:r[r.tipo==='vip'?'pagoOkPor':'senaOkPor']||'',comp:!!r.comp,cid:r.comp?'c_'+r.id:'',viejo:true}]:[]);
 const rvPagado=r=>rvPagos(r).reduce((a,x)=>a+num(x.m),0);
@@ -1532,7 +1532,7 @@ function ensurePresup(){
   presSub=()=>{u1();u2()};S.subs.push(()=>{presSub&&presSub();presSub=null});
   getDoc(doc(db,'presupPub','_logos')).then(d=>{S.presLogos=d.exists()?d.data():{}}).catch(()=>{S.presLogos={}});
 }
-const PE_EST={borrador:['Borrador',''],enviado:['Enviado','b-pendiente'],confirmado:['Confirmado ✓','b-recibido'],perdido:['No se hizo','b-fno']};
+const PE_EST={borrador:['Borrador',''],enviado:['Enviado','b-pendiente'],confirmado:['Confirmado ✓','b-recibido'],perdido:['No se hizo','b-fno'],cancelado:['Cancelado','b-fno']};
 const SECTORES=['Salón Falucho','Chiquita','Mara','Villa Aluminé'];
 const aSeguir=p=>p.estado==='enviado'&&(p.seguirT||0)<=Date.now();
 const fEv=f=>{if(!f)return 'Sin fecha';const [y,m,d]=f.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString('es-AR',{weekday:'short',day:'numeric',month:'short'})};
@@ -1546,25 +1546,97 @@ function peDesdePl(pl){
   return {pl:pl.id,plNombre:pl.nombre,marca:pl.marca,formato:pl.formato,menuTipo:pl.menuTipo||'',propina:pl.propina||0,precio:pl.precio||{modo:'dos'},nota:pl.nota||'',menores:!!pl.menores,
     bloques:JSON.parse(JSON.stringify(pl.bloques||[])),cliente:'',tel:'',fecha:'',hora:'',invitados:'',sector:pl.marca==='villa'?'Villa Aluminé':pl.marca==='mara'?'Mara':'Salón Falucho',precioEf:'',precioOtros:'',estado:'borrador',hist:[]};
 }
+// ===== Herramientas desde la lista: PDF enviado, invitados, adicionales, pagos y recibos =====
+const PG_TIPO={sena:'Seña',total:'Pago total',resto:'Saldo',adic:'Adicionales'};
+const PG_FORMAS=['Efectivo','Transferencia','Débito','Crédito'];
+const pePagos=p=>p.pagos||[];
+const pePagado=p=>pePagos(p).reduce((a,x)=>a+num(x.m),0);
+const peSugerido=p=>{const inv=num(p.invitados),base=num(p.precioEf)*inv,ad=evAdicLista(p).filter(a=>a.on).reduce((s,a)=>s+evAdicTotal(p,a),0);return base?base+ad:0};
+const peTotal=p=>num(p.totalEv)||peSugerido(p);
+function peTools(p){const L=evListaN(p),A=evAdicLista(p).filter(a=>a.on).length,pg=pePagado(p),tot=peTotal(p);
+  return `${p.pub||p.estado!=='borrador'?`<button data-act="peVerPDF" data-id="${p.id}">📄 PDF enviado</button>`:''}<button data-act="peSec" data-id="${p.id}" data-k="lista">👥 Invitados${L.length?' ('+L.length+')':''}</button><button data-act="peSec" data-id="${p.id}" data-k="adic">➕ Adicionales${A?' ('+A+')':''}</button><button class="${pg?'pe-pg-ok':''}" data-act="peSec" data-id="${p.id}" data-k="pagos">💰 Pagos${pg?` · ${money(pg)}${tot&&pg<tot?' de '+money(tot):tot&&pg>=tot?' ✓':''}`:''}</button>`}
+function evAdicHTML(p){const A=evAdicLista(p),on=A.filter(a=>a.on),tot=on.reduce((s,a)=>s+evAdicTotal(p,a),0);
+  return `<p class="rv-lbl">Adicionales <span class="meta" style="font-weight:400">· tildá los que se hacen. El precio lo podés cambiar.</span></p>
+  ${A.map(a=>`<div class="ev-ad${a.on?' on':''}"><label class="ev-ad-n"><input type="checkbox" data-evad="${a.k}" data-f="on" ${a.on?'checked':''}> ${a.extra!=null?`<input data-evad="${a.k}" data-f="n" value="${esc(a.n)}" placeholder="Nombre del adicional" style="flex:1">`:`<span>${esc(a.n)}</span>`}</label>
+    <div class="ev-ad-p"><input inputmode="numeric" data-money data-evad="${a.k}" data-f="precio" value="${esc(a.precio?fmtPesos(a.precio):'')}" aria-label="Precio de ${esc(a.n)}"><select data-evad="${a.k}" data-f="u" aria-label="Cómo se cobra">${Object.entries({fijo:'total',pp:'por persona',c10:'cada 10 pers.'}).map(([v,t])=>`<option value="${v}" ${a.u===v?'selected':''}>${t}</option>`).join('')}</select>${a.on&&a.u!=='fijo'&&num(p.invitados)?`<small class="meta">= ${money(evAdicTotal(p,a))}</small>`:''}</div>
+    <input class="ev-ad-o" data-evad="${a.k}" data-f="obs" value="${esc(a.obs||'')}" placeholder="Observación (opcional)"></div>`).join('')}
+  <button type="button" class="linkbtn" data-act="evAdicAdd">+ Otro adicional</button>
+  ${on.length?`<p class="ev-ad-tot">Adicionales que se hacen: <b>${on.length}</b> · Total: <b>${money(tot)}</b>${on.some(a=>a.u!=='fijo')&&!num(p.invitados)?' <small class="meta">(poné la cantidad de invitados para calcular los que son por persona)</small>':''}</p>`:''}`}
+function evListaHTML(p){const L=evListaN(p);
+  return `<p class="rv-lbl">Lista de invitados <span class="meta" style="font-weight:400">· uno por renglón${L.length?` · ${L.length} cargados`:''}</span></p>
+  <textarea data-pf="lista" rows="${Math.min(14,Math.max(4,L.length+1))}" placeholder="Juan Pérez&#10;María Gómez +1&#10;…">${esc(p.lista||'')}</textarea>
+  ${L.length?`<div class="row" style="gap:8px;margin-top:8px;flex-wrap:wrap"><button type="button" class="pri" data-act="evListaWA">📤 Mandar lista a recepción</button><button type="button" data-act="evListaCopiar">📋 Copiar</button></div><p class="meta" style="margin-top:4px">Recepción también la ve en Reservas, tocando el evento.</p>`:''}`}
+function peSecHTML(){const p=S.pe,k=S.peSec.k,cl=String(p.titulo||p.cliente||'Evento').trim();
+  const head=`<div class="head"><div><h2>${k==='lista'?'👥 Lista de invitados':k==='adic'?'➕ Adicionales':'💰 Pagos'}</h2><p class="sub">${esc(cl)} · ${esc(fEv(p.fecha))}${p.sector?' · '+esc(p.sector):''}${p.invitados?` · ${esc(p.invitados)} invitados`:''}</p></div></div>`;
+  const pie=`<div class="pe-bar"><button class="pri" data-act="peSecGuardar">Guardar</button></div>`;
+  if(k==='lista')return head+`<div class="panel">${evListaHTML(p)}</div>`+pie;
+  if(k==='adic')return head+`<div class="panel">${evAdicHTML(p)}</div>`+pie;
+  const P=pePagos(p),pg=pePagado(p),tot=peTotal(p),cf=P.filter(x=>x.fac).reduce((a,x)=>a+num(x.m),0),sf=pg-cf,d=S.pePg;
+  return head+`<div class="panel"><label>Total del evento<input inputmode="numeric" data-money data-pf="totalEv" value="${esc(p.totalEv?fmtPesos(p.totalEv):'')}" placeholder="${peSugerido(p)?esc(fmtPesos(peSugerido(p)))+' (calculado)':'Ej: 4.320.000'}"></label>
+    ${peSugerido(p)&&!num(p.totalEv)?`<p class="meta" style="margin:4px 0 0">Calculado: ${esc(p.invitados)} invitados × ${money(num(p.precioEf))} (efectivo)${evAdicLista(p).some(a=>a.on)?' + adicionales':''}. Si es otro, escribilo arriba.</p>`:''}
+    <div class="pe-pg-res"><div><small>Total</small><b>${tot?money(tot):'—'}</b></div><div><small>Pagado</small><b>${money(pg)}</b></div><div class="${tot&&pg<tot?'falta':''}"><small>${tot&&pg>tot?'Pagó de más':'Pendiente'}</small><b>${tot?money(Math.abs(tot-pg)):'—'}</b></div></div>
+    ${pg?`<p class="meta" style="margin:6px 0 0">🧾 Con factura: <b>${money(cf)}</b> · Sin factura: <b>${money(sf)}</b></p>`:''}</div>
+  <div class="panel"><h3 style="margin-top:0">Pagos registrados</h3>${P.length?P.map((x,i)=>`<div class="rv-pago" style="flex-wrap:wrap"><span style="flex:1 1 200px"><b>${money(x.m)}</b> · ${esc(PG_TIPO[x.tipo]||'Pago')} · ${esc(x.forma||'')} · <span class="badge ${x.fac?'b-recibido':'b-pendiente'}" style="font-size:12px">${x.fac?'Con factura':'Sin factura'}</span><br><small class="meta">${esc(fecha(x.t))} · ${esc(nameOf(x.por))}${x.nota?` · "${esc(x.nota)}"`:''}</small></span>
+      <span class="row" style="gap:6px">${x.comp?`<button data-act="peComp" data-id="${i}">📎 Comprobante</button>`:''}<button class="pri" data-act="peRecibo" data-id="${i}">🧾 Recibo</button>${S.owner?`<button data-act="pePagoDel" data-id="${i}" aria-label="Quitar pago" style="color:#b42318">✕</button>`:''}</span></div>`).join(''):'<p class="meta">Todavía no hay pagos.</p>'}
+    ${d?`<div class="pe-pg-form"><h3>Nuevo pago</h3>
+      <p class="rv-lbl">¿Qué paga?</p><div class="rv-chs">${Object.entries(PG_TIPO).map(([k2,t])=>`<button class="rv-ch ${d.tipo===k2?'ok':''}" data-act="pePgSet" data-id="tipo" data-v="${k2}">${t}</button>`).join('')}</div>
+      <label style="margin-top:10px">Monto<input inputmode="numeric" data-money data-pepg="m" value="${esc(d.m||'')}" placeholder="Ej: 1.320.000"></label>
+      ${d.tipo==='total'||d.tipo==='resto'?`<button class="linkbtn" data-act="pePgSet" data-id="m" data-v="${Math.max(0,tot-pg)}">Usar lo que falta: ${money(Math.max(0,tot-pg))}</button>`:''}
+      <p class="rv-lbl" style="margin-top:10px">Forma de pago</p><div class="rv-chs">${PG_FORMAS.map(f=>`<button class="rv-ch ${d.forma===f?'ok':''}" data-act="pePgSet" data-id="forma" data-v="${f}">${f}</button>`).join('')}</div>
+      <p class="rv-lbl" style="margin-top:10px">Factura</p><div class="rv-chs"><button class="rv-ch ${d.fac===true?'ok':''}" data-act="pePgSet" data-id="fac" data-v="1">🧾 Con factura</button><button class="rv-ch ${d.fac===false?'ok':''}" data-act="pePgSet" data-id="fac" data-v="0">Sin factura</button></div>
+      <label style="margin-top:10px">Nota (opcional)<input data-pepg="nota" value="${esc(d.nota||'')}" placeholder="Ej: transfirió el padre"></label>
+      <div id="peCompBox" style="margin-top:10px">${S.peComp?`<img src="${S.peComp}" alt="Comprobante" style="max-width:160px;max-height:200px;border-radius:8px;display:block"><button class="linkbtn" data-act="peCompQuitar">Quitar foto</button>`:`<label class="btn" style="cursor:pointer">📎 Subir comprobante (opcional)<input type="file" accept="image/*" data-pecomp hidden></label>`}</div>
+      <div class="row" style="margin-top:12px"><button class="pri" data-act="pePagoOk">Guardar pago</button><button data-act="pePgCancel">Cancelar</button></div></div>`
+    :`<button class="pri" style="margin-top:10px;width:100%" data-act="pePgNuevo">+ Registrar pago (seña o total)</button>`}</div>`}
+async function peReciboPDF(p,i){
+  const P=pePagos(p),x=P[i];if(!x)return;const J=await cargarJsPDF(),pdf=new J({unit:'pt',format:'letter'});
+  const MES=['ENERO','FEBRERO','MARZO','ABRIL','MAYO','JUNIO','JULIO','AGOSTO','SEPTIEMBRE','OCTUBRE','NOVIEMBRE','DICIEMBRE'],dt=new Date(x.t),dd=n=>String(n).padStart(2,'0');
+  const fDia=d=>`${dd(d.getDate())}/${dd(d.getMonth()+1)}/${d.getFullYear()}`;
+  try{const im=await new Promise((ok,no)=>{const m=new Image();m.onload=()=>ok(m);m.onerror=no;m.src='recibo-membrete.png'});pdf.addImage(im,'PNG',90,84,440,60)}catch(e){pdf.setFont('times','bold');pdf.setFontSize(44);pdf.setTextColor(225);pdf.text('Villa Aluminé',92,128)}
+  pdf.setTextColor(0);pdf.setFont('helvetica','normal');pdf.setFontSize(11.5);
+  pdf.text(`Mar del Plata, ${dt.getDate()} de ${MES[dt.getMonth()]} ${dt.getFullYear()}`,526,84,{align:'right'});
+  pdf.setFont('helvetica','bold');pdf.text('A quien corresponda:',84,170);pdf.setFont('helvetica','normal');
+  const [y,m,d]=String(p.fecha||'').split('-').map(Number),fev=y?`${dd(d)}/${dd(m)}/${y}`:'a confirmar';
+  const conc={sena:'SEÑA',total:'pago TOTAL',resto:'pago del SALDO',adic:'pago de ADICIONALES'}[x.tipo]||'pago';
+  const cuerpo=`La empresa Villa Aluminé recibió de ${String(p.cliente||'').trim().toUpperCase()} la cantidad de (PESOS) ${money(num(x.m))}.- en concepto de ${conc} evento para el dia ${fev}${x.forma?` (${x.forma.toLowerCase()}${x.fac?', con factura':''})`:''}.`;
+  const lines=pdf.splitTextToSize(cuerpo,442);let yy=214;lines.forEach(l=>{pdf.text(l,84,yy);yy+=19});
+  const tot=peTotal(p),hasta=P.slice(0,i+1).reduce((a,q)=>a+num(q.m),0);yy+=16;
+  if(tot){pdf.text(`TOTAL EVENTO: ${money(tot)}`,84,yy);yy+=24;pdf.text(`PENDIENTE AL ${fDia(dt)}: ${money(Math.max(0,tot-hasta))}`,84,yy);yy+=24}
+  else{pdf.text(`TOTAL ABONADO AL ${fDia(dt)}: ${money(hasta)}`,84,yy);yy+=24}
+  yy+=36;const rol=S.uid===S.ownerUid?'Villa Aluminé':'Administración Villa Aluminé';pdf.text(`${nameOf(S.uid)} - ${rol}`,84,yy);
+  await guardarPDF(pdf,`Recibo ${String(p.cliente||'').trim()} ${fDia(dt).replace(/\//g,'-')}.pdf`)}
+async function peVerComps(pid,idx){
+  $('#sheet').innerHTML=`<div class="sheet" data-act="closeSheet"><div><h3>Comprobantes</h3><div id="peComps"><p class="meta">Cargando…</p></div><button style="width:100%;margin-top:10px" data-act="closeSheet">Cerrar</button></div></div>`;
+  try{const q=await getDocs(query(collection(db,'giftComp'),where('gid','==','pe_'+pid)));let L=q.docs.map(d=>d.data()).sort((a,b)=>a.t-b.t);if(idx!=null){const x=pePagos(S.pe||S.presup.find(z=>z.id===pid)||{})[idx];if(x)L=L.filter(c=>c.t===x.t)}
+    const box=$('#peComps');if(box)box.innerHTML=L.length?L.map(c=>`<p class="meta" style="margin:10px 0 4px">${esc(PG_TIPO[c.tipo]||'Pago')} · ${money(c.m)}${c.forma?' · '+esc(c.forma):''} · ${esc(fecha(c.t))}</p><img src="${c.img}" alt="Comprobante" style="width:100%;border-radius:10px;display:block">`).join(''):'<p class="meta">No hay comprobantes.</p>'}
+  catch(e){const box=$('#peComps');if(box)box.innerHTML=`<p class="meta">${esc(errMsg(e))}</p>`}}
+async function peVerPDF(p,b){const t=b?.textContent;if(b)b.textContent='Armando…';
+  try{const m=await PR(),pdf=await m.presupPDF(p,S.presLogos||{});await guardarPDF(pdf,m.nombrePDF(p))}catch(e){console.error(e);S.note='No se pudo armar el PDF.';render(true)}if(b)b.textContent=t}
+function peCancelSheet(id){const p=S.presup.find(x=>x.id===id);if(!p)return;
+  $('#sheet').innerHTML=`<div class="sheet"><div><h3>¿Cancelar el evento?</h3><p class="sub">${esc(String(p.titulo||p.cliente||''))} · ${esc(fEv(p.fecha))}. Se saca del calendario, pero queda guardado en «Cancelados» con los pagos, por si hay que devolver algo.</p>
+  <label for="pe-cm" style="margin-top:10px">Motivo</label><input id="pe-cm" placeholder="Ej: se suspendió el cumpleaños">
+  <button class="pri" style="width:100%;margin-top:12px;background:#b42318;border-color:#b42318" data-act="peCancelarOk" data-id="${id}">Sí, cancelar evento</button><button style="width:100%;margin-top:10px" data-act="closeSheet">No, volver</button></div></div>`}
 function vPresup(){
   ensurePresup();
   const head=`<div class="head"><div><h2>🧾 Presupuestos</h2><p class="sub">Armalos desde acá y mandáselos al cliente por WhatsApp.</p></div><div class="row" style="gap:8px;flex-wrap:wrap"><a class="btn" href="#eventos">📅 Calendario</a><a class="btn" href="#gift">🎁 Gift Card</a><button class="pri" data-act="peNuevo">+ Nuevo presupuesto</button></div></div>`;
   if(!S.presup||!S.presPl)return head+'<p class="empty">Cargando…</p>';
   if(S.peElegir)return head+`<div class="panel"><h3 style="margin-top:0">¿Qué tipo de evento?</h3><p class="meta">Elegí la plantilla. Después cambiás lo que haga falta.</p><div class="accesos" style="margin-top:10px">${S.presPl.map(pl=>`<button class="acc2" data-act="peElegir" data-id="${pl.id}"><span class="ai">${pl.marca==='villa'?'☀️':pl.marca==='ambos'?'🎉':'🌙'}</span><b>${esc(pl.nombre)}</b><small style="color:#6b7280">${pl.marca==='villa'?'Villa Aluminé':pl.marca==='ambos'?'Villa + Mara':'Mara'}</small></button>`).join('')}</div><button style="margin-top:12px" data-act="peElegirNo">Cancelar</button></div>`;
   const F=S.peF||'todos',q=(S.peBus||'').trim().toLowerCase(),L=S.presup;
-  if(!['todos','enviado','borrador','confirmado','perdido'].includes(F))S.peF='todos';const F2=S.peF||'todos';
+  if(S.peSec&&S.pe)return peSecHTML();
+  if(!['todos','enviado','borrador','confirmado','perdido','cancelado'].includes(F))S.peF='todos';const F2=S.peF||'todos';
   const n=k=>k==='todos'?L.length:L.filter(p=>p.estado===k).length;
   const fil=L.filter(p=>F2==='todos'||p.estado===F2).filter(p=>!q||[p.cliente,p.tel,p.plNombre,p.sector].join(' ').toLowerCase().includes(q))
     .sort((a,b)=>{ // por fecha del evento: próximos primero (del más cercano al más lejano), después los pasados (del más reciente), sin fecha al final
       const h=dayKey(Date.now()),fa=String(a.fecha||''),fb=String(b.fecha||''),ga=!fa?2:fa>=h?0:1,gb=!fb?2:fb>=h?0:1;
       if(ga!==gb)return ga-gb;if(ga===0)return fa.localeCompare(fb)||String(a.hora||'').localeCompare(String(b.hora||''));if(ga===1)return fb.localeCompare(fa);return (b.editado||b.creado||0)-(a.editado||a.creado||0)});
-  const chips=[['todos','Todos'],['enviado','En espera'],['borrador','Borradores'],['confirmado','Confirmados'],['perdido','No se hicieron']];
+  const chips=[['todos','Todos'],['enviado','En espera'],['borrador','Borradores'],['confirmado','Confirmados'],['perdido','No se hicieron'],['cancelado','Cancelados']];
   return head+`<label class="pe-fil">Mostrar<select data-pefil aria-label="Qué presupuestos mostrar">${chips.map(([k,t])=>`<option value="${k}" ${F2===k?'selected':''}>${t} (${n(k)})</option>`).join('')}</select></label>
   <input type="search" placeholder="Buscar por cliente, teléfono o tipo…" value="${esc(S.peBus||'')}" data-pebus style="margin-bottom:8px">
   ${L.length?`<button class="pe-xls" data-act="peExcel">📊 Exportar todos los eventos a Excel</button>`:''}
   ${fil.length?`<div class="panel" style="padding:4px 16px">${fil.map(p=>{const [et,ec]=p.estado==='enviado'&&p.espera?['En espera','b-pendiente']:PE_EST[p.estado]||[p.estado,''];const cl=String(p.cliente||'').trim(),ti=String(p.titulo||'').trim();const nom=ti&&ti.toLowerCase()!==cl.toLowerCase()?ti:(cl||'(sin nombre)');const sub=[ti&&ti.toLowerCase()!==cl.toLowerCase()?cl:'',p.plNombre].filter(Boolean).join(' · ');
     return `<div class="perow"><button class="pe-main" data-act="peAbrir" data-id="${p.id}"><span class="pe-top"><span class="pe-n">${esc(nom)}</span><span class="badge ${ec}">${et}</span></span>${sub?`<span class="pe-t">${esc(sub)}</span>`:''}<span class="pe-m">${fEv(p.fecha)} · ${esc(p.sector||'')}${p.invitados?` · ${esc(p.invitados)} invitados`:''}${p.enviadoT?` · enviado ${diasDesde(p.enviadoT)}`:''}</span></button>
-    ${['enviado','confirmado','perdido'].includes(p.estado)?(()=>{const cur=p.estado==='confirmado'?'confirmado':p.estado==='perdido'?'perdido':p.espera?'espera':'';return `<div class="pe-seg">${[['confirmado','Confirmado'],['espera','En espera'],['perdido','No se hizo']].map(([k,t])=>`<button class="pe-e pe-${k} ${cur===k?'on':''}" aria-pressed="${cur===k}" data-act="peMarca" data-id="${p.id}" data-e="${k}">${cur===k?'✓ ':''}${t}</button>`).join('')}</div>${p.estado==='enviado'&&aSeguir(p)?`<div class="pe-seg"><button class="pri" data-act="peSeguir" data-id="${p.id}">💬 Escribirle para seguimiento</button></div>`:''}${p.estado==='confirmado'?`<div class="pe-seg"><button data-act="peGrupo" data-id="${p.id}">Avisar al grupo de reservas</button></div>`:''}`})():''}</div>`}).join('')}</div>`:`<p class="empty">${L.length?'No hay presupuestos con este filtro.':'Todavía no armaste ningún presupuesto. Tocá «+ Nuevo presupuesto».'}</p>`}
+    ${p.estado==='cancelado'?`<p class="meta" style="margin:4px 0 6px">🚫 Cancelado${p.cancT?' el '+esc(fecha(p.cancT)):''}${p.cancMot?` · "${esc(p.cancMot)}"`:''}</p><div class="pe-tools">${peTools(p)}<button data-act="peReactivar" data-id="${p.id}">↩️ Reactivar</button><button data-act="peBorrarL" data-id="${p.id}" style="color:#b42318">🗑 Eliminar</button></div>`:''}
+    ${['enviado','confirmado','perdido'].includes(p.estado)?(()=>{const cur=p.estado==='confirmado'?'confirmado':p.estado==='perdido'?'perdido':p.espera?'espera':'';return `<div class="pe-seg">${(p.estado==='confirmado'?[['confirmado','Confirmado']]:[['confirmado','Confirmado'],['espera','En espera'],['perdido','No se hizo']]).map(([k,t])=>`<button class="pe-e pe-${k} ${cur===k?'on':''}" aria-pressed="${cur===k}" data-act="peMarca" data-id="${p.id}" data-e="${k}">${cur===k?'✓ ':''}${t}</button>`).join('')}${p.estado==='confirmado'?`<button class="pe-e pe-cancel" data-act="peCancelar" data-id="${p.id}">🚫 Cancelar evento</button>`:''}</div>${p.estado!=='perdido'?`<div class="pe-tools">${peTools(p)}</div>`:''}${p.estado==='enviado'&&aSeguir(p)?`<div class="pe-seg"><button class="pri" data-act="peSeguir" data-id="${p.id}">💬 Escribirle para seguimiento</button></div>`:''}${p.estado==='confirmado'?`<div class="pe-seg"><button data-act="peGrupo" data-id="${p.id}">Avisar al grupo de reservas</button></div>`:''}`})():''}</div>`}).join('')}</div>`:`<p class="empty">${L.length?'No hay presupuestos con este filtro.':'Todavía no armaste ningún presupuesto. Tocá «+ Nuevo presupuesto».'}</p>`}
   ${S.owner||canPresup()?`<details style="margin-top:16px"><summary class="meta" style="cursor:pointer">Plantillas (${S.presPl.length})</summary><div class="panel" style="margin-top:8px">${S.presPl.map(pl=>`<button class="crow" data-act="plAbrir" data-id="${pl.id}"><span><b>${esc(pl.nombre)}</b><small>${pl.marca==='villa'?'Villa Aluminé':pl.marca==='ambos'?'Villa + Mara':'Mara'} · propina ${money(pl.propina||0)}</small></span><span class="cpre">Editar ›</span></button>`).join('')}</div></details>`:''}`;
 }
 const pfAttr=(path,val,ph,tag)=>tag==='ta'?`<textarea data-pf="${path}" rows="${Math.min(12,Math.max(2,Math.ceil(String(val||'').length/70)+String(val||'').split('\n').length-1))}" placeholder="${esc(ph||'')}">${esc(val||'')}</textarea>`:`<input data-pf="${path}" value="${esc(val??'')}" placeholder="${esc(ph||'')}">`;
@@ -1589,7 +1661,7 @@ function vPe(){
   ${esPl?'':evDetalleHTML(p)}
   <h3 style="margin:18px 0 8px">Menú, bebidas y extras</h3><p class="meta" style="margin-top:-4px">Cambiá lo que el cliente pidió distinto. Lo de la plantilla no se toca.</p>${bl}
   <div class="pe-bar">${esPl?`<button class="pri" data-act="plGuardar">Guardar plantilla</button><button data-act="pePrev">👁 Ver cómo queda</button>`:`<button class="pri" data-act="peWA">📲 Enviar por WhatsApp</button><button data-act="peGuardar">Guardar</button><button data-act="pePrev">👁 Ver cómo queda</button><button data-act="pePDF">📄 PDF</button>`}</div>
-  ${!esPl&&S.peId?`<div class="panel" style="margin-top:14px"><h3 style="margin-top:0">Seguimiento</h3><div class="row" style="gap:8px;flex-wrap:wrap">${p.estado!=='confirmado'?'<button data-act="peEstado" data-id="confirmado">✓ Confirmado (pagó la seña)</button>':''}${p.estado==='confirmado'?'<button data-act="peGrupo">Avisar al grupo de reservas</button>':''}${p.estado!=='perdido'?'<button data-act="peEstado" data-id="perdido">No se hizo</button>':''}${p.estado==='enviado'?'<button data-act="peSeguir">💬 Escribirle para seguimiento</button>':''}${p.estado!=='borrador'&&!(p.estado==='enviado'&&p.espera)?'<button data-act="peEstado" data-id="enviado">En espera</button>':''}<button data-act="peDuplicar">Duplicar para otro cliente</button><button data-act="peBorrar" style="color:#b42318">Eliminar</button></div>
+  ${!esPl&&S.peId?`<div class="panel" style="margin-top:14px"><h3 style="margin-top:0">Seguimiento</h3><div class="row" style="gap:8px;flex-wrap:wrap">${p.estado!=='confirmado'?'<button data-act="peEstado" data-id="confirmado">✓ Confirmado (pagó la seña)</button>':''}${p.estado==='confirmado'?'<button data-act="peGrupo">Avisar al grupo de reservas</button>':''}${!['perdido','confirmado','cancelado'].includes(p.estado)?'<button data-act="peEstado" data-id="perdido">No se hizo</button>':''}${p.estado==='confirmado'?`<button data-act="peCancelar" data-id="${S.peId}" style="color:#b42318">🚫 Cancelar evento</button>`:''}${p.estado==='enviado'?'<button data-act="peSeguir">💬 Escribirle para seguimiento</button>':''}${!['borrador','confirmado','cancelado'].includes(p.estado)&&!(p.estado==='enviado'&&p.espera)?'<button data-act="peEstado" data-id="enviado">En espera</button>':''}<button data-act="peDuplicar">Duplicar para otro cliente</button><button data-act="peBorrar" style="color:#b42318">Eliminar</button></div>
   ${(p.hist||[]).length?`<ul class="meta" style="margin:10px 0 0;padding-left:18px">${p.hist.slice().reverse().map(h=>`<li>${fecha(h.t)} ${hora(h.t)} · ${esc(h.txt)}${h.por&&S.equipo[h.por]?` (${esc(S.equipo[h.por].nombre)})`:''}</li>`).join('')}</ul>`:''}</div>`:''}
   <div id="pePrevBox"></div>`;
 }
@@ -1597,7 +1669,7 @@ function peSet(path,val){
   const p=S.pe,k=path.split('.');peMarcar();
   if(k[0]==='b'){const b=p.bloques[+k[1]];if(k[2]==='titulo')b.titulo=val;else if(k[2]==='x')b.x=val;else if(k[2]==='lista')b.items=val.split('\n').map(s=>s.trim()).filter(Boolean);else b.items[+k[2]][k[3]]=val;return}
   if(path==='precio.modo'){p.precio={...(p.precio||{}),modo:val};render(true);return}
-  p[path]=['propina','precioEf','precioOtros','men413','men03'].includes(path)?num(String(val).replace(/\./g,'').replace(/\D/g,'')):val;
+  p[path]=['propina','precioEf','precioOtros','men413','men03','totalEv'].includes(path)?num(String(val).replace(/\./g,'').replace(/\D/g,'')):val;
 }
 // ===== Detalle del evento: adicionales (precios sacados de los presupuestos) y lista de invitados =====
 // [clave, nombre, precio, cómo se cobra: fijo | pp (por persona) | c10 (cada 10 personas)]
@@ -1607,20 +1679,10 @@ const EV_UNI={fijo:'',pp:'por persona',c10:'cada 10 personas'};
 const evAdicLista=p=>[...EV_ADIC.map(([k,n,pr,u])=>({k,n,u,...(p.adic?.[k]||{}),precio:p.adic?.[k]?.precio??pr})),...(p.adicX||[]).map((x,i)=>({k:'x'+i,n:x.n||'',u:x.u||'fijo',...x,extra:i}))];
 const evAdicTotal=(p,a)=>{const inv=num(p.invitados);return a.u==='pp'?num(a.precio)*inv:a.u==='c10'?num(a.precio)*Math.ceil(inv/10):num(a.precio)};
 const evListaN=p=>String(p.lista||'').split('\n').map(x=>x.trim()).filter(Boolean);
-function evDetalleHTML(p){const A=evAdicLista(p),on=A.filter(a=>a.on),tot=on.reduce((s,a)=>s+evAdicTotal(p,a),0),L=evListaN(p);
-  return `<div class="panel ev-det"><h3 style="margin-top:0">🎉 Detalle del evento</h3>
-  <p class="rv-lbl">Adicionales <span class="meta" style="font-weight:400">· tildá los que se hacen. El precio lo podés cambiar.</span></p>
-  ${A.map(a=>`<div class="ev-ad${a.on?' on':''}"><label class="ev-ad-n"><input type="checkbox" data-evad="${a.k}" data-f="on" ${a.on?'checked':''}> ${a.extra!=null?`<input data-evad="${a.k}" data-f="n" value="${esc(a.n)}" placeholder="Nombre del adicional" style="flex:1">`:`<span>${esc(a.n)}</span>`}</label>
-    <div class="ev-ad-p"><input inputmode="numeric" data-money data-evad="${a.k}" data-f="precio" value="${esc(a.precio?fmtPesos(a.precio):'')}" aria-label="Precio de ${esc(a.n)}"><select data-evad="${a.k}" data-f="u" aria-label="Cómo se cobra">${Object.entries({fijo:'total',pp:'por persona',c10:'cada 10 pers.'}).map(([v,t])=>`<option value="${v}" ${a.u===v?'selected':''}>${t}</option>`).join('')}</select>${a.on&&a.u!=='fijo'&&num(p.invitados)?`<small class="meta">= ${money(evAdicTotal(p,a))}</small>`:''}</div>
-    <input class="ev-ad-o" data-evad="${a.k}" data-f="obs" value="${esc(a.obs||'')}" placeholder="Observación (opcional)"></div>`).join('')}
-  <button type="button" class="linkbtn" data-act="evAdicAdd">+ Otro adicional</button>
-  ${on.length?`<p class="ev-ad-tot">Adicionales que se hacen: <b>${on.length}</b> · Total: <b>${money(tot)}</b>${on.some(a=>a.u!=='fijo')&&!num(p.invitados)?' <small class="meta">(poné la cantidad de invitados para calcular los que son por persona)</small>':''}</p>`:''}
-  <p class="rv-lbl" style="margin-top:16px">Lista de invitados <span class="meta" style="font-weight:400">· uno por renglón${L.length?` · ${L.length} cargados`:''}</span></p>
-  <textarea data-pf="lista" rows="${Math.min(14,Math.max(4,L.length+1))}" placeholder="Juan Pérez&#10;María Gómez +1&#10;…">${esc(p.lista||'')}</textarea>
-  ${L.length?`<div class="row" style="gap:8px;margin-top:8px;flex-wrap:wrap"><button type="button" class="pri" data-act="evListaWA">📤 Mandar lista a recepción</button><button type="button" data-act="evListaCopiar">📋 Copiar</button></div><p class="meta" style="margin-top:4px">Recepción también la ve en Reservas, tocando el evento.</p>`:''}</div>`}
+function evDetalleHTML(p){return `<div class="panel ev-det"><h3 style="margin-top:0">🎉 Detalle del evento</h3>${evAdicHTML(p)}<div style="margin-top:16px">${evListaHTML(p)}</div></div>`}
 const evListaTxt=p=>[`*Lista de invitados*`,`${p.titulo||p.cliente||'Evento'} · ${fEv(p.fecha)}${p.hora?' · '+p.hora+' hs':''}${p.sector?' · '+p.sector:''}`,'',...evListaN(p).map((n,i)=>`${i+1}. ${n}`),'',`Total: ${evListaN(p).length}`].join('\n');
 const evDoc=(id,p)=>({tipo:'evento',pid:id,fecha:p.fecha||'0000',cliente:p.cliente||'',titulo:p.titulo||'',sector:p.sector||'',hora:p.hora||'',invitados:p.invitados||'',menuTipo:p.menuTipo||p.plNombre||'',plNombre:p.plNombre||'',estado:p.estado||'borrador',lista:p.lista||'',adicOn:evAdicLista(p).filter(a=>a.on).map(a=>a.n+(a.obs?' ('+a.obs+')':'')),editado:Date.now()});
-async function evSync(id,p){if(!p||!p.fecha||p.estado==='borrador'||p.estado==='perdido')return deleteDoc(doc(db,'reservas','ev_'+id)).catch(()=>{});return setDoc(doc(db,'reservas','ev_'+id),evDoc(id,p))}
+async function evSync(id,p){if(!p||!p.fecha||['borrador','perdido','cancelado'].includes(p.estado))return deleteDoc(doc(db,'reservas','ev_'+id)).catch(()=>{});return setDoc(doc(db,'reservas','ev_'+id),evDoc(id,p))}
 async function peGuardar(extra={},silencio,auto){
   const p=S.pe;if(!p)return;if(!auto&&!String(p.cliente||'').trim()){S.note='Poné el nombre del cliente.';render(true);throw new Error('sin cliente')}
   clearTimeout(peT);peDirty=false;
@@ -1723,6 +1785,36 @@ async function peSeguir(id){
 }
 async function peAccion(a,b,id){
   try{
+    if(a==='peSec'){await peAuto();const p=S.presup.find(x=>x.id===id);if(!p)return;S.pe=JSON.parse(JSON.stringify(p));delete S.pe.id;S.peId=id;S.peKind='p';S.peSec={k:b.dataset.k};S.pePg=null;S.peComp=null;scrollTo(0,0);render(true);return}
+    if(a==='peSecCerrar'){await peAuto();S.peSec=null;S.pe=null;S.peId=null;S.pePg=null;S.peComp=null;render(true);scrollTo(0,0);return}
+    if(a==='peSecGuardar'){await peGuardar({},true);toast('Guardado ✓');S.peSec=null;S.pe=null;S.peId=null;render(true);scrollTo(0,0);return}
+    if(a==='peVerPDF'){const p=S.presup.find(x=>x.id===id);if(p)await peVerPDF(p,b);return}
+    if(a==='pePgNuevo'){const P=pePagos(S.pe);S.pePg={tipo:P.length?'resto':'sena',m:'',forma:'',fac:null,nota:''};S.peComp=null;render(true);return}
+    if(a==='pePgCancel'){S.pePg=null;S.peComp=null;render(true);return}
+    if(a==='pePgSet'){const d=S.pePg;if(!d)return;const k=id,v=b.dataset.v;d[k]=k==='fac'?v==='1':k==='m'?fmtPesos(v):v;render(true);return}
+    if(a==='peCompQuitar'){S.peComp=null;render(true);return}
+    if(a==='pePagoOk'){const d=S.pePg,p=S.pe,m=num(String(d?.m||'').replace(/\./g,'').replace(/\D/g,''));
+      if(!m){S.note='Poné el monto.';render(true);return}if(!d.forma){S.note='Elegí la forma de pago.';render(true);return}if(d.fac==null){S.note='Elegí si es con factura o sin factura.';render(true);return}
+      const now=Date.now(),x={m,tipo:d.tipo,forma:d.forma,fac:d.fac,t:now,por:S.uid,...(d.nota.trim()?{nota:d.nota.trim().slice(0,200)}:{}),...(S.peComp?{comp:true}:{})};
+      const conf=!['confirmado','cancelado'].includes(p.estado);b.disabled=true;b.textContent='Guardando…';
+      if(S.peComp)await addDoc(collection(db,'giftComp'),{gid:'pe_'+S.peId,img:S.peComp,m,tipo:d.tipo,forma:d.forma,t:now,por:S.uid});
+      const hl=[...(p.hist||[]),{t:now,txt:`${PG_TIPO[d.tipo]}: ${money(m)} (${d.forma}, ${d.fac?'con':'sin'} factura)`,por:S.uid},...(conf?[{t:now,txt:'Confirmado (pagó la seña)',por:S.uid}]:[])];
+      await peGuardar({pagos:[...pePagos(p),x],hist:hl,...(conf?{estado:'confirmado',espera:false}:{})},true);
+      movLog({origen:'evento',ref:S.peId,nombre:String(p.titulo||p.cliente||'Evento').trim(),monto:m,forma:`${d.forma} · ${d.fac?'con':'sin'} factura`,comp:!!S.peComp,local:p.marca==='mara'?'mara':'villa',detalle:`Evento ${fEv(p.fecha)} · ${PG_TIPO[d.tipo]}${peTotal(p)?' · pendiente '+money(Math.max(0,peTotal(p)-pePagado(p))):''}`});
+      S.pePg=null;S.peComp=null;const i=pePagos(p).length-1;render(true);
+      $('#sheet').innerHTML=`<div class="sheet"><div><h3>✓ Pago guardado</h3><p class="sub">${money(m)} · ${esc(PG_TIPO[d.tipo])} · ${esc(d.forma)} · ${d.fac?'con':'sin'} factura${conf?'<br>El evento quedó <b>confirmado</b>.':''}</p>
+      <button class="pri" style="width:100%;margin-top:12px" data-act="peRecibo" data-id="${i}">🧾 Emitir recibo</button>${conf?`<button style="width:100%;margin-top:10px" data-act="peGrupo" data-id="${S.peId}">Avisar al grupo de reservas</button>`:''}<button style="width:100%;margin-top:10px" data-act="closeSheet">Listo</button></div></div>`;return}
+    if(a==='peRecibo'){const t0=b.textContent;b.textContent='Armando recibo…';try{await peReciboPDF(S.pe,+id)}catch(e){console.error(e);S.note='No se pudo armar el recibo.';render(true)}b.textContent=t0;return}
+    if(a==='peComp'){await peVerComps(S.peId,+id);return}
+    if(a==='pePagoDel'){const x=pePagos(S.pe)[+id];if(!x||!confirm(`¿Quitar el pago de ${money(x.m)}?`))return;const P=pePagos(S.pe).filter((_,k)=>k!==+id);await peGuardar({pagos:P,hist:[...(S.pe.hist||[]),{t:Date.now(),txt:`Quitó un pago de ${money(x.m)}`,por:S.uid}]},true);render(true);return}
+    if(a==='peCancelar'){peCancelSheet(id);return}
+    if(a==='peCancelarOk'){const p=S.presup.find(x=>x.id===id);if(!p)return;const mot=($('#pe-cm')?.value||'').trim().slice(0,200),now=Date.now();$('#sheet').innerHTML='';
+      const ch={estado:'cancelado',espera:false,cancT:now,cancPor:S.uid,...(mot?{cancMot:mot}:{}),editado:now,hist:[...(p.hist||[]),{t:now,txt:'Evento cancelado'+(mot?': '+mot:''),por:S.uid}]};
+      await updateDoc(doc(db,'presupuestos',id),ch);Object.assign(p,ch);if(S.peId===id&&S.pe)Object.assign(S.pe,ch);evSync(id,{...p,...ch}).catch(()=>{});
+      pushUids([...new Set([...adminUids(),S.ownerUid])].filter(u=>u&&u!==S.uid),`🚫 Evento cancelado · ${String(p.titulo||p.cliente||'').trim()}`,`${fEv(p.fecha)}${p.sector?' · '+p.sector:''}${mot?'\nMotivo: '+mot:''}${pePagado(p)?'\nTenía pagado '+money(pePagado(p)):''}\nLo canceló ${nameOf(S.uid)}`,'#presup');
+      toast('Evento cancelado. Lo encontrás en «Cancelados».');render(true);return}
+    if(a==='peReactivar'){const p=S.presup.find(x=>x.id===id);if(!p)return;const now=Date.now(),ch={estado:'confirmado',editado:now,hist:[...(p.hist||[]),{t:now,txt:'Evento reactivado',por:S.uid}]};await updateDoc(doc(db,'presupuestos',id),ch);Object.assign(p,ch);evSync(id,p).catch(()=>{});toast('Evento reactivado (confirmado).');render(true);return}
+    if(a==='peBorrarL'){const p=S.presup.find(x=>x.id===id);if(!p||!confirm('¿Eliminar este presupuesto? No se puede deshacer.'))return;if(p.pub)await deleteDoc(doc(db,'presupPub',p.pub)).catch(()=>{});await deleteDoc(doc(db,'presupuestos',id));deleteDoc(doc(db,'reservas','ev_'+id)).catch(()=>{});toast('Presupuesto eliminado.');return}
     if(a==='peNuevo'){await peAuto();S.peElegir=true;location.hash='presup';render(true);return}
     if(a==='peElegirNo'){S.peElegir=false;render(true);return}
     if(a==='peElegir'){await peAuto();const pl=S.presPl.find(x=>x.id===id);S.pe=peDesdePl(pl);S.peId=null;S.peKind='p';S.peElegir=false;location.hash='pe';render(true);return}
@@ -1760,7 +1852,7 @@ function vEventos(){
   const PZ=full?S.presup:(S.res||[]).filter(r=>r.tipo==='evento'&&r.fuente!=='drive').map(r=>({...r,id:r.id,ro:true,plNombre:r.plNombre||r.menuTipo||''}));
   const hoy=new Date(),mk=S.calM||`${hoy.getFullYear()}-${String(hoy.getMonth()+1).padStart(2,'0')}`,[Y,Mo]=mk.split('-').map(Number);
   const drv=evDrive();
-  const ver=[...(S.calPerd?PZ:PZ.filter(p=>p.estado!=='perdido')),...drv];
+  const ver=[...(S.calPerd?PZ:PZ.filter(p=>p.estado!=='perdido'&&p.estado!=='cancelado')),...drv];
   const delMes=ver.filter(p=>p.fecha&&p.fecha.startsWith(mk)).sort((a,b)=>a.fecha.localeCompare(b.fecha));
   const porDia={};delMes.forEach(p=>{(porDia[p.fecha]=porDia[p.fecha]||[]).push(p)});
   const rng=p=>{const m=String(p.hora||'').match(/(\d{1,2})(?::(\d{2}))?(?:\s*a\s*(\d{1,2})(?::(\d{2}))?)?/);if(!m)return null;const a=+m[1]*60+(+m[2]||0);let b=m[3]!=null?+m[3]*60+(+m[4]||0):a+240;if(b<=a)b+=1440;return [a,b]};
@@ -2667,7 +2759,7 @@ function render(force){
   const html=pid?vPedido(pid):{panel:vPanel,recetario:vRecetario,mant:vMant,pedir:vPedir,solicitudes:vSolicitudes,pedidos:vPedidos,stock:vStock,catalogo:vCatalogo,equipo:vEquipo,copia:vCopia,admin:vAdmin,ped:vPed,presup:vPresup,pe:vPe,eventos:vEventos,gift:vGift,rrpp:vRrpp,movs:vMovs,cajas:vCajas,avisos:vAvisos,cartas:vCartas,ventas:vVentas,reservas:vReservas}[v]();
   $('#main').innerHTML=(v!=='panel'&&!pid?volverBtn():'')+(S.note?`<p class="note">${esc(S.note)}</p>`:'')+html;
 }
-const volverBtn=()=>location.hash.slice(1)==='cajas'&&S.cajaLoc?(S.cajaD||S.soc?`<button class="btn volver" data-act="cajaAtras">‹ Caja ${esc(locName(S.cajaLoc))}</button>`:'<button class="btn volver" data-act="cajaAtras">‹ Cajas diarias</button>'):location.hash.slice(1)==='rrpp'&&S.graf?`<button class="btn volver" data-act="rrGrafAtras">‹ ${S.graf.length>1?esc(S.graf[S.graf.length-2].name):'RRPP'}</button>`:location.hash.slice(1)==='rrpp'&&S.rrD?'<button class="btn volver" data-act="rrCancelar">‹ RRPP</button>':location.hash.slice(1)==='rrpp'&&S.rrVer?`<button class="btn volver" data-act="rrAtras">‹ ${S.rrG?esc((RR_GRUPOS.find(x=>x[0]===S.rrG)||[])[2]||'RRPP'):'RRPP'}</button>`:location.hash.slice(1)==='rrpp'&&S.rrG?'<button class="btn volver" data-act="rrSecAtras">‹ RRPP</button>':location.hash.slice(1)==='gift'&&S.gcD?'<button class="btn volver" data-act="gcCancelar">‹ Gift Card</button>':location.hash.slice(1)==='gift'&&canPresup()?'<a class="btn volver" href="#presup">‹ Presupuestos</a>':location.hash.slice(1)==='equipo'&&S.eqAlta?'<button class="btn volver" data-act="eqCerrar">‹ Equipo</button>':location.hash.slice(1)==='reservas'&&(S.rvD||S.rvComps||S.rvCfgOn||S.rvRes||S.rvVL||S.rvPlano)?'<button class="btn volver" data-act="rvCerrar">‹ Reservas</button>':location.hash.slice(1)==='reservas'&&S.rvLoc&&!rvLocFijo()?'<button class="btn volver" data-act="rvLocSalir">‹ Villa / Mara</button>':location.hash.slice(1)==='pe'?(S.peDesde==='eventos'?'<a class="btn volver" href="#eventos">‹ Eventos</a>':'<a class="btn volver" href="#presup">‹ Presupuestos</a>'):location.hash.slice(1)==='presup'&&S.presupDesde==='eventos'?'<a class="btn volver" href="#eventos">‹ Eventos</a>':lvl()<=2&&location.hash.slice(1)==='solicitudes'?'<a class="btn volver" href="#avisos">‹ Solicitudes</a>':!soloVer()&&['pedir','pedidos'].includes(location.hash.slice(1))?'<a class="btn volver" href="#ped">‹ Pedidos</a>':esAdm()&&ADMIN_V.includes(location.hash.slice(1))?'<a class="btn volver" href="#admin">‹ Administración</a>':'<a class="btn volver" href="#panel">‹ Inicio</a>';
+const volverBtn=()=>location.hash.slice(1)==='presup'&&S.peSec&&S.pe?'<button class="btn volver" data-act="peSecCerrar">‹ Presupuestos</button>':location.hash.slice(1)==='cajas'&&S.cajaLoc?(S.cajaD||S.soc?`<button class="btn volver" data-act="cajaAtras">‹ Caja ${esc(locName(S.cajaLoc))}</button>`:'<button class="btn volver" data-act="cajaAtras">‹ Cajas diarias</button>'):location.hash.slice(1)==='rrpp'&&S.graf?`<button class="btn volver" data-act="rrGrafAtras">‹ ${S.graf.length>1?esc(S.graf[S.graf.length-2].name):'RRPP'}</button>`:location.hash.slice(1)==='rrpp'&&S.rrD?'<button class="btn volver" data-act="rrCancelar">‹ RRPP</button>':location.hash.slice(1)==='rrpp'&&S.rrVer?`<button class="btn volver" data-act="rrAtras">‹ ${S.rrG?esc((RR_GRUPOS.find(x=>x[0]===S.rrG)||[])[2]||'RRPP'):'RRPP'}</button>`:location.hash.slice(1)==='rrpp'&&S.rrG?'<button class="btn volver" data-act="rrSecAtras">‹ RRPP</button>':location.hash.slice(1)==='gift'&&S.gcD?'<button class="btn volver" data-act="gcCancelar">‹ Gift Card</button>':location.hash.slice(1)==='gift'&&canPresup()?'<a class="btn volver" href="#presup">‹ Presupuestos</a>':location.hash.slice(1)==='equipo'&&S.eqAlta?'<button class="btn volver" data-act="eqCerrar">‹ Equipo</button>':location.hash.slice(1)==='reservas'&&(S.rvD||S.rvComps||S.rvCfgOn||S.rvRes||S.rvVL||S.rvPlano)?'<button class="btn volver" data-act="rvCerrar">‹ Reservas</button>':location.hash.slice(1)==='reservas'&&S.rvLoc&&!rvLocFijo()?'<button class="btn volver" data-act="rvLocSalir">‹ Villa / Mara</button>':location.hash.slice(1)==='pe'?(S.peDesde==='eventos'?'<a class="btn volver" href="#eventos">‹ Eventos</a>':'<a class="btn volver" href="#presup">‹ Presupuestos</a>'):location.hash.slice(1)==='presup'&&S.presupDesde==='eventos'?'<a class="btn volver" href="#eventos">‹ Eventos</a>':lvl()<=2&&location.hash.slice(1)==='solicitudes'?'<a class="btn volver" href="#avisos">‹ Solicitudes</a>':!soloVer()&&['pedir','pedidos'].includes(location.hash.slice(1))?'<a class="btn volver" href="#ped">‹ Pedidos</a>':esAdm()&&ADMIN_V.includes(location.hash.slice(1))?'<a class="btn volver" href="#admin">‹ Administración</a>':'<a class="btn volver" href="#panel">‹ Inicio</a>';
 document.addEventListener('focusout',()=>setTimeout(()=>{const a=document.activeElement;if(S.pending&&!(a&&a.closest&&a.closest('#main')&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)))render()},50));
 addEventListener('hashchange',ev=>{if((String(ev.oldURL||'').split('#')[1]||'')==='pe'&&location.hash!=='#pe')peAuto();S.recOpen=null;S.eqAlta=false;{const vo=(String(ev.oldURL||'').split('#')[1]||''),vn=location.hash.slice(1);if(vn==='presup'&&vo!=='pe')S.presupDesde=vo==='eventos'?'eventos':'';}S.gcD=null;S.rrD=null;S.rrVer=null;S.graf=null;S.rrG=null;S.cajaLoc=null;S.cajaD=null;S.soc=null;if(location.hash==='#reservas'){S.rvLoc=null;S.rvD=null;S.rvRes=false;S.rvVL=false;S.rvPlano=false}S.note='';render(true);scrollTo(0,0)});
 $('#localSel').addEventListener('change',e=>{S.local=e.target.value;try{localStorage.setItem('cocina.local',S.local)}catch(x){}render(true)});
@@ -2962,12 +3054,14 @@ document.addEventListener('input',e=>{
 document.addEventListener('change',e=>{
   if(e.target.matches?.('[data-gcfil]')){S.gcF=e.target.value;e.target.blur();render(true);return}
   if(e.target.dataset?.gc&&S.gcD){const k=e.target.dataset.gc;S.gcD[k]=e.target.value;if(k==='fecha'&&e.target.value)S.gcD.vence=shiftDay(e.target.value,30);if(k==='fecha'||k==='vence')render(true);return}
+  if(e.target.dataset?.pepg!==undefined&&S.pePg){S.pePg[e.target.dataset.pepg]=e.target.value;return}
   if(e.target.matches?.('[data-pefil]')){S.peF=e.target.value;e.target.blur();render(true);return}
   if(e.target.dataset?.rvsect){const id=e.target.dataset.rvsect,v=e.target.value;updateDoc(doc(db,'reservas',id),{sectorV:v,editado:Date.now(),editadoPor:S.uid}).then(()=>toast(v?'Sector: '+v:'Sector quitado.')).catch(er=>{S.note=errMsg(er);render(true)});return}
   if(e.target.dataset?.rvmesa){const id=e.target.dataset.rvmesa,v=e.target.value;updateDoc(doc(db,'reservas',id),{mesa:v,editado:Date.now(),editadoPor:S.uid}).then(()=>toast(v?'Mesa '+v+' asignada.':'Mesa quitada.')).catch(er=>{S.note=errMsg(er);render(true)});return}
   const t=e.target;
-  if(S.pe&&t.dataset?.pf!==undefined){if(t.type==='checkbox')peSet(t.dataset.pf,t.checked);if(['precioEf','precioOtros','invitados','lista'].includes(t.dataset.pf)){render(true);return}}
-  if(S.pe&&t.dataset?.evad!==undefined&&t.dataset.f==='precio'){render(true);return}
+  if(S.pe&&t.dataset?.pf!==undefined){if(t.type==='checkbox')peSet(t.dataset.pf,t.checked);if(['precioEf','precioOtros','invitados','lista'].includes(t.dataset.pf)&&!S.peSec){render(true);return}}
+  if(S.pe&&t.dataset?.evad!==undefined&&t.dataset.f==='precio'){if(!S.peSec)render(true);return}
+  if(t.matches('input[data-pecomp]')&&t.files?.[0]){const f=t.files[0];t.value='';comprimir(f).then(img=>{S.peComp=img;render(true)}).catch(()=>{S.note='No se pudo leer la foto.';render(true)});return}
   if(t.matches('input[data-rvcompform]')&&t.files?.[0]){S.rvCompFile=t.files[0];t.value='';render(true);return}
   if(t.matches('input[data-rvpagofile]')&&t.files?.[0]){S.rvPagoFile=t.files[0];const box=$('#rvPagoBox');if(box)box.innerHTML=`<p class="meta">📎 ${esc(t.files[0].name||'comprobante')} <button class="linkbtn" data-act="rvPagoSinFile">quitar</button></p>`;t.value='';return}
   if(t.matches('input[data-rvcomp]')&&t.files?.[0]){$('#sheet').innerHTML='';rvComprobante(t.files[0],t.dataset.rvcomp);t.value='';return}
@@ -3029,7 +3123,7 @@ function subscribe(){
 }
 try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')}catch(e){}
 // Versión de la app: si se publica una nueva, aparece el aviso para actualizar
-const APP_V='2026.12.03b';
+const APP_V='2026.12.03c';
 async function chequearVersion(){
   try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const APP_V='([^']+)'/);
     if(m&&m[1]!==APP_V&&!document.querySelector('#nuevaV')){const d=document.createElement('button');d.id='nuevaV';d.dataset.act='recargar';d.innerHTML='✨ Hay una versión nueva de la app · <b>Actualizar</b>';document.body.appendChild(d)}}catch(e){}
