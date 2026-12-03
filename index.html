@@ -1434,9 +1434,9 @@ function vMovs(){ensureMovs();const F=S.mvF||'pend',C=S.mvC||'todos',M=S.movs||[
   let last='';return head+L.map(m=>{const dk=dayKey(m.t),sep=dk!==last?`<h3 class="mv-dia">${esc(rvDiaTxt(dk))}</h3>`:'';last=dk;const cb=m.tipoMov==='cambio',ct=mvCatDe(m),ci=(MV_CAT.find(x=>x[0]===ct)||[])[1]||'📖';
     return sep+`<div class="panel mv ${m.revisado?'mv-ok':''}"><div class="mv-t"><span class="mv-i">${cb?'✏️':mvIco(m)}</span><div style="flex:1;min-width:0"><b>${esc(m.nombre||'')}</b>${m.monto?` <b class="mv-m">${money(m.monto)}</b>`:''}
       <p class="meta" style="margin:2px 0">${esc(hora(m.t))} · ${ci} ${esc(mvCatTxt(ct))} · ${cb?'Cambio':m.origen==='caja'?'Cierre de caja':m.anulado?'Desmarcó el pago':esc(m.forma||'Sin forma de pago')+' · '+(m.comp?'📎 con comprobante':'sin comprobante')}</p>
-      <p class="meta" style="margin:0">${cb?`<b style="color:var(--ink)">${esc(m.detalle||'')}</b><br>`:esc(m.detalle||'')+(m.detalle?' · ':'')}${cb?'Lo hizo':'Lo cargó'} ${esc(nameOf(m.por))}</p>
+      <p class="meta" style="margin:0">${cb?`<b style="${/diferencia/i.test(m.detalle||'')?'color:#c0141b;text-transform:uppercase;font-size:15px':'color:var(--ink)'}">${esc(m.detalle||'')}</b><br>`:esc(m.detalle||'')+(m.detalle?' · ':'')}${cb?'Lo hizo':'Lo cargó'} ${esc(nameOf(m.por))}</p>
       ${m.revisado?`<p class="meta" style="margin:2px 0 0">✓ Revisado por ${esc(nameOf(m.revPor))} · ${esc(fecha(m.revT))}</p>`:''}</div></div>
-      <div class="row" style="gap:8px;margin-top:8px;flex-wrap:wrap">${m.comp?`<button data-act="mvComp" data-id="${m.id}">📎 Ver comprobante</button>`:''}${m.origen==='caja'?`<button data-act="mvCajaPDF" data-id="${m.id}">📄 PDF</button><button data-act="mvCajaVer" data-id="${m.id}">Ver cajas</button>`:''}<button class="${m.revisado?'':'pri'}" data-act="mvRev" data-id="${m.id}">${m.revisado?'Volver a pendiente':'✓ Revisado'}</button></div></div>`}).join('')}
+      <div class="row" style="gap:8px;margin-top:8px;flex-wrap:wrap">${m.comp?`<button data-act="mvComp" data-id="${m.id}">📎 Ver comprobante</button>`:''}${m.origen==='caja'?`<button data-act="mvCajaPDF" data-id="${m.id}">📄 PDF</button><button data-act="mvCajaVer" data-id="${m.id}">Ver cajas</button>`:''}${m.col==='pedidos'&&m.ref?`<button data-act="mvPedVer" data-id="${m.id}">📦 Ver pedido</button><button data-act="mvPedComp" data-id="${m.id}">🧾 Ver comprobante</button>`:''}<button class="${m.revisado?'':'pri'}" data-act="mvRev" data-id="${m.id}">${m.revisado?'Volver a pendiente':'✓ Revisado'}</button></div></div>`}).join('')}
 // Al revisar, la reserva / gift card / pedido / evento queda marcada como chequeada por administración (si no quedan otros cambios sin revisar de lo mismo)
 function mvRevEntidad(m,v){if(!m.col||!m.ref)return;const otros=(S.movs||[]).some(x=>x.id!==m.id&&x.ref===m.ref&&!x.revisado);
   updateDoc(doc(db,m.col,m.ref),{revAdm:v&&!otros?{t:Date.now(),por:S.uid}:null}).catch(()=>{})}
@@ -1444,6 +1444,13 @@ const revAdmTag=x=>x?.revAdm?`<span class="rev-adm" title="Revisado por ${esc(na
 async function mvAccion(a,b,id){const m=(S.movs||[]).find(x=>x.id===id);
   if(a==='mvFil'){S.mvF=id;render(true);return}
   if(a==='mvCat'){S.mvC=id;render(true);return}
+  if(a==='mvPedVer'){if(!S.pedidos.find(x=>x.id===m.ref)){alert('Ese pedido ya no existe (lo borraron).');return}location.hash='p-'+m.ref;return}
+  if(a==='mvPedComp'){const p=S.pedidos.find(x=>x.id===m.ref),r=p?.recepcion,R=r?(r.remitos||[{nro:r.nro,monto:r.monto}]).filter(x=>x.nro||num(x.monto)):[];
+    $('#sheet').innerHTML=`<div class="sheet" data-act="closeSheet"><div><h3>🧾 Comprobantes · ${esc(m.nombre||'')}</h3>${p?`<p class="meta">Pedido del ${esc(fecha(p.creado))}${r?` · recibido${r.t?' el '+esc(fecha(r.t)):''}`:' · todavía no se recibió'}</p>`:'<p class="meta">Ese pedido ya no existe.</p>'}
+      ${R.length?`<div class="rv-pagos">${R.map((x,i)=>`<div class="rv-pago"><span>Remito / factura ${R.length>1?i+1:''}${x.nro?' · N° '+esc(x.nro):''}</span><b>${num(x.monto)?money(num(x.monto)):''}</b></div>`).join('')}</div>`:''}
+      <div id="mvFotos"><p class="meta">Cargando fotos…</p></div><button style="width:100%;margin-top:10px" data-act="closeSheet">Cerrar</button></div></div>`;
+    try{const q=await getDocs(query(collection(db,'fotos'),where('pid','==',m.ref)));const L=q.docs.map(d=>d.data()).sort((a,b)=>a.t-b.t),box=$('#mvFotos');if(box)box.innerHTML=L.length?L.map(f=>`<img src="${f.data}" alt="Foto del remito" style="width:100%;border-radius:10px;display:block;margin-top:8px">`).join(''):'<p class="meta">No subieron fotos del remito.</p>'}
+    catch(e){const box=$('#mvFotos');if(box)box.innerHTML=`<p class="meta">${esc(errMsg(e))}</p>`}return}
   if(a==='mvRev'){const v=!m.revisado;Object.assign(m,{revisado:v});render(true);await updateDoc(doc(db,'movs',id),{revisado:v,revPor:S.uid,revT:Date.now()});mvRevEntidad(m,v);if(v&&m.por&&m.por!==S.uid)pushUids([m.por],`✓ Administración revisó · ${m.nombre||''}`,`${m.detalle||''}\nRevisó ${nameOf(S.uid)}`,'#panel');if(m.origen==='caja'&&m.ref)updateDoc(doc(db,'cajas',m.ref),{revisado:v,revPor:S.uid,revT:Date.now()}).catch(()=>{});return}
   if(a==='mvTodos'){const C=S.mvC||'todos',P=(S.movs||[]).filter(x=>!x.revisado&&(C==='todos'||mvCatDe(x)===C));if(!confirm(`¿Marcar los ${P.length} movimientos como revisados?`))return;const t=Date.now();await Promise.all(P.map(x=>updateDoc(doc(db,'movs',x.id),{revisado:true,revPor:S.uid,revT:t})));P.forEach(x=>{x.revisado=true;mvRevEntidad(x,true)});toast('Todo revisado.');return}
   if(a==='mvCajaPDF'){b.disabled=true;try{await cjCompartirPDF(m.local,m.fecha)}finally{b.disabled=false}return}
@@ -3272,7 +3279,7 @@ function subscribe(){
 }
 try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')}catch(e){}
 // Versión de la app: si se publica una nueva, aparece el aviso para actualizar
-const APP_V='2026.12.03x';
+const APP_V='2026.12.03y';
 async function chequearVersion(){
   try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const APP_V='([^']+)'/);
     if(m&&m[1]!==APP_V&&!document.querySelector('#nuevaV')){const d=document.createElement('button');d.id='nuevaV';d.dataset.act='recargar';d.innerHTML='✨ Hay una versión nueva de la app · <b>Actualizar</b>';document.body.appendChild(d)}}catch(e){}
