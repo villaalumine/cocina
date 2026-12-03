@@ -2927,8 +2927,10 @@ async function guardarPedido(){
   const solIds=S.pedir.sols||[];
   const items=pedidoItems();if(!items.length){S.note='Cargá al menos una cantidad.';render(true);return}
   const loc=pedLoc(),t=Date.now();
+  // número fijo desde el primer toque: si se toca "Guardar" dos veces, se guarda el mismo pedido, no dos
+  if(S.pedSaving)return;S.pedSaving=true;S.pedir._nid=S.pedir._nid||doc(collection(db,'pedidos')).id;
   const p={local:loc,prov:S.pedir.prov,items,nota:S.pedir.nota.trim(),por:S.uid,creado:t,estado:'pendiente',hist:[{t,uid:S.uid,a:'armó un pedido'}]};
-  let ref;await w(async()=>{ref=await addDoc(collection(db,'pedidos'),p)});if(ref)mvCambio({cat:'pedidos',col:'pedidos',ref:ref.id,local:loc,nombre:`${prov(p.prov)?.nombre||'Proveedor'} · ${locName(loc)}`,detalle:`Armó un pedido · ${items.length} producto${items.length===1?'':'s'}`});
+  let ref=null;try{await w(async()=>{const r=doc(db,'pedidos',S.pedir._nid);await setDoc(r,p);ref=r})}finally{S.pedSaving=false}if(!ref)return;if(ref)mvCambio({cat:'pedidos',col:'pedidos',ref:ref.id,local:loc,nombre:`${prov(p.prov)?.nombre||'Proveedor'} · ${locName(loc)}`,detalle:`Armó un pedido · ${items.length} producto${items.length===1?'':'s'}`});
   p.id=ref.id;S.pedir={prov:null,qty:{},unit:{},extra:[],nota:''};
   if(solIds.length)solResolver(solIds,'pedido','',p.id).catch(e=>console.warn(e));
   {const tot=items.reduce((a,i)=>a+(i.precio||0)*i.cant,0);push(`🛒 Pedido nuevo · ${locName(loc)}`,`${nameOf(S.uid)} armó un pedido a ${prov(p.prov)?.nombre||'proveedor'}:\n${items.map(i=>`• ${fmt(i.cant)} ${i.unidad} ${i.nombre}`).join('\n')}${tot?`\nEstimado: ${money(tot)}`:''}`,['shopping_cart'])}
@@ -3270,7 +3272,7 @@ function subscribe(){
 }
 try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')}catch(e){}
 // Versión de la app: si se publica una nueva, aparece el aviso para actualizar
-const APP_V='2026.12.03w';
+const APP_V='2026.12.03x';
 async function chequearVersion(){
   try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const APP_V='([^']+)'/);
     if(m&&m[1]!==APP_V&&!document.querySelector('#nuevaV')){const d=document.createElement('button');d.id='nuevaV';d.dataset.act='recargar';d.innerHTML='✨ Hay una versión nueva de la app · <b>Actualizar</b>';document.body.appendChild(d)}}catch(e){}
