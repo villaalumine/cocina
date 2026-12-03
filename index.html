@@ -204,6 +204,7 @@ body[data-sec=villa] .top .out,body[data-sec=mara] .top .out{color:inherit;borde
 .pe-fil{display:flex;align-items:center;gap:10px;font-weight:700;margin-bottom:10px}.pe-fil select{flex:1;font-weight:600}
 .pe-xls{width:100%;margin-bottom:12px;font-weight:700}
 .rv-mesa input{border:1px solid var(--line);border-radius:8px;padding:4px 2px;font:inherit;font-weight:700;margin:0 4px}.rv-mesa-ok{padding:4px 10px;min-height:0;border-radius:8px;font-weight:800}
+.cj-bill{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}.cj-b{display:grid;grid-template-columns:70px 1fr;align-items:center;gap:6px;margin:0}.cj-b span{font-weight:700;text-align:right}.cj-b input{text-align:center}.cj-b small{grid-column:2;font-size:12px;opacity:.7;min-height:1em}.cj-total,.cj-res{margin-top:12px}.cj-l{display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-bottom:1px solid var(--line)}.cj-tot{font-size:17px;border-bottom:2px solid var(--ink,#17130f)}.cj-row{width:100%}.cj-form h3{margin:18px 0 8px;font-size:16px}
 .ev-ad{border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin:6px 0;display:grid;gap:6px}.ev-ad.on{border-color:#1f7a3a;background:rgba(31,122,58,.06)}.ev-ad-n{display:flex;gap:8px;align-items:center;font-weight:600;margin:0}.ev-ad-n input[type=checkbox]{width:22px;height:22px;min-height:0;flex:none}.ev-ad-p{display:flex;gap:6px;align-items:center}.ev-ad-p input{max-width:130px}.ev-ad-p select{max-width:140px}.ev-ad-tot{margin:10px 0 0;font-size:15px}.ev-lista{max-height:50vh;overflow:auto;padding-left:22px;margin:0 0 10px}
 .rv-pagos{border:1px solid var(--line);border-radius:10px;padding:4px 10px;margin:8px 0}.rv-pago{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}.rv-pago:last-child{border:0}.rv-pago-new{border-top:1px dashed var(--line);margin-top:8px;padding-top:4px}
 .rv-motivo{color:#b42318;display:block}
@@ -1782,11 +1783,90 @@ function vPed(){
 // ===== Cajas diarias (cierre de caja de cada local). Cargan los encargados; ven gerentes, Administración y el dueño =====
 const canCajaCarga=()=>S.owner||me()?.rol==='Encargado/a';
 const canCajaVer=()=>S.owner||['Encargado/a','Gerente','Administración'].includes(me()?.rol);
+// Cajas de cada local (como en las planillas de hoy) y medios de pago de cada uno
+const CJ_CAJAS={villa:['Caja 1','Caja 2','Chiquita','Eventos'],mara:['Boletería','Cena','Principal 1','Principal 2','Principal 3','Pecera','Guardarropas','Mesas','Doors Tickets','Parking','Eventos']};
+const CJ_MEDIOS={villa:[['black','Black'],['cred','Crédito'],['deb','Débito'],['cta','Dinero en cuenta (transferencias)']],mara:[['black','Posnet Black'],['tarj','Tarjetas / MP'],['transf','Transferencias / Adm']]};
+const CJ_BILL=[20000,10000,2000,1000,500,200,100,50,20,10];
+const cjJornada=()=>{const d=new Date();if(d.getHours()<9)d.setDate(d.getDate()-1);return dayKey(d.getTime())}; // la noche de Mara cierra pasada la medianoche
+const cjCalc=d=>{const cont=CJ_BILL.reduce((a,v)=>a+v*num(d.bill?.[v]),0),efe=cont-num(d.inicio),med=CJ_MEDIOS[d.local].reduce((a,[k])=>a+num(d[k]),0),
+  cob=(d.cobrar||[]).reduce((a,x)=>a+num(x.m),0),sal=(d.salidas||[]).reduce((a,x)=>a+num(x.m),0),ing=efe+med+cob+sal,
+  dif=d.local==='villa'?(String(d.sisEft??'')!==''||String(d.sisTarj??'')!==''?(efe-num(d.sisEft))+((num(d.cred)+num(d.deb))-num(d.sisTarj)):null):(String(d.sistema??'')!==''?ing-num(d.sistema):null);
+  return {cont,efe,med,cob,sal,ing,dif,difEft:efe-num(d.sisEft),difTarj:num(d.cred)+num(d.deb)-num(d.sisTarj)}};
+const cjPuedeEditar=c=>S.owner||(me()?.rol==='Encargado/a'&&c.estado!=='cerrada');
+let cjSub=null,cjKey='';
+function ensureCajas(L,F){const k=L+'|'+F;if(cjKey===k&&cjSub)return;cjSub&&cjSub();cjKey=k;S.cajas=null;
+  cjSub=onSnapshot(query(collection(db,'cajas'),where('local','==',L),where('fecha','==',F)),q=>{S.cajas=q.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>CJ_CAJAS[L].indexOf(a.caja)-CJ_CAJAS[L].indexOf(b.caja)||(a.t||0)-(b.t||0));render()},e=>{console.warn('cajas',e);S.cajas=[];S.cajaErr=errMsg(e);render()});
+  S.subs.push(()=>{cjSub&&cjSub();cjSub=null;cjKey=''})}
+const cjDifTxt=v=>v==null?'<span class="meta">sin sistema</span>':v===0?'<b style="color:#1f7a3a">Dif $0 ✓</b>':`<b style="color:${v<0?'#b42318':'#c58a17'}">Dif ${v<0?'−':'+'}${money(Math.abs(v))}</b>`;
 function vCajas(){const L=S.cajaLoc;
   if(!L)return `<div class="head"><div><h2>💰 Cajas diarias</h2><p class="sub">Elegí el local.</p></div></div>
   <div class="accesos">${[['villa','☀️','Villa Aluminé'],['mara','🌙','Mara']].map(([k,i,t])=>`<button class="acc2" data-act="cajaLoc" data-id="${k}"><span class="ai">${i}</span><b>${t}</b><small>Cierre de caja</small></button>`).join('')}</div>`;
-  return `<div class="head"><div><h2>💰 Caja · ${esc(locName(L))}</h2><p class="sub">${canCajaCarga()?'Acá vas a cargar el cierre de caja del día.':'Acá vas a ver los cierres de caja del día.'}</p></div></div>
-  <div class="panel"><p style="margin-top:0"><b>🛠 En preparación.</b></p><p class="meta">Estamos armando el formulario con el mismo formato y las mismas cuentas de las planillas de caja que se usan hoy. Cuando esté listo, ${canCajaCarga()?'vas a cargar el cierre directo desde acá':'vas a ver los cierres de cada día'}${L==='villa'?' (y si un día hay dos cajas, se cargan las dos)':''}.</p></div>`}
+  if(S.cajaD)return vCajaForm();
+  const F=S.cajaF||cjJornada();ensureCajas(L,F);
+  const head=`<div class="head"><div><h2>💰 Caja · ${esc(locName(L))}</h2><p class="sub">Jornada: ${esc(rvDiaTxt(F))}</p></div></div>
+  <div class="row" style="gap:8px;align-items:center;margin-bottom:12px"><button data-act="cajaDia" data-id="-1" aria-label="Día anterior">‹</button><input type="date" data-cjfecha value="${F}" style="flex:1"><button data-act="cajaDia" data-id="1" aria-label="Día siguiente">›</button></div>`;
+  if(!S.cajas)return head+'<p class="empty">Cargando…</p>';
+  const C=S.cajas,cargadas=new Set(C.map(c=>c.caja));
+  const lista=C.length?C.map(c=>{const k=cjCalc(c);return `<button class="crow cj-row" data-act="cajaAbrir" data-id="${c.id}"><span><b>${esc(c.caja)}</b>${c.cajero?' · '+esc(c.cajero):''}<br><small class="meta">Ingreso ${money(k.ing)} · ${c.estado==='cerrada'?'✓ Cerrada':'En carga'}${c.por?' · '+esc(nameOf(c.por)):''}</small></span><span style="text-align:right">${cjDifTxt(k.dif)}</span></button>`}).join(''):'<p class="empty" style="margin:8px 0">Todavía no se cargó ninguna caja este día.</p>';
+  const nuevo=canCajaCarga()?`<p class="rv-lbl" style="margin-top:14px">+ Cargar caja</p><div class="rv-chs">${CJ_CAJAS[L].map(x=>`<button class="rv-ch ${cargadas.has(x)?'ok':''}" data-act="cajaNueva" data-id="${esc(x)}">${cargadas.has(x)?'✓ ':''}${esc(x)}</button>`).join('')}</div>`:'';
+  return head+`<div class="panel" style="padding:4px 14px">${lista}</div>${nuevo}${C.length?cjResumenHTML(L,F,C):''}`}
+function cjResumenHTML(L,F,C){const K=C.map(c=>({c,k:cjCalc(c)})),sum=f=>K.reduce((a,x)=>a+f(x),0);
+  const filas=[['Efectivo',sum(x=>x.k.efe)],...CJ_MEDIOS[L].map(([k,t])=>[t,sum(x=>num(x.c[k]))]),['A cobrar',sum(x=>x.k.cob)],['Salidas de caja',sum(x=>x.k.sal)]].filter(x=>x[1]);
+  const ing=sum(x=>x.k.ing),con=K.filter(x=>x.k.dif!=null),dif=con.reduce((a,x)=>a+x.k.dif,0),soc=sum(x=>num(x.c.socios)),pers=sum(x=>num(x.c.cubiertos));
+  return `<div class="panel cj-res"><h3 style="margin-top:0">Resumen del día</h3>${filas.map(([t,v])=>`<div class="cj-l"><span>${esc(t)}</span><b>${money(v)}</b></div>`).join('')}
+  <div class="cj-l cj-tot"><span>Facturación total</span><b>${money(ing)}</b></div>
+  <div class="cj-l"><span>Diferencia${con.length<C.length?` <small class="meta">(${con.length} de ${C.length} cajas con sistema)</small>`:''}</span>${con.length?cjDifTxt(dif):'<span class="meta">—</span>'}</div>
+  ${soc?`<div class="cj-l"><span>Consumo socios</span><b>${money(soc)}</b></div>`:''}${pers?`<div class="cj-l"><span>${L==='villa'?'Cubiertos':'Ingresados'}</span><b>${pers} · ${money(Math.round(ing/pers))} por persona</b></div>`:''}
+  <button class="pri" style="width:100%;margin-top:12px" data-act="cajaResWA">📤 Compartir resumen</button></div>`}
+function cjResumenTxt(L,F,C){const K=C.map(c=>({c,k:cjCalc(c)})),sum=f=>K.reduce((a,x)=>a+f(x),0),con=K.filter(x=>x.k.dif!=null);
+  return [`*Cierre de caja · ${locName(L)}*`,rvDiaTxt(F),'',...K.map(({c,k})=>`• ${c.caja}${c.cajero?' ('+c.cajero+')':''}: ${money(k.ing)}${k.dif!=null?` · dif ${k.dif<0?'−':'+'}${money(Math.abs(k.dif))}`:''}${c.estado==='cerrada'?'':' · en carga'}`),'',
+    `Efectivo: ${money(sum(x=>x.k.efe))}`,...CJ_MEDIOS[L].map(([k,t])=>`${t}: ${money(sum(x=>num(x.c[k])))}`),...(sum(x=>x.k.cob)?[`A cobrar: ${money(sum(x=>x.k.cob))}`]:[]),...(sum(x=>x.k.sal)?[`Salidas de caja: ${money(sum(x=>x.k.sal))}`]:[]),
+    `*Facturación total: ${money(sum(x=>x.k.ing))}*`,...(con.length?[`Diferencia: ${(()=>{const d=con.reduce((a,x)=>a+x.k.dif,0);return (d<0?'−':d>0?'+':'')+money(Math.abs(d))})()}`]:[])].join('\n')}
+function vCajaForm(){const d=S.cajaD,L=d.local,ed=cjPuedeEditar(d),dis=ed?'':' disabled',k=cjCalc(d);
+  const inp=(f,ph,m=true)=>`<input${m?' inputmode="numeric" data-money':''} data-cj="${f}" value="${esc(d[f]===''||d[f]==null?'':m?fmtPesos(d[f]):d[f])}" placeholder="${esc(ph||'')}"${dis}>`;
+  const lst=(t,ph)=>`<div class="cj-lst">${(d[t]||[]).map((x,i)=>`<div class="row" style="gap:6px;margin-bottom:6px"><input data-cjl="${t}.${i}.n" value="${esc(x.n||'')}" placeholder="${ph}" style="flex:1"${dis}><input inputmode="numeric" data-money data-cjl="${t}.${i}.m" value="${esc(x.m?fmtPesos(x.m):'')}" placeholder="$" style="max-width:130px"${dis}>${ed?`<button class="pe-x" data-act="cajaLstDel" data-id="${t}" data-i="${i}" aria-label="Quitar">✕</button>`:''}</div>`).join('')}${ed?`<button class="linkbtn" data-act="cajaLstAdd" data-id="${t}">+ Agregar</button>`:''}</div>`;
+  return `<div class="head"><div><h2>💰 ${esc(d.caja)} · ${esc(locName(L))}</h2><p class="sub">Jornada: ${esc(rvDiaTxt(d.fecha))}${d.estado==='cerrada'?' · ✓ Caja cerrada'+(d.cerradaPor?' por '+esc(nameOf(d.cerradaPor)):''):''}</p></div></div>
+  <div class="panel cj-form">
+  <div class="pe-g"><label>Cajero/a de turno${inp('cajero','Nombre y apellido',false)}</label><label>Inicio (fondo de caja)${inp('inicio','Ej: 40.000')}</label>${`<label>${L==='villa'?'Cubiertos':'Ingresados'} <small class="meta">(opcional)</small><input inputmode="numeric" data-cj="cubiertos" value="${esc(d.cubiertos??'')}" placeholder="Cantidad de personas"${dis}></label>`}</div>
+  <h3>💵 Efectivo: contá los billetes</h3><div class="cj-bill">${CJ_BILL.map(v=>`<label class="cj-b"><span>$${v.toLocaleString('es-AR')}</span><input inputmode="numeric" data-cjb="${v}" value="${esc(d.bill?.[v]||'')}" placeholder="0"${dis}><small data-cjbv="${v}">${num(d.bill?.[v])?money(v*num(d.bill[v])):''}</small></label>`).join('')}</div>
+  <p class="meta" id="cjEfe">Contado: <b>${money(k.cont)}</b> − inicio ${money(num(d.inicio))} = <b>Efectivo ${money(k.efe)}</b></p>
+  <h3>💳 Otros medios</h3><div class="pe-g">${CJ_MEDIOS[L].map(([f,t])=>`<label>${esc(t)}${inp(f,'$')}</label>`).join('')}${L==='villa'?`<label>Consumo socios <small class="meta">(no suma al total)</small>${inp('socios','$')}</label>`:''}</div>
+  <h3>🧾 A cobrar <small class="meta" style="font-weight:400">(cuentas que quedan pendientes)</small></h3>${lst('cobrar','A nombre de…')}
+  <h3>📤 Salidas de caja <small class="meta" style="font-weight:400">(retiros, devoluciones, pagos)</small></h3>${lst('salidas','Detalle (ej: Retiro Palomo)')}
+  <h3>🖥 Lo que dice el sistema</h3><div class="pe-g">${L==='villa'?`<label>Efectivo según sistema${inp('sisEft','$')}</label><label>Crédito + débito según sistema${inp('sisTarj','$')}</label>`:`<label>Total según sistema${inp('sistema','$')}</label>`}</div>
+  <div id="cjTot">${cjTotHTML(d)}</div>
+  <label style="display:block;margin-top:10px">Notas / observaciones<textarea data-cj="notas" rows="2" placeholder="Ej: ajuste por devolución de entrada"${dis}>${esc(d.notas||'')}</textarea></label>
+  </div>
+  <div class="pe-bar">${ed?`<button class="pri" data-act="cajaCerrar">${d.estado==='cerrada'?'Guardar cambios':'✓ Cerrar caja'}</button>${d.estado!=='cerrada'?'<button data-act="cajaGuardar">Guardar sin cerrar</button>':''}`:''}<button data-act="cajaVolver">Volver</button>${S.owner&&d.id&&d.estado==='cerrada'?'<button data-act="cajaReabrir">Reabrir</button>':''}</div>`}
+function cjTotHTML(d){const k=cjCalc(d),L=d.local;
+  return `<div class="cj-total"><div class="cj-l"><span>Efectivo</span><b>${money(k.efe)}</b></div>${CJ_MEDIOS[L].map(([f,t])=>num(d[f])?`<div class="cj-l"><span>${esc(t)}</span><b>${money(num(d[f]))}</b></div>`:'').join('')}${k.cob?`<div class="cj-l"><span>A cobrar</span><b>${money(k.cob)}</b></div>`:''}${k.sal?`<div class="cj-l"><span>Salidas</span><b>${money(k.sal)}</b></div>`:''}
+  <div class="cj-l cj-tot"><span>Total de la caja</span><b>${money(k.ing)}</b></div>
+  ${L==='villa'?`${String(d.sisEft??'')!==''?`<div class="cj-l"><span>Diferencia efectivo</span>${cjDifTxt(k.difEft)}</div>`:''}${String(d.sisTarj??'')!==''?`<div class="cj-l"><span>Diferencia crédito y débito</span>${cjDifTxt(k.difTarj)}</div>`:''}`:''}
+  <div class="cj-l"><span>Diferencia${L==='villa'?' total':''}</span>${cjDifTxt(k.dif)}</div>${num(d.cubiertos)?`<div class="cj-l"><span>Por persona</span><b>${money(Math.round(k.ing/num(d.cubiertos)))}</b></div>`:''}</div>`}
+async function cajaAccion(a,b,id){const L=S.cajaLoc;
+  if(a==='cajaDia'){const d=new Date((S.cajaF||cjJornada())+'T12:00');d.setDate(d.getDate()+(+id));S.cajaF=dayKey(d.getTime());render(true);return}
+  if(a==='cajaNueva'){const F=S.cajaF||cjJornada(),ya=(S.cajas||[]).find(c=>c.caja===id);if(ya){S.cajaD=JSON.parse(JSON.stringify(ya));render(true);scrollTo(0,0);return}
+    S.cajaD={local:L,fecha:F,caja:id,cajero:'',inicio:L==='mara'?40000:'',bill:{},cobrar:[],salidas:[],notas:'',estado:'carga'};render(true);scrollTo(0,0);return}
+  if(a==='cajaAbrir'){const c=(S.cajas||[]).find(x=>x.id===id);if(c){S.cajaD=JSON.parse(JSON.stringify(c));render(true);scrollTo(0,0)}return}
+  if(a==='cajaVolver'){S.cajaD=null;render(true);scrollTo(0,0);return}
+  if(a==='cajaLstAdd'){(S.cajaD[id]=S.cajaD[id]||[]).push({n:'',m:''});render(true);return}
+  if(a==='cajaLstDel'){S.cajaD[id].splice(+b.dataset.i,1);render(true);return}
+  if(a==='cajaResWA'){const t=cjResumenTxt(L,S.cajaF||cjJornada(),S.cajas||[]);try{await navigator.clipboard?.writeText(t)}catch(e){}marcarVolver();if(navigator.share){try{await navigator.share({text:t});return}catch(e){if(e.name==='AbortError')return}}abrirWA('https://wa.me/?text='+encodeURIComponent(t));return}
+  if(a==='cajaReabrir'){if(!confirm('¿Reabrir esta caja para que el encargado la pueda corregir?'))return;await updateDoc(doc(db,'cajas',S.cajaD.id),{estado:'carga',reabiertaPor:S.uid,reabiertaT:Date.now()});S.cajaD.estado='carga';toast('Caja reabierta.');render(true);return}
+  if(a==='cajaGuardar'||a==='cajaCerrar'){const d=S.cajaD;if(!String(d.cajero||'').trim()){alert('Poné el nombre del cajero/a de turno.');return}
+    const cerrar=a==='cajaCerrar'&&d.estado!=='cerrada';
+    if(cerrar){const k=cjCalc(d);if(!confirm(`¿Cerrar la caja ${d.caja}?\n\nTotal: ${money(k.ing)}${k.dif!=null?`\nDiferencia: ${k.dif<0?'−':k.dif>0?'+':''}${money(Math.abs(k.dif))}`:'\n(sin datos del sistema)'}\n\nDespués de cerrarla no se puede modificar.`))return}
+    b.disabled=true;const tx=b.textContent;b.textContent='Guardando…';
+    try{const now=Date.now(),{id:_x,_nid,...o}=JSON.parse(JSON.stringify(d));
+      ['inicio','black','cred','deb','cta','tarj','transf','socios','sistema','sisEft','sisTarj'].forEach(f=>{if(o[f]!==undefined&&o[f]!=='')o[f]=num(o[f])});
+      o.cobrar=(o.cobrar||[]).filter(x=>String(x.n||'').trim()||num(x.m)).map(x=>({n:String(x.n||'').trim(),m:num(x.m)}));o.salidas=(o.salidas||[]).filter(x=>String(x.n||'').trim()||num(x.m)).map(x=>({n:String(x.n||'').trim(),m:num(x.m)}));
+      Object.assign(o,{editado:now,editadoPor:S.uid,...(cerrar?{estado:'cerrada',cerradaPor:S.uid,cerradaT:now}:{})});
+      let cid=d.id;if(!cid){d._nid=d._nid||doc(collection(db,'cajas')).id;cid=d._nid;o.t=d.t=d.t||now;o.por=S.uid}
+      await setDoc(doc(db,'cajas',cid),o,{merge:true});d.id=cid;
+      if(cerrar){const k=cjCalc(o);pushUids([...new Set([...adminUids(),...Object.entries(S.equipo||{}).filter(([u,m])=>m.activo!==false&&m.rol==='Gerente').map(([u])=>u)])].filter(u=>u!==S.uid),`💰 Caja cerrada · ${locName(o.local)} · ${o.caja}`,`Total ${money(k.ing)}${k.dif!=null?` · dif ${k.dif<0?'−':k.dif>0?'+':''}${money(Math.abs(k.dif))}`:''}\nCajero/a: ${o.cajero} · Cargó ${nameOf(S.uid)}`,'#cajas')}
+      toast(cerrar?'Caja cerrada.':'Guardado.');S.cajaD=null;render(true);scrollTo(0,0)}
+    catch(er){console.error(er);alert(errMsg(er));b.disabled=false;b.textContent=tx}return}
+}
 function vAdmin(){
   const B=[['cajas','💰','Cajas diarias','Villa y Mara'],['cartas','📋','Cartas','Villa y Mara'],['ventas','📈','Ventas','Morphi'],['stock','📊','Stock',''],['catalogo','📒','Catálogo','Proveedores y precios'],['recetario','📖','Recetario',''],...(S.owner?[['copia','💾','Copia de seguridad','']]:[])];
   return `<div class="head"><div><h2>🏢 Administración</h2><p class="sub">${uni()?'Villa Aluminé y Mara':esc(locName(workLocal()))}</p></div></div><div class="accesos">${B.map(([v,i,t,n])=>`<a class="acc2" href="#${v}"><span class="ai">${i}</span><b>${t}</b>${n?`<small style="color:var(--mut,#6b7280)">${n}</small>`:''}</a>`).join('')}</div>`;
@@ -2452,9 +2532,9 @@ function render(force){
   const html=pid?vPedido(pid):{panel:vPanel,recetario:vRecetario,mant:vMant,pedir:vPedir,solicitudes:vSolicitudes,pedidos:vPedidos,stock:vStock,catalogo:vCatalogo,equipo:vEquipo,copia:vCopia,admin:vAdmin,ped:vPed,presup:vPresup,pe:vPe,eventos:vEventos,gift:vGift,rrpp:vRrpp,movs:vMovs,cajas:vCajas,avisos:vAvisos,cartas:vCartas,ventas:vVentas,reservas:vReservas}[v]();
   $('#main').innerHTML=(v!=='panel'&&!pid?volverBtn():'')+(S.note?`<p class="note">${esc(S.note)}</p>`:'')+html;
 }
-const volverBtn=()=>location.hash.slice(1)==='cajas'&&S.cajaLoc?'<button class="btn volver" data-act="cajaAtras">‹ Cajas diarias</button>':location.hash.slice(1)==='rrpp'&&S.graf?`<button class="btn volver" data-act="rrGrafAtras">‹ ${S.graf.length>1?esc(S.graf[S.graf.length-2].name):'RRPP'}</button>`:location.hash.slice(1)==='rrpp'&&S.rrD?'<button class="btn volver" data-act="rrCancelar">‹ RRPP</button>':location.hash.slice(1)==='rrpp'&&S.rrVer?`<button class="btn volver" data-act="rrAtras">‹ ${S.rrG?esc((RR_GRUPOS.find(x=>x[0]===S.rrG)||[])[2]||'RRPP'):'RRPP'}</button>`:location.hash.slice(1)==='rrpp'&&S.rrG?'<button class="btn volver" data-act="rrSecAtras">‹ RRPP</button>':location.hash.slice(1)==='gift'&&S.gcD?'<button class="btn volver" data-act="gcCancelar">‹ Gift Card</button>':location.hash.slice(1)==='gift'&&canPresup()?'<a class="btn volver" href="#presup">‹ Presupuestos</a>':location.hash.slice(1)==='equipo'&&S.eqAlta?'<button class="btn volver" data-act="eqCerrar">‹ Equipo</button>':location.hash.slice(1)==='reservas'&&(S.rvD||S.rvComps||S.rvCfgOn||S.rvRes||S.rvVL||S.rvPlano)?'<button class="btn volver" data-act="rvCerrar">‹ Reservas</button>':location.hash.slice(1)==='reservas'&&S.rvLoc&&!rvLocFijo()?'<button class="btn volver" data-act="rvLocSalir">‹ Villa / Mara</button>':location.hash.slice(1)==='pe'?(S.peDesde==='eventos'?'<a class="btn volver" href="#eventos">‹ Eventos</a>':'<a class="btn volver" href="#presup">‹ Presupuestos</a>'):location.hash.slice(1)==='presup'&&S.presupDesde==='eventos'?'<a class="btn volver" href="#eventos">‹ Eventos</a>':lvl()<=2&&location.hash.slice(1)==='solicitudes'?'<a class="btn volver" href="#avisos">‹ Solicitudes</a>':!soloVer()&&['pedir','pedidos'].includes(location.hash.slice(1))?'<a class="btn volver" href="#ped">‹ Pedidos</a>':esAdm()&&ADMIN_V.includes(location.hash.slice(1))?'<a class="btn volver" href="#admin">‹ Administración</a>':'<a class="btn volver" href="#panel">‹ Inicio</a>';
+const volverBtn=()=>location.hash.slice(1)==='cajas'&&S.cajaLoc?(S.cajaD?`<button class="btn volver" data-act="cajaAtras">‹ Caja ${esc(locName(S.cajaLoc))}</button>`:'<button class="btn volver" data-act="cajaAtras">‹ Cajas diarias</button>'):location.hash.slice(1)==='rrpp'&&S.graf?`<button class="btn volver" data-act="rrGrafAtras">‹ ${S.graf.length>1?esc(S.graf[S.graf.length-2].name):'RRPP'}</button>`:location.hash.slice(1)==='rrpp'&&S.rrD?'<button class="btn volver" data-act="rrCancelar">‹ RRPP</button>':location.hash.slice(1)==='rrpp'&&S.rrVer?`<button class="btn volver" data-act="rrAtras">‹ ${S.rrG?esc((RR_GRUPOS.find(x=>x[0]===S.rrG)||[])[2]||'RRPP'):'RRPP'}</button>`:location.hash.slice(1)==='rrpp'&&S.rrG?'<button class="btn volver" data-act="rrSecAtras">‹ RRPP</button>':location.hash.slice(1)==='gift'&&S.gcD?'<button class="btn volver" data-act="gcCancelar">‹ Gift Card</button>':location.hash.slice(1)==='gift'&&canPresup()?'<a class="btn volver" href="#presup">‹ Presupuestos</a>':location.hash.slice(1)==='equipo'&&S.eqAlta?'<button class="btn volver" data-act="eqCerrar">‹ Equipo</button>':location.hash.slice(1)==='reservas'&&(S.rvD||S.rvComps||S.rvCfgOn||S.rvRes||S.rvVL||S.rvPlano)?'<button class="btn volver" data-act="rvCerrar">‹ Reservas</button>':location.hash.slice(1)==='reservas'&&S.rvLoc&&!rvLocFijo()?'<button class="btn volver" data-act="rvLocSalir">‹ Villa / Mara</button>':location.hash.slice(1)==='pe'?(S.peDesde==='eventos'?'<a class="btn volver" href="#eventos">‹ Eventos</a>':'<a class="btn volver" href="#presup">‹ Presupuestos</a>'):location.hash.slice(1)==='presup'&&S.presupDesde==='eventos'?'<a class="btn volver" href="#eventos">‹ Eventos</a>':lvl()<=2&&location.hash.slice(1)==='solicitudes'?'<a class="btn volver" href="#avisos">‹ Solicitudes</a>':!soloVer()&&['pedir','pedidos'].includes(location.hash.slice(1))?'<a class="btn volver" href="#ped">‹ Pedidos</a>':esAdm()&&ADMIN_V.includes(location.hash.slice(1))?'<a class="btn volver" href="#admin">‹ Administración</a>':'<a class="btn volver" href="#panel">‹ Inicio</a>';
 document.addEventListener('focusout',()=>setTimeout(()=>{const a=document.activeElement;if(S.pending&&!(a&&a.closest&&a.closest('#main')&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)))render()},50));
-addEventListener('hashchange',ev=>{if((String(ev.oldURL||'').split('#')[1]||'')==='pe'&&location.hash!=='#pe')peAuto();S.recOpen=null;S.eqAlta=false;{const vo=(String(ev.oldURL||'').split('#')[1]||''),vn=location.hash.slice(1);if(vn==='presup'&&vo!=='pe')S.presupDesde=vo==='eventos'?'eventos':'';}S.gcD=null;S.rrD=null;S.rrVer=null;S.graf=null;S.rrG=null;S.cajaLoc=null;if(location.hash==='#reservas'){S.rvLoc=null;S.rvD=null;S.rvRes=false;S.rvVL=false;S.rvPlano=false}S.note='';render(true);scrollTo(0,0)});
+addEventListener('hashchange',ev=>{if((String(ev.oldURL||'').split('#')[1]||'')==='pe'&&location.hash!=='#pe')peAuto();S.recOpen=null;S.eqAlta=false;{const vo=(String(ev.oldURL||'').split('#')[1]||''),vn=location.hash.slice(1);if(vn==='presup'&&vo!=='pe')S.presupDesde=vo==='eventos'?'eventos':'';}S.gcD=null;S.rrD=null;S.rrVer=null;S.graf=null;S.rrG=null;S.cajaLoc=null;S.cajaD=null;if(location.hash==='#reservas'){S.rvLoc=null;S.rvD=null;S.rvRes=false;S.rvVL=false;S.rvPlano=false}S.note='';render(true);scrollTo(0,0)});
 $('#localSel').addEventListener('change',e=>{S.local=e.target.value;try{localStorage.setItem('cocina.local',S.local)}catch(x){}render(true)});
 $('#salir').addEventListener('click',()=>signOut(auth));
 
@@ -2598,8 +2678,9 @@ document.addEventListener('click',e=>{
   if(a==='recBorrar'){$('#sheet').innerHTML=`<div class="sheet"><div><h3>¿Borrar esta receta?</h3><div class="row" style="margin-top:14px"><button class="del" style="flex:1" data-act="recBorrarOk">Sí, borrar</button><button style="flex:1" data-act="closeSheet">Cancelar</button></div></div></div>`;return}
   if(a==='recBorrarOk'){$('#sheet').innerHTML='';const rid0=S.recOpen;S.recOpen=null;S.recEdit=false;S.recDraft=null;deleteDoc(doc(db,'recetas',rid0)).then(()=>toast('Receta borrada.')).catch(e=>{S.note=errMsg(e)});render(true);return}
   if(a==='irA'){const f=b.dataset.f||'';if(f.startsWith('est:')){S.fEstado=f.slice(4);S.fProv='';S.fDia='';S.pVer=true;S.pOpen=null}if(f.startsWith('mant:'))S.fMant=f.slice(5);if(f.startsWith('pe:')){S.peF=f.slice(3);S.peElegir=false}location.hash=id;return}
-  if(a==='cajaLoc'){S.cajaLoc=id;render(true);scrollTo(0,0);return}
-  if(a==='cajaAtras'){S.cajaLoc=null;render(true);scrollTo(0,0);return}
+  if(a==='cajaLoc'){S.cajaLoc=id;S.cajaF=null;S.cajaD=null;render(true);scrollTo(0,0);return}
+  if(a==='cajaAtras'){if(S.cajaD){S.cajaD=null}else S.cajaLoc=null;render(true);scrollTo(0,0);return}
+  if(/^caja[A-Z]/.test(a)){cajaAccion(a,b,id).catch(er=>{console.error(er);S.note=errMsg(er);render(true)});return}
   if(/^mv[A-Z]/.test(a)){mvAccion(a,b,id).catch(er=>{console.error(er);S.note=errMsg(er);render(true)});return}
   if(/^rr[A-Z]/.test(a)){rrAccion(a,b,id).catch(er=>{console.error(er);S.note=errMsg(er);render(true)});return}
   if(/^gc[A-Z]/.test(a)){gcAccion(a,b,id).catch(er=>{console.error(er);S.note=errMsg(er);render(true)});return}
@@ -2693,6 +2774,13 @@ document.addEventListener('input',e=>{const t=e.target;if(!t.matches||!t.matches
  const mo=new MutationObserver(ms=>ms.forEach(m=>m.addedNodes.forEach(n=>{if(n.nodeType===1){if(n.matches('input[data-money]'))fmtAll(n.parentNode);else fmtAll(n)}})));
  ['#main','#sheet'].forEach(q=>{const el=document.querySelector(q);if(el)mo.observe(el,{childList:true,subtree:true})});}
 document.addEventListener('input',e=>{
+  if(S.cajaD&&(e.target.dataset?.cj!==undefined||e.target.dataset?.cjb!==undefined||e.target.dataset?.cjl!==undefined)){const t=e.target,d=S.cajaD;
+    if(t.dataset.cj!==undefined)d[t.dataset.cj]=t.dataset.cj==='cajero'||t.dataset.cj==='notas'||t.dataset.cj==='cubiertos'?t.value:num(String(t.value).replace(/\./g,'').replace(/[^\d-]/g,''));
+    else if(t.dataset.cjb!==undefined){d.bill=d.bill||{};d.bill[t.dataset.cjb]=num(t.value);const sm=document.querySelector(`[data-cjbv="${t.dataset.cjb}"]`);if(sm)sm.textContent=num(t.value)?money(num(t.value)*+t.dataset.cjb):''}
+    else{const [l,i,f]=t.dataset.cjl.split('.');d[l][+i][f]=f==='m'?num(String(t.value).replace(/\./g,'').replace(/\D/g,'')):t.value}
+    if(String(t.value)===''&&t.dataset.cj&&!['cajero','notas'].includes(t.dataset.cj))d[t.dataset.cj]='';
+    const k=cjCalc(d),ef=$('#cjEfe');if(ef)ef.innerHTML=`Contado: <b>${money(k.cont)}</b> − inicio ${money(num(d.inicio))} = <b>Efectivo ${money(k.efe)}</b>`;const tt=$('#cjTot');if(tt)tt.innerHTML=cjTotHTML(d);return}
+  if(e.target.dataset?.cjfecha!==undefined){if(e.target.value){S.cajaF=e.target.value;render(true)}return}
   if(e.target.dataset?.evad!==undefined&&S.pe){const k=e.target.dataset.evad,f=e.target.dataset.f,t=e.target,v=t.type==='checkbox'?t.checked:f==='precio'?num(String(t.value).replace(/\./g,'').replace(/\D/g,'')):t.value;peMarcar();
     if(k[0]==='x'){const x=S.pe.adicX[+k.slice(1)];x[f]=v}else{S.pe.adic=S.pe.adic||{};S.pe.adic[k]={...(S.pe.adic[k]||{}),[f]:v}}
     if(f==='on'||f==='u')render(true);return}
@@ -2800,7 +2888,7 @@ function subscribe(){
 }
 try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')}catch(e){}
 // Versión de la app: si se publica una nueva, aparece el aviso para actualizar
-const APP_V='2026-12-03b';
+const APP_V='2026-12-03c';
 async function chequearVersion(){
   try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const APP_V='([^']+)'/);
     if(m&&m[1]!==APP_V&&!document.querySelector('#nuevaV')){const d=document.createElement('button');d.id='nuevaV';d.dataset.act='recargar';d.innerHTML='✨ Hay una versión nueva de la app · <b>Actualizar</b>';document.body.appendChild(d)}}catch(e){}
