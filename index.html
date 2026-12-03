@@ -1759,7 +1759,6 @@ function vPe(){
   <label class="row" style="gap:8px;align-items:center;margin-top:10px;font-weight:400"><input type="checkbox" data-pf="menores" ${p.menores?'checked':''} style="width:auto;min-height:0"> Agregar la leyenda de precio de menores <small class="meta">(0 a 3 años sin cargo / 4 a 13 años 50%)</small></label>
   ${p.invitados&&num(p.precioEf)?`<p class="meta" style="margin:8px 0 0">Total en efectivo: <b>${money(num(p.precioEf)*num(p.invitados))}</b>${dos&&num(p.precioOtros)?` · con otros medios: <b>${money(num(p.precioOtros)*num(p.invitados))}</b>`:''} (sin propina)</p>`:''}
   <label style="display:block;margin-top:8px">Aviso abajo (opcional)${pfAttr('nota',p.nota,'','ta')}</label></div>`}
-  ${esPl?'':evDetalleHTML(p)}
   <h3 style="margin:18px 0 8px">Menú, bebidas y extras</h3><p class="meta" style="margin-top:-4px">Cambiá lo que el cliente pidió distinto. Lo de la plantilla no se toca.</p>${bl}
   <div class="pe-bar">${esPl?`<button class="pri" data-act="plGuardar">Guardar plantilla</button><button data-act="pePrev">👁 Ver cómo queda</button>`:`<button class="pri" data-act="peWA">📲 Enviar por WhatsApp</button><button data-act="peGuardar">Guardar</button><button data-act="pePrev">👁 Ver cómo queda</button><button data-act="pePDF">📄 PDF</button>`}</div>
   ${!esPl&&S.peId?`<div class="row" style="gap:8px;margin-top:14px;flex-wrap:wrap"><button class="linkbtn" data-act="peDuplicar">Duplicar para otro cliente</button><button class="linkbtn" data-act="peBorrar" style="color:#b42318">Eliminar presupuesto</button></div>`:''}
@@ -3295,7 +3294,7 @@ function subscribe(){
 }
 try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')}catch(e){}
 // Versión de la app: si se publica una nueva, aparece el aviso para actualizar
-const APP_V='2026.12.03za';
+const APP_V='2026.12.03zb';
 async function chequearVersion(){
   try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const APP_V='([^']+)'/);
     if(m&&m[1]!==APP_V&&!document.querySelector('#nuevaV')){const d=document.createElement('button');d.id='nuevaV';d.dataset.act='recargar';d.innerHTML='✨ Hay una versión nueva de la app · <b>Actualizar</b>';document.body.appendChild(d)}}catch(e){}
