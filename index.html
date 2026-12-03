@@ -1592,7 +1592,6 @@ function peSecHTML(){const p=S.pe,k=S.peSec.k,cl=String(p.titulo||p.cliente||'Ev
       <label style="margin-top:10px">Monto<input inputmode="numeric" data-money data-pepg="m" value="${esc(d.m||'')}" placeholder="Ej: 1.320.000"></label>
       ${d.tipo==='total'||d.tipo==='resto'?`<button class="linkbtn" data-act="pePgSet" data-id="m" data-v="${Math.max(0,tot-pg)}">Usar lo que falta: ${money(Math.max(0,tot-pg))}</button>`:''}
       <p class="rv-lbl" style="margin-top:10px">Forma de pago</p><div class="rv-chs">${PG_FORMAS.map(f=>`<button class="rv-ch ${d.forma===f?'ok':''}" data-act="pePgSet" data-id="forma" data-v="${f}">${f}</button>`).join('')}</div>
-      <p class="rv-lbl" style="margin-top:10px">Factura</p><div class="rv-chs"><button class="rv-ch ${d.fac===true?'ok':''}" data-act="pePgSet" data-id="fac" data-v="1">🧾 Con factura</button><button class="rv-ch ${d.fac===false?'ok':''}" data-act="pePgSet" data-id="fac" data-v="0">Sin factura</button></div>
       <label style="margin-top:10px">Nota (opcional)<input data-pepg="nota" value="${esc(d.nota||'')}" placeholder="Ej: transfirió el padre"></label>
       <div id="peCompBox" style="margin-top:10px">${S.peComp?`<img src="${S.peComp}" alt="Comprobante" style="max-width:160px;max-height:200px;border-radius:8px;display:block"><button class="linkbtn" data-act="peCompQuitar">Quitar foto</button>`:`<label class="btn" style="cursor:pointer">📎 Subir comprobante (opcional)<input type="file" accept="image/*" data-pecomp hidden></label>`}</div>
       <div class="row" style="margin-top:12px"><button class="pri" data-act="pePagoOk">Guardar pago</button><button data-act="pePgCancel">Cancelar</button></div></div>`
@@ -1814,7 +1813,7 @@ async function peAccion(a,b,id){
     if(a==='pePgSet'){const d=S.pePg;if(!d)return;const k=id,v=b.dataset.v;d[k]=k==='fac'?v==='1':k==='m'?fmtPesos(v):v;render(true);return}
     if(a==='peCompQuitar'){S.peComp=null;render(true);return}
     if(a==='pePagoOk'){const d=S.pePg,p=S.pe,m=num(String(d?.m||'').replace(/\./g,'').replace(/\D/g,''));
-      if(!m){S.note='Poné el monto.';render(true);return}if(!d.forma){S.note='Elegí la forma de pago.';render(true);return}if(d.fac==null){S.note='Elegí si es con factura o sin factura.';render(true);return}
+      if(!m){S.note='Poné el monto.';render(true);return}if(!d.forma){S.note='Elegí la forma de pago.';render(true);return}d.fac=!!p.iva;
       const now=Date.now(),x={m,tipo:d.tipo,forma:d.forma,fac:d.fac,t:now,por:S.uid,...(d.nota.trim()?{nota:d.nota.trim().slice(0,200)}:{}),...(S.peComp?{comp:true}:{})};
       const conf=!['confirmado','cancelado'].includes(p.estado);b.disabled=true;b.textContent='Guardando…';
       if(S.peComp)await addDoc(collection(db,'giftComp'),{gid:'pe_'+S.peId,img:S.peComp,m,tipo:d.tipo,forma:d.forma,t:now,por:S.uid});
@@ -3188,7 +3187,7 @@ function subscribe(){
 }
 try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')}catch(e){}
 // Versión de la app: si se publica una nueva, aparece el aviso para actualizar
-const APP_V='2026.12.03j';
+const APP_V='2026.12.03k';
 async function chequearVersion(){
   try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const APP_V='([^']+)'/);
     if(m&&m[1]!==APP_V&&!document.querySelector('#nuevaV')){const d=document.createElement('button');d.id='nuevaV';d.dataset.act='recargar';d.innerHTML='✨ Hay una versión nueva de la app · <b>Actualizar</b>';document.body.appendChild(d)}}catch(e){}
