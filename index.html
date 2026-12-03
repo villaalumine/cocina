@@ -1879,12 +1879,11 @@ async function evOpPDF(e){
     t(W/2,y+f(4),casa,{b:1,s:18,ctr:1});y+=f(11);t(W/2,y,'ORDEN DE SERVICIO · EVENTO',{b:1,s:12,ctr:1,c:[110,90,60]});y+=f(8);
     const datos=[['Cliente',cl+(e.tel?'  ·  Tel: '+e.tel:'')],...(ti&&ti.toLowerCase()!==cl.toLowerCase()?[['Evento',ti]]:[]),['Fecha',fl],['Horario',e.hora||'a confirmar'],['Lugar',e.sector||''],['Invitados',String(e.invitados||'')],['Menú',e.menuTipo||e.plNombre||'']];
     const rh=f(7);datos.forEach(([a,v])=>{pdf.setDrawColor(190);pdf.rect(M,y-rh*.68,38,rh);pdf.rect(M+38,y-rh*.68,W-2*M-38,rh);t(M+2,y,a,{b:1});t(M+40,y,String(v).slice(0,100));y+=rh});
-    const ob=String(e.obs||'').trim();if(ob){seccion('Observaciones / restricciones alimentarias');parrafo(ob,{b:1,c:[150,40,20]})}
     const B=e.bloques||[];if(B.length){seccion('Menú');B.forEach(b=>{if(b.titulo){y+=f(1);t(M,y,b.titulo,{b:1,s:11});y+=f(5.4)}
       if(b.tipo==='lista')(b.items||[]).forEach(x=>parrafo('• '+x,{ind:3}));
       else (b.items||[]).forEach(it=>{if(it.t)parrafo(it.t,{b:1,ind:3});if(it.x)parrafo(it.x,{ind:6})});y+=f(1)})}
     const A=e.adicFull||e.adicOn||[];seccion('Adicionales confirmados');if(A.length)A.forEach(x=>parrafo('• '+x,{ind:2}));else parrafo('Sin adicionales.',{i:1});
-    seccion('Observaciones del encargado');for(let i=0;i<4;i++){y+=f(7);chk(0);pdf.setDrawColor(170);pdf.line(M,y,W-M,y)}
+    const ob=String(e.obs||'').trim();seccion('Observaciones del encargado');if(ob)parrafo(ob,{b:1,c:[150,40,20]});for(let i=0;i<(ob?3:4);i++){y+=f(7);chk(0);pdf.setDrawColor(170);pdf.line(M,y,W-M,y)}
     t(M,H-8,`${casa} · ${cl} · ${e.fecha?e.fecha.split('-').reverse().join('/'):''}`,{s:8/k,c:[120,120,120]});t(W-M,H-8,'Sin precios',{s:8/k,c:[120,120,120],r:1});
     return !lleno};
   while(!armar(k)&&k>0.4)k=Math.round((k-0.05)*100)/100;
@@ -3187,7 +3186,7 @@ function subscribe(){
 }
 try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')}catch(e){}
 // Versión de la app: si se publica una nueva, aparece el aviso para actualizar
-const APP_V='2026.12.03l';
+const APP_V='2026.12.03m';
 async function chequearVersion(){
   try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const APP_V='([^']+)'/);
     if(m&&m[1]!==APP_V&&!document.querySelector('#nuevaV')){const d=document.createElement('button');d.id='nuevaV';d.dataset.act='recargar';d.innerHTML='✨ Hay una versión nueva de la app · <b>Actualizar</b>';document.body.appendChild(d)}}catch(e){}
