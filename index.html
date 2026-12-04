@@ -215,6 +215,7 @@ body[data-sec=villa] .top .out,body[data-sec=mara] .top .out{color:inherit;borde
 .gr-entrar{display:flex;align-items:center;gap:10px;width:100%;text-align:left;margin:4px 0 14px;padding:14px;font-size:22px}.gr-entrar b{font-size:17px}.gr-entrar small{flex:1;font-size:13px;opacity:.75}.gr-entrar span{font-size:22px;opacity:.6}.gr-dirs{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}.gr-dir{display:flex;gap:8px;align-items:center;text-align:left;padding:14px 12px;font-size:20px}.gr-dir span{font-size:15px;font-weight:600}a.rr-main{color:inherit;text-decoration:none;border:1px solid var(--line);border-radius:12px}a.rr-send{text-align:center;text-decoration:none}
 .rr-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}.rr-card{display:flex;flex-direction:column;gap:6px}.rr-main{display:flex;flex-direction:column;gap:6px;padding:6px;text-align:left;align-items:stretch}.rr-main img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:8px;display:block}.rr-noimg{display:flex;align-items:center;justify-content:center;aspect-ratio:3/4;font-size:40px;background:rgba(0,0,0,.05);border-radius:8px}.rr-main b{font-size:15px;line-height:1.2}.rr-send{font-size:14px;padding:8px 6px}.rr-ord{gap:6px;flex-wrap:nowrap}.rr-ord button{flex:1;padding:6px 4px;min-height:36px;font-size:13px;white-space:nowrap}.rr-ord button:last-child{flex:2}
 .pe-seg{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}.pe-seg button{flex:1 1 auto;min-height:40px;padding:6px 10px;font-size:14px}.pe-seg .pe-e.on{color:#fff;border-color:transparent}.pe-seg .pe-confirmado.on{background:#1f7a3a}.pe-seg .pe-espera.on{background:#f2b400;color:#17130f}.pe-seg .pe-perdido.on{background:#6b7280}
+.rl-exp{display:block;width:100%;margin-top:10px;padding:10px;border-radius:10px;font-weight:700}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
 <header class="top"><button class="brand" id="brand" data-act="inicio" aria-label="Volver al inicio"><span class="back" hidden>‹</span><img id="brandImg" alt="" hidden><span id="brandTxt" style="display:inline-flex;align-items:center;gap:8px;white-space:nowrap"><img src="icon.png?v=4" alt="" style="width:30px;height:30px;border-radius:8px;flex:none;display:block">Aluma Gestión</span></button><div class="sp"></div><span class="who" id="who"></span><button class="av" id="perfilBtn" data-act="perfil" aria-label="Mi perfil" hidden style="width:40px;height:40px;font-size:17px"></button><select id="localSel" aria-label="Local"></select><a class="out sop" id="soporte" hidden target="_blank" rel="noopener" aria-label="Soporte por WhatsApp">Soporte</a><button class="out" id="salir" hidden>Salir</button></header>
 <nav class="tabs" id="tabs" hidden><a href="#panel" data-v="panel">Panel</a><a href="#pedir" data-v="pedir">Pedir</a><a href="#solicitudes" data-v="solicitudes">Solicitudes<span class="tabn" id="solN" hidden></span></a><a href="#pedidos" data-v="pedidos">Pedidos</a><a href="#stock" data-v="stock">Stock</a><a href="#catalogo" data-v="catalogo">Catálogo</a><a href="#equipo" data-v="equipo" id="tabEquipo" hidden>Equipo</a></nav>
@@ -659,8 +660,8 @@ const canListas=()=>S.owner||['Administración','Encargado/a','Recepción','Port
 // Gerentes y jefe/a de cocina: ven reservas y eventos, pero no cargan ni modifican
 const esJefeCoc=()=>!S.owner&&me()?.rol==='Jefe/a de cocina';
 const resSoloVer=()=>!S.owner&&['Gerente','Jefe/a de cocina','Portera'].includes(me()?.rol);
-const RO_OK=/^(rvIng|rvListaEd|rvListaOk|evListaEd|evListaOk|rvCamareros|rvCerrar|rvCompCerrar|rvComps|rvCopiarInfo|rvCopiarRes|rvDia|rvListaPDF|rvLoc|rvLocSalir|rvLstRes|rvResumen|rvShare|rvTipo|rvVer|rvVerC|rvVerLista|mpAbrir|mpZoom|mpCompartir|calDia|calM|calPerd|evOpLista|evOpListaWA|evOpObs|evOpPDF|evVer|evListaCopiar|evListaWA)$/;
-const roBloq=a=>(/^(rv|mp|ev|cal)[A-Z]/.test(a)&&!RO_OK.test(a))||(esPortera()&&/^(mpCompartir|rvListaPDF|evOpListaWA|rvShare|rvCopiarRes|rvCopiarInfo)$/.test(a));
+const RO_OK=/^(rvIng|rvListaEd|rvListaOk|evListaEd|evListaOk|rvCamareros|rvCerrar|rvCompCerrar|rvComps|rvCopiarInfo|rvCopiarRes|rvDia|rvListaPDF|rvListaPDF1|rvLoc|rvLocSalir|rvLstRes|rvResumen|rvShare|rvTipo|rvVer|rvVerC|rvVerLista|mpAbrir|mpZoom|mpCompartir|calDia|calM|calPerd|evOpLista|evOpListaWA|evOpObs|evOpPDF|evVer|evListaCopiar|evListaWA)$/;
+const roBloq=a=>(/^(rv|mp|ev|cal)[A-Z]/.test(a)&&!RO_OK.test(a))||(esPortera()&&/^(mpCompartir|rvListaPDF|rvListaPDF1|evOpListaWA|rvShare|rvCopiarRes|rvCopiarInfo)$/.test(a));
 const canRes=()=>S.owner||RES_ROLES.includes(me()?.rol);
 const canResEd=()=>S.owner||['Administración','Encargado/a','Recepción'].includes(me()?.rol);
 const esRecep=()=>!S.owner&&me()?.rol==='Recepción';
@@ -786,19 +787,21 @@ const FINGER_TIPOS=['Descontracturado','En mesa','Evento'];
 const rvEsFinger=r=>Object.keys(rvMC(r)).some(k=>k==='finger'||k==='fingerInv');
 const rvMenuFull=r=>rvMenuStr(r)+(rvEsFinger(r)&&r.fingerTipo?' · '+r.fingerTipo.toLowerCase():'');
 const rvNombres=r=>alfa(String(r.invitados||'').split(/\n|;/).map(nomLimpio).filter(Boolean));
-async function rvListaPDF(dia){
+async function rvListaPDF(dia,soloId){
   const JS=await cargarJsPDF(),pdf=new JS({unit:'mm',format:'a4'}),W=210,H=297,M=16;let y=M;
-  const A=[...rvActivas(rvLista('resto',dia)).sort(rvOrd),...rvActivas(rvLista('an',dia)).sort(rvOrd),...rvActivas(rvLista('vip',dia)).sort((a,b)=>a.nombre.localeCompare(b.nombre)),...rvEvListas(dia)];
+  let A=[...rvActivas(rvLista('resto',dia)).sort(rvOrd),...rvActivas(rvLista('an',dia)).sort(rvOrd),...rvActivas(rvLista('vip',dia)).sort((a,b)=>a.nombre.localeCompare(b.nombre)),...rvEvListas(dia)];
+  // Exportar una sola lista (botón de cada reserva / evento)
+  if(soloId){A=A.filter(r=>r.id===soloId);if(!A.length){alert('No encontré esa lista.');return}}
   if(!A.length&&!rvEventos(dia).length){alert('No hay reservas para este día.');return}
   const nuevaPag=()=>{pdf.addPage();y=M};const lugar=h=>{if(y+h>H-M)nuevaPag()};
-  pdf.setFont('helvetica','bold');pdf.setFontSize(18);pdf.text('Lista de ingreso · '+rvL().full,M,y+4);y+=10;
-  pdf.setFont('helvetica','normal');pdf.setFontSize(12);const tp=A.reduce((s,r)=>s+num(r.personas),0);pdf.text(`${rvFechaMsg(dia)}  ·  ${A.length} reservas  ·  ${tp} personas`,M,y+2);pdf.setFontSize(10);pdf.setTextColor(90);pdf.text('Tildar el casillero al entregar las consumiciones.',M,y+7);pdf.setTextColor(0);y+=13;
-  {const E=rvEventos(dia);if(E.length){pdf.setFillColor(161,122,87);pdf.rect(M,y,W-2*M,8,'F');pdf.setTextColor(255);pdf.setFont('helvetica','bold');pdf.setFontSize(12);pdf.text('EVENTOS DEL DÍA',M+3,y+5.6);pdf.setTextColor(0);y+=12;pdf.setFontSize(11);
+  pdf.setFont('helvetica','bold');pdf.setFontSize(18);pdf.text(soloId?('Lista · '+String(A[0].nombre||'').trim()).slice(0,60):'Lista de ingreso · '+rvL().full,M,y+4);y+=10;
+  pdf.setFont('helvetica','normal');pdf.setFontSize(12);const tp=A.reduce((s,r)=>s+num(r.personas),0);pdf.text(soloId?`${rvFechaMsg(dia)}  ·  ${A[0].sectorV||rvL().full}  ·  ${tp} personas`:`${rvFechaMsg(dia)}  ·  ${A.length} reservas  ·  ${tp} personas`,M,y+2);pdf.setFontSize(10);pdf.setTextColor(90);pdf.text('Tildar el casillero al entregar las consumiciones.',M,y+7);pdf.setTextColor(0);y+=13;
+  {const E=soloId?[]:rvEventos(dia);if(E.length){pdf.setFillColor(161,122,87);pdf.rect(M,y,W-2*M,8,'F');pdf.setTextColor(255);pdf.setFont('helvetica','bold');pdf.setFontSize(12);pdf.text('EVENTOS DEL DÍA',M+3,y+5.6);pdf.setTextColor(0);y+=12;pdf.setFontSize(11);
     E.forEach(e=>{lugar(7);pdf.setFont('helvetica','bold');pdf.text((e.sector||'Sin sector')+':',M,y);pdf.setFont('helvetica','normal');pdf.text(rvEvTxt(e).slice(0,90),M+38,y);y+=6.5});y+=4}}
   let tipoAnt='';
   A.forEach(r=>{
     const N=rvNombres(r),cant=Math.max(num(r.personas),N.length),filas=Math.ceil(cant/2);
-    if(r.tipo!==tipoAnt){lugar(20);tipoAnt=r.tipo;pdf.setFillColor(36,48,63);pdf.rect(M,y,W-2*M,8,'F');pdf.setTextColor(255);pdf.setFont('helvetica','bold');pdf.setFontSize(12);pdf.text(rvTipoTxt(r.tipo).toUpperCase(),M+3,y+5.6);pdf.setTextColor(0);y+=11}
+    if(r.tipo!==tipoAnt&&!soloId){lugar(20);tipoAnt=r.tipo;pdf.setFillColor(36,48,63);pdf.rect(M,y,W-2*M,8,'F');pdf.setTextColor(255);pdf.setFont('helvetica','bold');pdf.setFontSize(12);pdf.text(rvTipoTxt(r.tipo).toUpperCase(),M+3,y+5.6);pdf.setTextColor(0);y+=11}
     lugar(16+filas*7.5);
     pdf.setFont('helvetica','bold');pdf.setFontSize(13);
     const tit=[r.tipo==='resto'&&r.hora?rvHora(r.hora):'',r.nombre,`${r.personas||'?'} pers.`,r.tipo==='resto'?rvMenuStr(r):'',r.sectorV||''].filter(Boolean).join('  ·  ');
@@ -811,7 +814,7 @@ async function rvListaPDF(dia){
       if(N[i])pdf.text(N[i].slice(0,38),x+12,yy);else{pdf.setDrawColor(190);pdf.line(x+12,yy+0.8,x+cw-6,yy+0.8)}}
     y+=filas*7.5-2;pdf.setDrawColor(210);pdf.line(M,y,W-M,y);y+=6;
   });
-  await guardarPDF(pdf,`Lista ingreso ${dia}.pdf`);
+  await guardarPDF(pdf,soloId?`Lista ${String(A[0].nombre||'').trim().replace(/[\\/:*?"<>|]/g,'')} ${dia}.pdf`:`Lista ingreso ${dia}.pdf`);
 }
 // ======== PLANO DE MESAS ========
 // Estructura fija del lugar (paredes, barras y nombres de sectores). Las mesas se arman cada noche encima.
@@ -1416,7 +1419,7 @@ function vRvLista(){
   <button class="pri rv-exp" data-act="rvListaPDF">Exportar PDF</button>
   ${A.map(r=>{const N=rvNombres(r),c=Math.max(num(r.personas),N.length),sec=r.tipo!==ant?(ant=r.tipo,`<h3 class="rl-sec">${rvTipoTxt(r.tipo)}</h3>`):'';
     return sec+`<div class="panel rl-card"><div class="rl-t"><b>${r.tipo==='resto'&&r.hora?esc(rvHora(r.hora))+' · ':''}${esc(r.nombre)}</b><span>${esc(r.personas||'?')} pers.${r.tipo==='resto'&&rvMenuStr(r)?' · '+esc(rvMenuStr(r)):''}${r.sectorV?' · '+esc(r.sectorV):''}${N.length?` · <b class="rl-ing">✓ ${ingN(r)}/${N.length} ingresaron</b>`:''}</span></div>${[rvSushiTxt(r),rvDietTxt(r),r.nota].filter(Boolean).length?`<small class="rv-nota">${esc([rvSushiTxt(r),rvDietTxt(r),r.nota].filter(Boolean).join(' · '))}</small>`:''}
-    <ol class="rl-n">${[...Array(c)].map((_,i)=>N[i]?`<li class="${ingOk(r,N[i])?'rl-in':''}"><span class="rl-num">${i+1}.</span>${canListas()?`<button class="rl-ck" data-act="rvIng" data-id="${esc(r.id)}" data-i="${i}" aria-pressed="${ingOk(r,N[i])}" aria-label="${ingOk(r,N[i])?'Desmarcar':'Marcar'} ingreso de ${esc(N[i])}">${ingOk(r,N[i])?'✓':''}</button>`:`<span class="rl-ck ro">${ingOk(r,N[i])?'✓':''}</span>`}<span>${esc(N[i])}</span></li>`:`<li class="rl-v"><span class="rl-num">${i+1}.</span>—</li>`).join('')}</ol>${N.length<num(r.personas)?`<button class="linkbtn" data-act="rvEdit" data-id="${r.id}">Faltan ${num(r.personas)-N.length} nombres · cargar</button>`:''}</div>`}).join('')||'<p class="empty">No hay reservas para este día.</p>'}`;
+    <ol class="rl-n">${[...Array(c)].map((_,i)=>N[i]?`<li class="${ingOk(r,N[i])?'rl-in':''}"><span class="rl-num">${i+1}.</span>${canListas()?`<button class="rl-ck" data-act="rvIng" data-id="${esc(r.id)}" data-i="${i}" aria-pressed="${ingOk(r,N[i])}" aria-label="${ingOk(r,N[i])?'Desmarcar':'Marcar'} ingreso de ${esc(N[i])}">${ingOk(r,N[i])?'✓':''}</button>`:`<span class="rl-ck ro">${ingOk(r,N[i])?'✓':''}</span>`}<span>${esc(N[i])}</span></li>`:`<li class="rl-v"><span class="rl-num">${i+1}.</span>—</li>`).join('')}</ol>${N.length<num(r.personas)&&!r.ev?`<button class="linkbtn" data-act="rvEdit" data-id="${r.id}">Faltan ${num(r.personas)-N.length} nombres · cargar</button>`:''}${N.length&&!esPortera()?`<button class="rl-exp" data-act="rvListaPDF1" data-id="${esc(r.id)}">📄 Exportar lista</button>`:''}</div>`}).join('')||'<p class="empty">No hay reservas para este día.</p>'}`;
 }
 function vRvResumen(){
   const dia=rvDia(),{A,grupos,pers,EV}=rvResumenData(dia);
@@ -1590,7 +1593,7 @@ async function rvAccion(a,b,id){
     if(a==='rvLocSalir'){S.rvLoc=null;S.rvD=null;S.rvRes=false;S.rvVL=false;S.rvPlano=false;render(true);scrollTo(0,0);return}
     if(a==='rvTipo'){S.rvTipo=id;S.rvD=null;S.rvComps=false;S.rvRes=false;render(true);return}
     if(a==='rvDia'){S.rvDia=id;render(true);return}
-    if(a==='rvLstRes'){const r=S.res.find(x=>x.id===id);if(!r)return;const N=rvNombres(r);$('#sheet').innerHTML=`<div class="sheet" data-act="closeSheet"><div><h3>👥 Lista · ${esc(r.nombre||'')}</h3><p class="meta">${r.hora?esc(rvHora(r.hora))+' · ':''}${esc(r.personas||'?')} pers.${r.mesa?' · Mesa '+esc(r.mesa):''}${r.sectorV?' · '+esc(r.sectorV):''} · ${N.length} nombres</p><ol class="ev-op-l">${N.map(n=>`<li>${esc(n)}${ingOk(r,n)?' <b style="color:#1f8a4c">✓ ingresó</b>':''}</li>`).join('')}</ol><div class="row" style="gap:8px;margin-top:10px">${canListas()?`<button class="pri" style="flex:1" data-act="rvListaEd" data-id="${r.id}">✏️ ${N.length?'Editar lista':'Cargar lista'}</button>`:''}<button style="flex:1" data-act="closeSheet">Cerrar</button></div></div></div>`;return}
+    if(a==='rvLstRes'){const r=S.res.find(x=>x.id===id);if(!r)return;const N=rvNombres(r);$('#sheet').innerHTML=`<div class="sheet" data-act="closeSheet"><div><h3>👥 Lista · ${esc(r.nombre||'')}</h3><p class="meta">${r.hora?esc(rvHora(r.hora))+' · ':''}${esc(r.personas||'?')} pers.${r.mesa?' · Mesa '+esc(r.mesa):''}${r.sectorV?' · '+esc(r.sectorV):''} · ${N.length} nombres</p><ol class="ev-op-l">${N.map(n=>`<li>${esc(n)}${ingOk(r,n)?' <b style="color:#1f8a4c">✓ ingresó</b>':''}</li>`).join('')}</ol><div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap">${N.length&&!esPortera()?`<button style="flex:1" data-act="rvListaPDF1" data-id="${r.id}" data-dia="${esc(r.fecha||'')}">📄 Exportar lista</button>`:''}${canListas()?`<button class="pri" style="flex:1" data-act="rvListaEd" data-id="${r.id}">✏️ ${N.length?'Editar lista':'Cargar lista'}</button>`:''}<button style="flex:1" data-act="closeSheet">Cerrar</button></div></div></div>`;return}
     if(a==='rvIng'){const r=(S.res||[]).find(x=>x.id===id);if(!r)return;const n=rvNombres(r)[+b.dataset.i];if(!n)return;const k=ingKey(n),M={...(r.ingresos||{})};if(M[k])delete M[k];else M[k]={t:Date.now(),por:S.uid};r.ingresos=M;render(true);
       updateDoc(doc(db,'reservas',id),{ingresos:M}).catch(er=>{S.note=errMsg(er);render(true)});return}
     if(a==='rvListaEd'){const r=S.res.find(x=>x.id===id);if(!r)return;listaEdSheet('rv',id,r.nombre||'',alfaTxt(r.invitados));return}
@@ -1627,6 +1630,7 @@ async function rvAccion(a,b,id){
       await updateDoc(doc(db,'reservas',id),{mesa:v,editado:Date.now(),editadoPor:S.uid});toast(v?'Mesa '+v+' asignada.':'Mesa quitada.');render(true);return}
     if(a==='rvVer'){rvVer(id);return}
     if(a==='rvCamareros'){const t=b.textContent;b.disabled=true;b.textContent='Armando planilla…';try{await rvCamarerosPDF(rvDia())}finally{b.disabled=false;b.textContent=t}return}
+    if(a==='rvListaPDF1'){const t=b.textContent;b.textContent='Armando PDF…';try{await rvListaPDF(b.dataset.dia||rvDia(),id)}finally{b.textContent=t}return}
     if(a==='rvListaPDF'){const t=b.textContent;b.textContent='Armando PDF…';try{await rvListaPDF(rvDia())}finally{b.textContent=t}return}
     if(a==='rvVerLista'){S.rvVL=true;render(true);scrollTo(0,0);return}
     if(a==='rvResumen'){S.rvRes=true;render(true);scrollTo(0,0);return}
@@ -3457,7 +3461,7 @@ function subscribe(){
 }
 try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')}catch(e){}
 // Versión de la app: si se publica una nueva, aparece el aviso para actualizar
-const APP_V='2026.12.04z';
+const APP_V='2026.12.04za';
 async function chequearVersion(){
   try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const APP_V='([^']+)'/);
     if(m&&m[1]!==APP_V&&!document.querySelector('#nuevaV')){const d=document.createElement('button');d.id='nuevaV';d.dataset.act='recargar';d.innerHTML='✨ Hay una versión nueva de la app · <b>Actualizar</b>';document.body.appendChild(d)}}catch(e){}
