@@ -222,6 +222,7 @@ body[data-sec=villa] .top .out,body[data-sec=mara] .top .out{color:inherit;borde
 .ch-saldo{text-align:center}.ch-saldo small{display:block;color:#6b7280}.ch-saldo>b{display:block;font-size:34px;margin:4px 0}.ch-baja{border:2px solid #b42318}.ch-baja>b{color:#b42318}.ch-ped{color:#1f7a3a;font-weight:600;margin:10px 0 0}
 .ch-mv{align-items:flex-start;padding:8px 0;border-bottom:1px solid #f0ebe3}.cons-soc{display:flex;width:100%;justify-content:space-between;align-items:center;gap:8px;background:none;border:0;padding:4px 0;text-align:left;flex-wrap:wrap}.cons-it{margin-bottom:10px}
 .cons-pend{border-left:4px solid #c58a17}.cons-obs{background:#fff7e6;border-radius:10px;padding:8px 10px;margin:8px 0 0;font-weight:600}.cons-dia{margin:18px 0 8px}.cons-hay{outline:2px solid #c58a17}
+.cons-lst{padding:2px 12px}.cons-row{display:flex;width:100%;align-items:center;gap:10px;background:none;border:0;border-bottom:1px solid #f0ebe3;padding:11px 2px;font-size:15px;text-align:left}.cons-row:last-child{border-bottom:0}.cons-row>span:first-child{flex:1}.cons-n{background:#c58a17;color:#fff;border-radius:999px;min-width:24px;padding:2px 8px;text-align:center;font-size:13px}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
 <header class="top"><button class="brand" id="brand" data-act="inicio" aria-label="Volver al inicio"><span class="back" hidden>‹</span><img id="brandImg" alt="" hidden><span id="brandTxt" style="display:inline-flex;align-items:center;gap:8px;white-space:nowrap"><img src="icon.png?v=4" alt="" style="width:30px;height:30px;border-radius:8px;flex:none;display:block">Aluma Gestión</span></button><div class="sp"></div><span class="who" id="who"></span><button class="av" id="perfilBtn" data-act="perfil" aria-label="Mi perfil" hidden style="width:40px;height:40px;font-size:17px"></button><select id="localSel" aria-label="Local"></select><a class="out sop" id="soporte" hidden target="_blank" rel="noopener" aria-label="Soporte por WhatsApp">Soporte</a><button class="out" id="salir" hidden>Salir</button></header>
 <nav class="tabs" id="tabs" hidden><a href="#panel" data-v="panel">Panel</a><a href="#pedir" data-v="pedir">Pedir</a><a href="#solicitudes" data-v="solicitudes">Solicitudes<span class="tabn" id="solN" hidden></span></a><a href="#pedidos" data-v="pedidos">Pedidos</a><a href="#stock" data-v="stock">Stock</a><a href="#catalogo" data-v="catalogo">Catálogo</a><a href="#equipo" data-v="equipo" id="tabEquipo" hidden>Equipo</a></nav>
@@ -2378,8 +2379,8 @@ function vConsumos(){ensureCons();const L=S.cons,so=S.consSoc;
   if(!L)return head+`<p class="empty">${S.consErr?esc(S.consErr):'Cargando…'}</p>`;
   const esP=x=>!x.estado||x.estado==='pendiente';
   if(!so){const noms=[...new Set([...SOC_LISTA,...L.map(x=>x.socio).filter(Boolean)])];
-    return head+`<div class="accesos">${noms.map(n=>{const X=L.filter(x=>x.socio===n),p=X.filter(esP).length,c=X.filter(x=>x.estado==='cobrar').length;
-      return `<button class="acc2${p?' cons-hay':''}" data-act="cajaConsSoc" data-id="${esc(n)}"><span class="ai">🥂</span><b>${esc(n)}</b><small>${p?`${p} para revisar`:X.length?`${X.length} ticket${X.length>1?'s':''}${c?` · ${c} a cobrar`:''}`:'Sin consumos'}</small></button>`}).join('')}</div>`}
+    const R=noms.map(n=>{const X=L.filter(x=>x.socio===n);return {n,p:X.filter(esP).length,c:X.filter(x=>x.estado==='cobrar').length,t:X.length}}).sort((a,b)=>b.p-a.p||b.t-a.t||a.n.localeCompare(b.n,'es'));
+    return head+`<div class="panel cons-lst">${R.map(r=>`<button class="cons-row" data-act="cajaConsSoc" data-id="${esc(r.n)}"><span>${esc(r.n)}</span>${r.p?`<b class="cons-n">${r.p}</b>`:`<small class="meta">${r.t?`${r.t} ticket${r.t>1?'s':''}${r.c?` · ${r.c} a cobrar`:''}`:'—'}</small>`}<span class="meta" aria-hidden="true">›</span></button>`).join('')}</div><p class="meta">El número es la cantidad de tickets para revisar.</p>`}
   const X=L.filter(x=>x.socio===so);consFotosCargar(X);
   if(!X.length)return head+'<p class="empty">Este socio no tiene consumos cargados.</p>';
   const dias=[...new Set(X.map(x=>x.fecha))].sort().reverse();
@@ -2429,7 +2430,7 @@ async function cajaAccion(a,b,id){const L=S.cajaLoc;
     let obs=x.obs||'';if(a==='cajaConsSiOk'){obs=String($('#consObs')?.value||'').trim();if(!obs){alert('Escribí las observaciones de lo que se le cobra.');return}$('#sheet').innerHTML=''}
     if(a==='cajaConsNo'&&!confirm(`¿No cobrarle este consumo a ${x.socio}? Queda archivado en su cuenta corriente con la foto del ticket.`))return;
     const est={cajaConsNo:'nocobrar',cajaConsSiOk:'cobrar',cajaConsCobrado:'cobrado',cajaConsVolver:'pendiente'}[a],now=Date.now();if(a==='cajaConsNo')obs='';
-    await updateDoc(doc(db,'consumos',id),{estado:est,obs,decPor:S.uid,decT:now});Object.assign(x,{estado:est,obs,decPor:S.uid,decT:now});render(true);
+    await updateDoc(doc(db,'consumos',id),{estado:est,obs,decPor:S.uid,decT:now});Object.assign(x,{estado:est,obs,decPor:S.uid,decT:now});if(a==='cajaConsSiOk'||a==='cajaConsNo'){S.consSoc=null;render(true);scrollTo(0,0)}else render(true);
     movLog({origen:'consumo',cat:'caja',col:'consumos',ref:id,local:x.local,fecha:x.fecha,nombre:est==='cobrar'?`Consumo de socios a cobrar · ${x.socio}`:`Consumo socio · ${x.socio}`,monto:0,forma:CONS_EST[est][0],comp:!!x.foto,detalle:`${est==='cobrar'?'Observaciones: '+obs:CONS_EST[est][0]} · consumo del ${String(x.fecha||'').split('-').reverse().join('/')} (${locName(x.local)}, ${x.caja||''})`});
     if(x.por&&x.por!==S.uid&&est!=='pendiente')pushUids([x.por],`🥂 Consumo de ${x.socio}: ${CONS_EST[est][0]}`,obs||'',  '#cajas');
     toast(CONS_EST[est][0]+'.');return}
@@ -3637,7 +3638,7 @@ function subscribe(){
 }
 try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')}catch(e){}
 // Versión de la app: si se publica una nueva, aparece el aviso para actualizar
-const APP_V='2026.12.04zj';
+const APP_V='2026.12.04zk';
 async function chequearVersion(){
   try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const APP_V='([^']+)'/);
     if(m&&m[1]!==APP_V&&!document.querySelector('#nuevaV')){const d=document.createElement('button');d.id='nuevaV';d.dataset.act='recargar';d.innerHTML='✨ Hay una versión nueva de la app · <b>Actualizar</b>';document.body.appendChild(d)}}catch(e){}
