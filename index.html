@@ -222,7 +222,7 @@ body[data-sec=villa] .top .out,body[data-sec=mara] .top .out{color:inherit;borde
 <button id="chatBtn" class="chatbtn" data-act="chat" hidden aria-label="Chat del equipo">💬<span id="chatBadge" hidden></span></button><div id="sheet"></div><datalist id="unidades"><option>kg</option><option>u</option><option>bolsa</option><option>cajón</option><option>bulto</option><option>paq</option><option>caja</option><option>botella</option><option>pack</option><option>barril</option><option>maple</option><option>bandeja</option><option>l</option></datalist>
 <script type="module">
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
-import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,createUserWithEmailAndPassword,signOut,sendPasswordResetEmail,updatePassword} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,createUserWithEmailAndPassword,signOut,sendPasswordResetEmail,updatePassword,updateEmail,deleteUser} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import {getFirestore,doc,collection,onSnapshot,getDoc,getDocs,setDoc,updateDoc,addDoc,deleteDoc,query,orderBy,limit,where,runTransaction} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
 const CFG={apiKey:"AIzaSyAZnrlg52IRYs8FJ3SGIu9hBekbiwdkQ2Y",authDomain:"cocina-villa-alumine.firebaseapp.com",projectId:"cocina-villa-alumine",storageBucket:"cocina-villa-alumine.firebasestorage.app",messagingSenderId:"198736704033",appId:"1:198736704033:web:091d9e26862d441779e960"};
@@ -2893,7 +2893,7 @@ function vCopia(){
 }
 function vEquipo(){
   if(!S.owner)return '<p class="empty">Solo el dueño administra el equipo.</p>';
-  const ms=Object.entries(S.equipo).filter(([id])=>id!==S.uid).sort((a,b)=>(b[1].activo?1:0)-(a[1].activo?1:0)||a[1].nombre.localeCompare(b[1].nombre));
+  const ms=Object.entries(S.equipo).filter(([id,m])=>id!==S.uid&&!m.aliasDe).sort((a,b)=>(b[1].activo?1:0)-(a[1].activo?1:0)||a[1].nombre.localeCompare(b[1].nombre));
   const locOpts=v=>locales().map(l=>`<option value="${l.id}" ${v===l.id?'selected':''}>Solo ${esc(l.nombre)}</option>`).join('')+`<option value="todos" ${v==='todos'?'selected':''}>Los dos locales</option>`;
   const altaF=`<form class="panel" data-form="alta"><h3 style="margin-top:0">Dar de alta</h3>
   <label for="e-n" style="margin-top:10px">Nombre</label><input id="e-n" name="nombre" required placeholder="Como le dicen en el trabajo">
@@ -2910,7 +2910,7 @@ function vEquipo(){
   <li><b>Jefe/a de cocina y Jefe/a de pedidos:</b> mandar pedidos a proveedores (con las solicitudes del equipo), recibir, stock y conteos. Ve el catálogo pero no lo edita.</li><li><b>Cocinero/a y Bartender:</b> le piden al jefe (solicitudes) y reciben mercadería.</li><li><b>Recepción:</b> solo Reservas, del local que le elijas (Villa o Mara).</li><li><b>Mantenimiento:</b> ve los trabajos que cargan vos y los encargados, y los marca como empezados y hechos.</li></ul></details>
   <div><section><div class="list">${ms.map(([id,m])=>`<div class="li" style="flex-wrap:wrap"><div style="flex:1 1 180px">${esc(m.nombre)}${m.activo?'':' <span class="badge">Desactivado</span>'}<small>${usuarioDe(m)?`Usuario: <b>${esc(usuarioDe(m))}</b> · Contraseña: ${S.verClave===id?`<b>${esc(S.claves?.[id]||'(no guardada)')}</b>`:`<button class="linkbtn" data-act="verClave" data-id="${id}">ver</button>`}`:esc(m.email)}</small></div>
   <div class="row" style="flex:2 1 300px"><select style="flex:1 1 140px" aria-label="Puesto" data-eq="${id}" data-f="rol">${ROLES.map(r=>`<option ${m.rol===r?'selected':''}>${r}</option>`).join('')}</select><select style="flex:1 1 120px" aria-label="Local" data-eq="${id}" data-f="local">${locOpts(m.local)}</select>
-  <button data-act="eqNombre" data-id="${id}">✏️ Nombre</button><button data-act="eqElim" data-id="${id}" style="color:#b42318">Eliminar</button>${usuarioDe(m)?'':`<button data-act="reset" data-id="${id}">Mail para cambiar clave</button>`}</div></div>`).join('')||'<p class="empty">Todavía no diste de alta a nadie.</p>'}</div></section>
+  <button data-act="eqNombre" data-id="${id}">✏️ Nombre</button>${usuarioDe(m)?`<button data-act="eqUsuario" data-id="${id}">✏️ Usuario</button>`:''}<button data-act="eqElim" data-id="${id}" style="color:#b42318">Eliminar</button>${usuarioDe(m)?'':`<button data-act="reset" data-id="${id}">Mail para cambiar clave</button>`}</div></div>`).join('')||'<p class="empty">Todavía no diste de alta a nadie.</p>'}</div></section>
   </div>`;
 }
 
@@ -3020,6 +3020,25 @@ async function guardarCat(){
   const d=S.catDraft;d.proveedores=d.proveedores.filter(p=>p.nombre.trim());d.productos=d.productos.filter(p=>p.nombre.trim()&&d.proveedores.some(v=>v.id===p.prov));
   await w(()=>setDoc(doc(db,'cfg','catalogo'),{...S.cat,locales:locales(),proveedores:d.proveedores,productos:d.productos}),'Catálogo guardado');S.catDraft=null;render(true);
 }
+// Cambiar el usuario de entrada de alguien. Usa la contraseña guardada: primero intenta cambiarle el usuario a la misma cuenta;
+// si Firebase no lo deja, crea la cuenta nueva con la misma contraseña, le pasa el perfil y borra la vieja.
+async function eqCambiarUsuario(id,b){const m=S.equipo[id],msg=t=>{const e=$('#eq-nu-msg');if(e){e.textContent=t;e.style.color='#b42318'}};if(!m)return;
+  const nu=userSlug($('#eq-nu')?.value),viejo=usuarioDe(m),clave=S.claves?.[id];
+  if(!nu){msg('El usuario tiene que tener letras o números.');return}if(nu===viejo){$('#sheet').innerHTML='';return}
+  if(Object.entries(S.equipo).some(([k,x])=>k!==id&&!x.aliasDe&&usuarioDe(x)===nu)){msg(`Ya existe el usuario "${nu}". Elegí otro.`);return}
+  if(!clave){msg('No tengo guardada su contraseña, así que no puedo cambiarle el usuario. Dalo de alta de nuevo con el usuario correcto y eliminá el anterior.');return}
+  const t0=b.textContent;b.disabled=true;b.textContent='Cambiando…';const mailV=viejo+DOM_U,mailN=nu+DOM_U;
+  try{const c=await signInWithEmailAndPassword(auth2,mailV,clave);let listo=false;
+    try{await updateEmail(c.user,mailN);listo=true}catch(e){console.warn('updateEmail',e)}
+    if(listo){await signOut(auth2).catch(()=>{});await updateDoc(doc(db,'equipo',id),{usuario:nu,email:mailN});S.equipo[id]={...m,usuario:nu,email:mailN}}
+    else{await signOut(auth2).catch(()=>{});
+      let c2;try{c2=await createUserWithEmailAndPassword(auth2,mailN,clave)}catch(e){if(e?.code==='auth/email-already-in-use'){msg(`El usuario "${nu}" ya está tomado. Elegí otro.`);b.disabled=false;b.textContent=t0;return}throw e}
+      const nid=c2.user.uid;await signOut(auth2).catch(()=>{});
+      const {aliasDe,...rest}=m;await setDoc(doc(db,'equipo',nid),{...rest,usuario:nu,email:mailN,antes:id});await setDoc(doc(db,'claves',nid),{clave,t:Date.now()});
+      await updateDoc(doc(db,'equipo',id),{activo:false,aliasDe:nid});
+      try{const c3=await signInWithEmailAndPassword(auth2,mailV,clave);await deleteUser(c3.user)}catch(e){console.warn('borrar cuenta vieja',e);await signOut(auth2).catch(()=>{})}}
+    $('#sheet').innerHTML='';toast(`Listo. Ahora entra con el usuario "${nu}" y la misma contraseña.`);render(true)}
+  catch(e){console.error(e);await signOut(auth2).catch(()=>{});msg(e?.code==='auth/invalid-credential'||e?.code==='auth/wrong-password'?'La contraseña guardada no coincide (quizás la cambió desde su perfil). No pude cambiar el usuario.':errMsg(e));b.disabled=false;b.textContent=t0}}
 async function darAlta(f){
   const fd=new FormData(f),usuario=userSlug(fd.get('usuario')),clave=String(fd.get('clave'));
   if(!usuario){S.note='El usuario tiene que tener letras o números.';render(true);return}
@@ -3138,6 +3157,8 @@ document.addEventListener('click',e=>{
   if(a==='sdDel'){const x=sdL(id).find(y=>y.id===b.dataset.i);if(!x||!confirm(`¿Sacar a ${x.n} de la lista?`))return;sdGuardar(id,sdL(id).filter(y=>y.id!==x.id));return}
   if(a==='sdPDF'){const t0=b.textContent;b.textContent='Armando PDF…';sdPDF().then(pdf=>vistaPDF(pdf,'Staff Day - listas.pdf','📄 Listas Staff Day')).catch(er=>{console.error(er);alert('No se pudo armar el PDF.')}).finally(()=>{b.textContent=t0});return}
   if(a==='sdWA'){const t=sdTxt(id);marcarVolver();(navigator.share?navigator.share({text:t}).catch(()=>{}):Promise.resolve(abrirWA('https://wa.me/?text='+encodeURIComponent(t))));return}
+  if(a==='eqUsuario'){const m=S.equipo[id];if(!m)return;$('#sheet').innerHTML=`<div class="sheet"><div><h3>Cambiar usuario</h3><p class="sub">Es lo que escribe para entrar a la app. Ahora es <b>${esc(usuarioDe(m))}</b>. La contraseña sigue igual${S.claves?.[id]?` (<b>${esc(S.claves[id])}</b>)`:''}.</p><label for="eq-nu" style="margin-top:10px">Usuario nuevo</label><input id="eq-nu" value="${esc(usuarioDe(m))}" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="off"><p class="meta" id="eq-nu-msg"></p><button class="pri" style="width:100%;margin-top:12px" data-act="eqUsuarioOk" data-id="${id}">Guardar</button><button style="width:100%;margin-top:10px" data-act="closeSheet">Cancelar</button></div></div>`;setTimeout(()=>$('#eq-nu')?.focus(),50);return}
+  if(a==='eqUsuarioOk'){eqCambiarUsuario(id,b);return}
   if(a==='eqNombre'){const m=S.equipo[id];if(!m)return;$('#sheet').innerHTML=`<div class="sheet"><div><h3>Cambiar nombre</h3><p class="sub">Es el nombre que se ve en la app. El usuario para entrar (<b>${esc(usuarioDe(m)||m.email||'')}</b>) y la contraseña siguen iguales.</p><label for="eq-nn" style="margin-top:10px">Nombre</label><input id="eq-nn" value="${esc(m.nombre||'')}" maxlength="40"><button class="pri" style="width:100%;margin-top:12px" data-act="eqNombreOk" data-id="${id}">Guardar</button><button style="width:100%;margin-top:10px" data-act="closeSheet">Cancelar</button></div></div>`;setTimeout(()=>$('#eq-nn')?.focus(),50);return}
   if(a==='eqNombreOk'){const n=String($('#eq-nn')?.value||'').trim().slice(0,40);if(!n)return;$('#sheet').innerHTML='';S.equipo[id]={...S.equipo[id],nombre:n};render(true);updateDoc(doc(db,'equipo',id),{nombre:n}).then(()=>toast('Nombre cambiado.')).catch(er=>{S.note=errMsg(er);render(true)});return}
   if(a==='evDrvQuitar'){const e=evDrive().find(x=>x.id===id);if(!e)return;if(!confirm(`¿Quitar "${e.cliente}" (${fEv(e.fecha)}) de la lista de Drive?\n\nUsalo cuando ya lo cargaste en la app, para que no salga repetido. La planilla de Drive no se toca y lo podés volver a mostrar.`))return;
@@ -3351,7 +3372,7 @@ function subscribe(){
 }
 try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')}catch(e){}
 // Versión de la app: si se publica una nueva, aparece el aviso para actualizar
-const APP_V='2026.12.04g';
+const APP_V='2026.12.04h';
 async function chequearVersion(){
   try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const APP_V='([^']+)'/);
     if(m&&m[1]!==APP_V&&!document.querySelector('#nuevaV')){const d=document.createElement('button');d.id='nuevaV';d.dataset.act='recargar';d.innerHTML='✨ Hay una versión nueva de la app · <b>Actualizar</b>';document.body.appendChild(d)}}catch(e){}
