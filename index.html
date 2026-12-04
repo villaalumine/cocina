@@ -2151,10 +2151,10 @@ const cjCalc=d=>{const cont=CJ_BILL.reduce((a,v)=>a+v*num(d.bill?.[v]),0),efe=co
   cob=(d.cobrar||[]).reduce((a,x)=>a+cjCobM(x),0),sal=(d.salidas||[]).reduce((a,x)=>a+num(x.m),0),ev=(d.evAuto||[]).reduce((a,x)=>a+num(x.m),0),cons=(d.consumos||[]).reduce((a,x)=>a+num(x.m),0),ing=efe+med+cob+sal+ev;
   let dif=null,difEft=null,difTarj=null;
   // Como lo pidió Administración:
-  // · Dif. efectivo = efectivo + Pagos 24 + salidas + a cobrar − preticket
-  // · Dif. crédito y débito = Clover + BBVA + transferencias − factura B − factura A
+  // · Dif. efectivo = efectivo + transferencias + Pagos 24 + salidas + a cobrar − preticket
+  // · Dif. crédito y débito = Clover + BBVA − factura B − factura A
   // · Dif. total = total de la caja − facturación total según sistema
-  if(cjSisNuevo(d)){difEft=efe+num(d.p24)+sal+cob-num(d.sisPre);difTarj=num(d.clover)+num(d.bbva)+num(d.transf)-num(d.sisFB)-num(d.sisFA);dif=String(d.sisTot??'')!==''?ing-num(d.sisTot):null}
+  if(cjSisNuevo(d)){difEft=efe+num(d.transf)+num(d.p24)+sal+cob-num(d.sisPre);difTarj=num(d.clover)+num(d.bbva)-num(d.sisFB)-num(d.sisFA);dif=String(d.sisTot??'')!==''?ing-num(d.sisTot):null}
   else if(d.local==='villa'){if(String(d.sisEft??'')!==''||String(d.sisTarj??'')!==''){difEft=efe-num(d.sisEft);difTarj=num(d.cred)+num(d.deb)-num(d.sisTarj);dif=difEft+difTarj}}
   else if(String(d.sistema??'')!=='')dif=ing-num(d.sistema);
   return {cont,efe,med,cob,sal,ev,cons,ing,dif,difEft,difTarj}};
@@ -2250,7 +2250,7 @@ async function cjPDF(L,F,datos){const {C,soc,jor,gift}=datos||await cjDatos(L,F)
     yy+=2;lin('TOTAL DE LA CAJA',pesoTxt(k.ing),{b:1,s:12});
     (c.consumos||[]).forEach(x=>lin(`Consumo socio · ${x.so||''}`,num(x.m)?pesoTxt(num(x.m)):c.fotos?.['cons_'+x.id]?'ticket ✓':'sin ticket'));
     if(cjSisNuevo(c)){yy+=2;lin('Según sistema · facturación total',pesoTxt(num(c.sisTot)));lin('Factura B / Factura A',`${pesoTxt(num(c.sisFB))} / ${pesoTxt(num(c.sisFA))}`);lin('Preticket',pesoTxt(num(c.sisPre)));
-      lin('Dif. efectivo (efectivo + Pagos 24 + salidas + a cobrar − preticket)',difPdf(k.difEft));lin('Dif. créd. y déb. (Clover + BBVA + transf. − fact. B − fact. A)',difPdf(k.difTarj))}
+      lin('Dif. efectivo (efect. + transf. + Pagos 24 + salidas + a cobrar − preticket)',difPdf(k.difEft));lin('Dif. créd. y déb. (Clover + BBVA − fact. B − fact. A)',difPdf(k.difTarj))}
     else if(L==='villa'){if(String(c.sisEft??'')!=='')lin('Efectivo según sistema · dif.',`${pesoTxt(num(c.sisEft))} · ${pesoTxt(k.difEft)}`);if(String(c.sisTarj??'')!=='')lin('Créd.+déb. según sistema · dif.',`${pesoTxt(num(c.sisTarj))} · ${pesoTxt(k.difTarj)}`)}
     else if(String(c.sistema??'')!=='')lin('Según sistema',pesoTxt(num(c.sistema)));
     lin(cjSisNuevo(c)?'DIFERENCIA TOTAL (caja − sistema)':'DIFERENCIA',k.dif==null?'sin datos':difPdf(k.dif),{b:1,s:12});if(num(c.cubiertos))lin((L==='villa'?'Cubiertos':'Ingresados')+': '+c.cubiertos,'Por persona '+pesoTxt(k.ing/num(c.cubiertos)));
@@ -2336,7 +2336,7 @@ function cjTotHTML(d){const k=cjCalc(d),L=d.local;
   return `<div class="cj-total"><div class="cj-l"><span>Efectivo</span><b>${money(k.efe)}</b></div>${cjMedAll(L).map(([f,t])=>num(d[f])?`<div class="cj-l"><span>${esc(t)}</span><b>${money(num(d[f]))}</b></div>`:'').join('')}${k.ev?`<div class="cj-l"><span>Eventos</span><b>${money(k.ev)}</b></div>`:''}${k.cob?`<div class="cj-l"><span>A cobrar</span><b>${money(k.cob)}</b></div>`:''}${k.sal?`<div class="cj-l"><span>Salidas</span><b>${money(k.sal)}</b></div>`:''}
   <div class="cj-l cj-tot"><span>Total de la caja</span><b>${money(k.ing)}</b></div>
   ${k.cons?`<div class="cj-l"><span>Consumos de socios <small class="meta">(no suman)</small></span><b>${money(k.cons)}</b></div>`:''}
-  ${k.difEft!=null?`<div class="cj-l"><span>Diferencia efectivo${cjSisNuevo(d)?' <small class="meta">(efectivo + Pagos 24 + salidas + a cobrar − preticket)</small>':''}</span>${cjDifTxt(k.difEft)}</div>`:''}${k.difTarj!=null?`<div class="cj-l"><span>Diferencia crédito y débito${cjSisNuevo(d)?' <small class="meta">(Clover + BBVA + transferencias − factura B − factura A)</small>':''}</span>${cjDifTxt(k.difTarj)}</div>`:''}
+  ${k.difEft!=null?`<div class="cj-l"><span>Diferencia efectivo${cjSisNuevo(d)?' <small class="meta">(efectivo + transferencias + Pagos 24 + salidas + a cobrar − preticket)</small>':''}</span>${cjDifTxt(k.difEft)}</div>`:''}${k.difTarj!=null?`<div class="cj-l"><span>Diferencia crédito y débito${cjSisNuevo(d)?' <small class="meta">(Clover + BBVA − factura B − factura A)</small>':''}</span>${cjDifTxt(k.difTarj)}</div>`:''}
   <div class="cj-l"><span>Diferencia total${cjSisNuevo(d)?' <small class="meta">(total de la caja − facturación según sistema)</small>':''}</span>${cjSisNuevo(d)&&k.dif==null?'<span class="meta">falta la facturación según sistema</span>':cjDifTxt(k.dif)}</div>${num(d.cubiertos)?`<div class="cj-l"><span>Por persona</span><b>${money(Math.round(k.ing/num(d.cubiertos)))}</b></div>`:''}</div>`}
 // ===== Caja chica de cada local: solo encargados (y dueño / Administración) =====
 const CH_MIN=50000;
@@ -3634,7 +3634,7 @@ function subscribe(){
 }
 try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')}catch(e){}
 // Versión de la app: si se publica una nueva, aparece el aviso para actualizar
-const APP_V='2026.12.04zh';
+const APP_V='2026.12.04zi';
 async function chequearVersion(){
   try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const APP_V='([^']+)'/);
     if(m&&m[1]!==APP_V&&!document.querySelector('#nuevaV')){const d=document.createElement('button');d.id='nuevaV';d.dataset.act='recargar';d.innerHTML='✨ Hay una versión nueva de la app · <b>Actualizar</b>';document.body.appendChild(d)}}catch(e){}
