@@ -1375,7 +1375,7 @@ const evMenuKey=e=>evMenuK(e)||(evMenuLbl(e)?'ev:'+evMenuLbl(e).toLowerCase():''
 const rvMenusRes=AR=>{const ex=[];AR.filter(r=>r.ev&&String(r.menu).startsWith('ev:')).forEach(r=>{if(!ex.some(x=>x[0]===r.menu))ex.push([r.menu,r.menuLbl])});return [...rvMenus(),...ex]};
 const evComoRes=e=>({id:e.id,ev:true,nombre:`${e.titulo||e.cliente||'Evento'} (evento${e.sector&&!evEsMara(e)?' · '+e.sector:''})`,personas:String(evPers(e)),hora:(String(e.hora||'').match(/\d{1,2}(:\d{2})?/)||[''])[0],menu:evMenuKey(e),menuLbl:evMenuLbl(e),fingerTipo:'Evento',nota:e.nota||'',estado:'activa',conf:e.estado==='confirmado'});
 function rvEvCard(e){const nom=e.titulo||e.cliente||'Evento';return `<div class="rv-card rv-evc${e.estado==='confirmado'?' rv-full':''}"><button class="rv-top" data-act="evVer" data-id="${esc(e.id)}"><span class="rv-evtag">Evento · ${esc(e.sector||'Sin sector')}${e.estado==='confirmado'?'':' · a confirmar'}</span><span>${e.hora?`<b class="rv-h">${esc(String(e.hora).replace(/\s*hs$/,''))}</b> · `:''}<b>${esc(nom)}</b>${evPers(e)?` · ${evPers(e)} pers.`:''}${e.menuTipo?` <span class="rv-menu">${esc(e.menuTipo)}</span>`:''}</span>${e.nota?`<small class="rv-nota"><b>Nota:</b> ${esc(e.nota)}</small>`:''}</button></div>`}
-function rvEvHTML(dia){const jc=esJefeCoc(),E=rvEventos(dia).filter(e=>jc||!rvEvJunto()||!evEsMara(e));if(!E.length)return '';const G={};E.forEach(e=>(G[e.sector||'Sin sector']=G[e.sector||'Sin sector']||[]).push(e));
+function rvEvHTML(dia){const jc=esJefeCoc(),E=rvEventos(dia).filter(e=>!rvEvJunto()||!evEsMara(e));if(!E.length)return '';const G={};E.forEach(e=>(G[e.sector||'Sin sector']=G[e.sector||'Sin sector']||[]).push(e));
   return `<div class="rv-ev${jc?' rv-ev-big':''}"><h4>${jc?'🎉 Eventos en salones · ':rvEvJunto()?'Eventos en salones (aparte de Mara) · ':''}${dia===dayKey(Date.now())?'Hoy hay ':''}${E.length} evento${E.length===1?'':'s'}${dia===dayKey(Date.now())?'':' este día'}</h4>${Object.entries(G).map(([sec,L])=>`<div class="rv-evs"><b>${esc(sec)}</b>${L.map(e=>`<div class="rv-evr${e.estado==='confirmado'?'':' rv-evp'}">${esc(rvEvTxt(e))}</div>`).join('')}</div>`).join('')}</div>`}
 function rvResumenData(dia){
   const A0=rvActivas(rvLista('resto',dia)).sort(rvOrd),EV=rvEvRes(dia),A=[...EV.map(evComoRes),...A0];
@@ -3413,7 +3413,7 @@ function subscribe(){
 }
 try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')}catch(e){}
 // Versión de la app: si se publica una nueva, aparece el aviso para actualizar
-const APP_V='2026.12.04p';
+const APP_V='2026.12.04q';
 async function chequearVersion(){
   try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const APP_V='([^']+)'/);
     if(m&&m[1]!==APP_V&&!document.querySelector('#nuevaV')){const d=document.createElement('button');d.id='nuevaV';d.dataset.act='recargar';d.innerHTML='✨ Hay una versión nueva de la app · <b>Actualizar</b>';document.body.appendChild(d)}}catch(e){}
