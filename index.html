@@ -1391,18 +1391,18 @@ function rvGruposTxt(L,G,pre){G.forEach(g=>{L.push(`${pre}*${g.t}: ${g.pers}*`);
 const rvCorto=t=>String(t||'').replace(/^men[uú] /i,'').replace(/^a la /i,'').replace(/ food$/i,'').replace(/ \+ trago la causa/i,' + trago').toLowerCase();
 function rvMenusTxt(L,A){rvGruposDe(A).sort((a,b)=>(!a.k)-(!b.k)||b.pers-a.pers).forEach(g=>{let x=`${g.pers} ${g.k?rvCorto(g.t):'sin menú elegido'}`;
   if(g.su.length)x+=` (${g.su.map(([t,n])=>`${n} ${t.toLowerCase()}`).join(' · ')})`;L.push(x)})}
+const tituloCase=t=>String(t||'').trim().toLowerCase().replace(/(^|\s)\S/g,c=>c.toUpperCase());
+const horaIni=h=>{const m=String(h||'').match(/(\d{1,2})(?:[:.](\d{2}))?/);return m?`${m[1]}${m[2]&&m[2]!=='00'?':'+m[2]:''} hs`:''};
 function rvResumenTxt(dia){
   const f=rvFechaMsg(dia),A=rvActivas(rvLista('resto',dia)).sort(rvOrd),EVc=rvEvRes(dia),EVr=EVc.filter(e=>!evEsSalon(e));
-  const AR=[...EVr.map(evComoRes),...A],ps=X=>X.reduce((s,r)=>s+num(r.personas),0),restN=rvL().n,L=[`_${f}_`,''];
-  // Restaurante
-  L.push(`*${restN}*`,`${A.length} reserva${A.length===1?'':'s'}${EVr.length?` + ${EVr.length} evento${EVr.length===1?'':'s'}`:''} · *${ps(AR)} personas*`);if(AR.length)rvMenusTxt(L,AR);
+  const AR=[...EVr.map(evComoRes),...A],ps=X=>X.reduce((s,r)=>s+num(r.personas),0),L=[f,''];
+  // Restaurante: los eventos que se hacen ahí cuentan como una reserva más
+  L.push(`*${rvL().n}*`,`${AR.length} reserva${AR.length===1?'':'s'} · ${ps(AR)} personas`);if(AR.length)rvMenusTxt(L,AR);
   {const tot=RV_DIET.map(([k,i,t])=>[t,A.reduce((s,r)=>s+num(r[k]),0)]).filter(x=>x[1]);if(tot.length)L.push(tot.map(([t,n])=>`${n} ${t.toLowerCase().replace('tacc','TACC')}`).join(' · '))}
-  // Salones
-  let totSal=0;const Sal=rvEventos(dia).filter(evEsSalon);if(Sal.length)L.push('','*Salones*');
-  rvEventos(dia).filter(evEsSalon).forEach(e=>{const pax=evPers(e),conf=e.estado==='confirmado';if(conf)totSal+=pax;
-    L.push('',`*${e.sector}:*${conf?'':' _(a confirmar)_'}`);const nom=String(e.titulo||e.cliente||'').trim();if(nom)L.push(nom);
-    L.push(pax?`${pax} pax`:'pax sin cargar');L.push(String(e.menuTipo||e.plNombre||'').trim()||'menú sin cargar');if(e.hora)L.push(/hs|:/.test(e.hora)?e.hora:e.hora+' hs');
-    [e.nota,obsLimpia(e.obs)].filter(x=>String(x||'').trim()).forEach(x=>L.push(String(x).trim()))});
+  // Salones: una línea por evento
+  const Sal=rvEventos(dia).filter(evEsSalon);
+  if(Sal.length){L.push('','*Salones*');Sal.forEach(e=>{const pax=evPers(e),men=String(e.menuTipo||e.plNombre||'').trim();
+    L.push(`${e.sector}: ${tituloCase(e.titulo||e.cliente)} · ${pax?pax+' pax':'pax sin cargar'} · ${men?men.toLowerCase():'menú sin cargar'}${horaIni(e.hora)?' · '+horaIni(e.hora):''}${e.estado==='confirmado'?'':' (a confirmar)'}`)})}
   {const AS=EVc.filter(evEsSalon).map(evComoRes),AT=[...AR,...AS];L.push('',`*Total del día · ${ps(AT)} personas*`);if(AT.length)rvMenusTxt(L,AT)}
   return L.join('\n');
 }
@@ -3425,7 +3425,7 @@ function subscribe(){
 }
 try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')}catch(e){}
 // Versión de la app: si se publica una nueva, aparece el aviso para actualizar
-const APP_V='2026.12.04t';
+const APP_V='2026.12.04u';
 async function chequearVersion(){
   try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const APP_V='([^']+)'/);
     if(m&&m[1]!==APP_V&&!document.querySelector('#nuevaV')){const d=document.createElement('button');d.id='nuevaV';d.dataset.act='recargar';d.innerHTML='✨ Hay una versión nueva de la app · <b>Actualizar</b>';document.body.appendChild(d)}}catch(e){}
