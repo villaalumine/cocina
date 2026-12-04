@@ -2230,11 +2230,11 @@ async function cjPDF(L,F,datos){const {C,soc,jor,gift}=datos||await cjDatos(L,F)
   if(T.cons){t(M,y+4,'Consumos de socios (con ticket, no suman)');t(M+95,y+4,pesoTxt(T.cons),{r:1});y+=7}
   if(T.so.n){t(M,y+4,`Consumo socios (${T.so.n}) · a carta`);t(M+95,y+4,pesoTxt(T.so.carta),{r:1});y+=6;t(M,y+4,'Consumo socios · a costo');t(M+95,y+4,pesoTxt(T.so.costo),{r:1});y+=7}
   if(T.socMonto){t(M,y+4,'Consumo socios (cargado en cajas)');t(M+95,y+4,pesoTxt(T.socMonto),{r:1});y+=7}
-  let y2=y0;const lst=(tit,arr)=>{if(!arr.length)return;t(col2,y2+4,tit,{b:1});y2+=6;arr.forEach(([a,b])=>{t(col2,y2+4,String(a).slice(0,55));t(W-M,y2+4,pesoTxt(b),{r:1});y2+=5.5});y2+=3};
+  let y2=y0;const lst=(tit,arr)=>{if(!arr.length)return;t(col2,y2+4,tit,{b:1});y2+=6;arr.forEach(([a,b])=>{t(col2,y2+4,String(a).slice(0,55));t(W-M,y2+4,typeof b==='string'?b:pesoTxt(b),{r:1});y2+=5.5});y2+=3};
   lst('Gift cards usadas',T.G.map(g=>[`${g.codigo||''} · ${g.para||''}${g.opcion?' · '+g.opcion:''}`,num(g.monto)]));
   lst('Eventos del día',T.K.flatMap(({c})=>(c.evAuto||[]).map(x=>[x.n,num(x.m)])));
   lst('A cobrar',T.K.flatMap(({c})=>(c.cobrar||[]).map(x=>[`${x.n||'Sin nombre'} (${c.caja})${num(x.dto)?' · dto '+pesoTxt(num(x.dto)):''}`,cjCobM(x)])));
-  lst('Consumos de socios',T.K.flatMap(({c})=>(c.consumos||[]).map(x=>[`${x.so||'Socio'} (${c.caja})${x.det?' · '+x.det:''}`,num(x.m)])));
+  lst('Consumos de socios',T.K.flatMap(({c})=>(c.consumos||[]).map(x=>[`${x.so||'Socio'} (${c.caja})`,num(x.m)?pesoTxt(num(x.m)):c.fotos?.['cons_'+x.id]?'ticket ✓':'sin ticket'])));
   lst('Salidas de caja',T.K.flatMap(({c})=>(c.salidas||[]).map(x=>[`${x.n||'Sin detalle'} (${c.caja})`,num(x.m)])));
   // 2) Una hoja por caja
   T.K.forEach(({c,k})=>{pdf.addPage();y=M;
@@ -2245,7 +2245,7 @@ async function cjPDF(L,F,datos){const {C,soc,jor,gift}=datos||await cjDatos(L,F)
     (c.evAuto||[]).forEach(x=>lin('Evento · '+x.n,pesoTxt(num(x.m))));
     (c.cobrar||[]).forEach(x=>lin(`A cobrar · ${x.n||''}${num(x.dto)?` (total ${pesoTxt(num(x.tot))} − dto ${pesoTxt(num(x.dto))})`:''}`,pesoTxt(cjCobM(x))));(c.salidas||[]).forEach(x=>lin('Salida · '+(x.n||''),pesoTxt(num(x.m))));
     yy+=2;lin('TOTAL DE LA CAJA',pesoTxt(k.ing),{b:1,s:12});
-    (c.consumos||[]).forEach(x=>lin(`Consumo socio · ${x.so||''}${x.det?' · '+x.det:''} (no suma)`,pesoTxt(num(x.m))));
+    (c.consumos||[]).forEach(x=>lin(`Consumo socio · ${x.so||''}`,num(x.m)?pesoTxt(num(x.m)):c.fotos?.['cons_'+x.id]?'ticket ✓':'sin ticket'));
     if(cjSisNuevo(c)){yy+=2;lin('Según sistema · facturación total',pesoTxt(num(c.sisTot)));lin('Factura B / Factura A',`${pesoTxt(num(c.sisFB))} / ${pesoTxt(num(c.sisFA))}`);lin('Preticket',pesoTxt(num(c.sisPre)));
       lin('Dif. efectivo (efectivo + Pagos 24 − preticket)',difPdf(k.difEft));lin('Dif. crédito y débito (Clover + BBVA − fact. B − fact. A)',difPdf(k.difTarj))}
     else if(L==='villa'){if(String(c.sisEft??'')!=='')lin('Efectivo según sistema · dif.',`${pesoTxt(num(c.sisEft))} · ${pesoTxt(k.difEft)}`);if(String(c.sisTarj??'')!=='')lin('Créd.+déb. según sistema · dif.',`${pesoTxt(num(c.sisTarj))} · ${pesoTxt(k.difTarj)}`)}
@@ -2308,8 +2308,7 @@ function vCajaForm(){const d=S.cajaD,L=d.local,ed=cjPuedeEditar(d),dis=ed?'':' d
   const cob=`<div class="cj-lst">${(d.cobrar||[]).map((x,i)=>`<div class="cj-it"><div class="row" style="gap:6px">${lin('cobrar',i,'n','Cliente (a nombre de…)')}${del('cobrar',i)}</div>
     <div class="row" style="gap:6px;margin-top:6px"><label class="cj-mini">Total${lin('cobrar',i,'tot','$',{m:1,st:'width:100%'})}</label><label class="cj-mini">Descuento${lin('cobrar',i,'dto','$',{m:1,st:'width:100%'})}</label><span class="cj-mini"><small>Con descuento</small><b data-cjcob="${i}">${money(cjCobM(x))}</b></span></div>
     ${cjFotoBtn(d,'cob_'+x.id,'Foto del ticket',ed)}</div>`).join('')}${add('cobrar','+ Agregar cliente a cobrar')}</div>`;
-  const cons=`<div class="cj-lst">${(d.consumos||[]).map((x,i)=>`<div class="cj-it"><div class="row" style="gap:6px"><select data-cjl="consumos.${i}.so" style="flex:1"${dis}><option value="">Socio…</option>${[...new Set([...SOC_LISTA,...(x.so?[x.so]:[])])].map(n=>`<option ${x.so===n?'selected':''}>${esc(n)}</option>`).join('')}</select>${lin('consumos',i,'m','$',{m:1,st:'max-width:130px'})}${del('consumos',i)}</div>
-    <div style="margin-top:6px">${lin('consumos',i,'det','Qué consumió (ej: 2 Fernet, 1 Red Bull)',{st:'width:100%'})}</div>${cjFotoBtn(d,'cons_'+x.id,'Foto del ticket',ed)}</div>`).join('')}${add('consumos','+ Agregar consumo de socio')}</div>`;
+  const cons=`<div class="cj-lst">${(d.consumos||[]).map((x,i)=>`<div class="cj-it"><div class="row" style="gap:6px"><select data-cjl="consumos.${i}.so" style="flex:1"${dis}><option value="">Socio…</option>${[...new Set([...SOC_LISTA,...(x.so?[x.so]:[])])].map(n=>`<option ${x.so===n?'selected':''}>${esc(n)}</option>`).join('')}</select>${del('consumos',i)}</div>${cjFotoBtn(d,'cons_'+x.id,'Foto del ticket',ed)}</div>`).join('')}${add('consumos','+ Agregar consumo de socio')}</div>`;
   const pos=CJ_POS.map(f=>{const t=CJ_MEDIOS_N.find(x=>x[0]===f)[1];return `<div class="cj-pos"><label>${esc(t)}${inp(f,'$')}</label>${cjFotoBtn(d,'pos_'+f,'Foto del cierre de lote',ed)}</div>`}).join('');
   const leg=(CJ_LEG[L]||[]).filter(([f])=>num(d[f]));
   const evB=d.caja==='Eventos'?`<h3>🎉 Eventos del día <small class="meta" style="font-weight:400">(automático)</small></h3>${d.evAuto==null?'<p class="meta">Buscando los eventos…</p>':d.evAuto.length?d.evAuto.map(x=>`<div class="cj-l"><span>${esc(x.n)}</span><b>${money(num(x.m))}</b></div>`).join(''):'<p class="meta">No hay eventos confirmados este día.</p>'}`:'';
@@ -2322,7 +2321,7 @@ function vCajaForm(){const d=S.cajaD,L=d.local,ed=cjPuedeEditar(d),dis=ed?'':' d
   <div class="pe-g" style="margin-top:8px"><label>Transferencias${inp('transf','$')}</label>${leg.map(([f,t])=>`<label>${esc(t)} <small class="meta">(planilla anterior)</small>${inp(f,'$')}</label>`).join('')}${num(d.socios)?`<label>Consumo socios <small class="meta">(planilla anterior, no suma)</small>${inp('socios','$')}</label>`:''}</div>
   ${evB}
   <h3>🧾 A cobrar clientes <small class="meta" style="font-weight:400">(cuentas que quedan pendientes)</small></h3>${cob}
-  <h3>🥂 Consumos de socios <small class="meta" style="font-weight:400">(foto de cada ticket · no suma al total · Administración decide si se cobra)</small></h3>${cons}
+  <h3>🥂 Consumos de socios <small class="meta" style="font-weight:400">(elegí el socio y subí la foto del ticket · Administración decide si se cobra)</small></h3>${cons}
   <h3>📤 Salidas de caja <small class="meta" style="font-weight:400">(retiros, devoluciones, pagos)</small></h3>${sal}
   <h3>🖥 Según sistema</h3><div class="pe-g"><label>Facturación total${inp('sisTot','$')}</label><label>Factura B${inp('sisFB','$')}</label><label>Factura A${inp('sisFA','$')}</label><label>Preticket${inp('sisPre','$')}</label></div>
   ${!cjSisNuevo(d)&&(String(d.sisEft??'')!==''||String(d.sisTarj??'')!==''||String(d.sistema??'')!=='')?'<p class="meta">Esta caja se cargó con la planilla anterior: la diferencia se calcula como antes hasta que completes los campos nuevos.</p>':''}
@@ -2362,7 +2361,7 @@ function ensureCons(){if(consSub||!canCons())return;S.cons=null;
   consSub=onSnapshot(query(collection(db,'consumos'),orderBy('t','desc'),limit(800)),q=>{S.cons=q.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.t||0)-(a.t||0));render()},e=>{console.warn('consumos',e);S.cons=[];S.consErr=errMsg(e);render()});
   S.subs.push(()=>{consSub&&consSub();consSub=null})}
 function consItem(x){const [et,ec]=CONS_EST[x.estado]||CONS_EST.pendiente;
-  return `<div class="panel cons-it"><div class="row" style="justify-content:space-between;gap:8px"><b>${esc(x.socio||'Socio')}</b><b>${money(num(x.monto))}</b></div>
+  return `<div class="panel cons-it"><div class="row" style="justify-content:space-between;gap:8px"><b>${esc(x.socio||'Socio')}</b>${num(x.monto)?`<b>${money(num(x.monto))}</b>`:''}</div>
   <small class="meta">${esc(rvDiaTxt(x.fecha))} · ${esc(locName(x.local))} · ${esc(x.caja||'')} · cargó ${esc(nameOf(x.por))}</small>${x.det?`<p style="margin:6px 0 0">🍸 ${esc(x.det)}</p>`:''}
   ${x.obs?`<p class="meta" style="margin:6px 0 0">📝 ${esc(x.obs)}${x.decPor?' — '+esc(nameOf(x.decPor)):''}</p>`:''}
   <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:8px;align-items:center">${x.foto?`<button data-act="cajaFotoVer" data-id="${esc(x.cajaId+'_cons_'+x.lid)}">📷 Ver ticket</button>`:'<small class="meta">sin foto del ticket</small>'}
@@ -2378,8 +2377,8 @@ function vConsumos(){ensureCons();const tab=S.consTab||'pend',L=S.cons;
   const G={};L.filter(x=>x.estado&&x.estado!=='pendiente').forEach(x=>{(G[x.socio||'Sin socio']=G[x.socio||'Sin socio']||[]).push(x)});
   const so=S.consSoc;
   return head+tabs+(Object.keys(G).length?alfa(Object.keys(G)).map(n=>{const X=G[n],s=e=>X.filter(x=>x.estado===e).reduce((a,x)=>a+num(x.monto),0);
-    return `<div class="panel"><button class="cons-soc" data-act="cajaConsSoc" data-id="${esc(n)}"><b>${esc(n)}</b><span class="meta">Sin cobrar ${money(s('nocobrar'))} · a cobrar ${money(s('cobrar'))}${s('cobrado')?` · cobrado ${money(s('cobrado'))}`:''}</span><span aria-hidden="true">${so===n?'▾':'›'}</span></button>
-    ${so===n?X.map(x=>`<div class="cj-l"><span>${esc(rvDiaTxt(x.fecha))} · ${esc(locName(x.local))}${x.det?`<br><small class="meta">🍸 ${esc(x.det)}</small>`:''}${x.obs?`<br><small class="meta">📝 ${esc(x.obs)}</small>`:''}</span><span style="text-align:right"><b>${money(num(x.monto))}</b><br><small class="meta">${esc((CONS_EST[x.estado]||[''])[0])}</small></span></div>`).join(''):''}</div>`}).join(''):'<p class="empty">Todavía no hay consumos decididos.</p>')}
+    return `<div class="panel"><button class="cons-soc" data-act="cajaConsSoc" data-id="${esc(n)}"><b>${esc(n)}</b><span class="meta">${X.filter(x=>x.estado==='nocobrar').length} sin cobrar · ${X.filter(x=>x.estado==='cobrar').length} a cobrar${X.some(x=>x.estado==='cobrado')?` · ${X.filter(x=>x.estado==='cobrado').length} cobrados`:''}</span><span aria-hidden="true">${so===n?'▾':'›'}</span></button>
+    ${so===n?X.map(x=>`<div class="cj-l"><span>${esc(rvDiaTxt(x.fecha))} · ${esc(locName(x.local))}${x.det?`<br><small class="meta">🍸 ${esc(x.det)}</small>`:''}${x.obs?`<br><small class="meta">📝 ${esc(x.obs)}</small>`:''}</span><span style="text-align:right">${num(x.monto)?`<b>${money(num(x.monto))}</b><br>`:''}${x.foto?`<button class="linkbtn" data-act="cajaFotoVer" data-id="${esc(x.cajaId+'_cons_'+x.lid)}">📷 ticket</button><br>`:''}<small class="meta">${esc((CONS_EST[x.estado]||[''])[0])}</small></span></div>`).join(''):''}</div>`}).join(''):'<p class="empty">Todavía no hay consumos decididos.</p>')}
 // Prepara una caja para editar: ids de renglones y eventos automáticos
 function cjPrep(d){['cobrar','consumos','salidas'].forEach(t=>{d[t]=(d[t]||[]).map(x=>({...x,id:x.id||cjNid()}))});d.fotos=d.fotos||{};d._consPrev=(d.consumos||[]).filter(x=>x.so||num(x.m)).map(x=>x.id);
   if(d.caja==='Eventos'){if(d.estado==='cerrada')d.evAuto=d.evAuto||[];else{d.evAuto=null;cjEventos(d.local,d.fecha).then(E=>{d.evAuto=E||[];if(S.cajaD===d){const y=scrollY;render(true);scrollTo(0,y)}})}}
@@ -2421,12 +2420,12 @@ async function cajaAccion(a,b,id){const L=S.cajaLoc;
   if(a==='cajaConsTab'){S.consTab=id;S.consSoc=null;render(true);return}
   if(a==='cajaConsSoc'){S.consSoc=S.consSoc===id?null:id;render(true);return}
   if(['cajaConsNo','cajaConsSi','cajaConsCobrado','cajaConsVolver'].includes(a)){const x=(S.cons||[]).find(c=>c.id===id);if(!x)return;
-    let obs=x.obs||'';if(a==='cajaConsSi'){const o=prompt(`Cobrarle a ${x.socio} ${money(num(x.monto))}.\nObservaciones (opcional):`,x.obs||'');if(o===null)return;obs=String(o).trim()}
-    if(a==='cajaConsNo'&&!confirm(`¿No cobrarle a ${x.socio} ${money(num(x.monto))}? Queda archivado en su cuenta corriente con lo que consumió.`))return;
+    let obs=x.obs||'';if(a==='cajaConsSi'){const o=prompt(`Cobrarle el consumo a ${x.socio}.\nObservaciones (opcional):`,x.obs||'');if(o===null)return;obs=String(o).trim()}
+    if(a==='cajaConsNo'&&!confirm(`¿No cobrarle este consumo a ${x.socio}? Queda archivado en su cuenta corriente con la foto del ticket.`))return;
     const est={cajaConsNo:'nocobrar',cajaConsSi:'cobrar',cajaConsCobrado:'cobrado',cajaConsVolver:'pendiente'}[a],now=Date.now();
     await updateDoc(doc(db,'consumos',id),{estado:est,obs,decPor:S.uid,decT:now});Object.assign(x,{estado:est,obs,decPor:S.uid,decT:now});render(true);
     movLog({origen:'consumo',cat:'caja',col:'consumos',ref:id,local:x.local,fecha:x.fecha,nombre:`Consumo socio · ${x.socio}`,monto:num(x.monto),forma:CONS_EST[est][0],comp:!!x.foto,detalle:`${CONS_EST[est][0]}${obs?' · '+obs:''} · ${String(x.fecha||'').split('-').reverse().join('/')}${x.det?' · '+x.det:''}`});
-    if(x.por&&x.por!==S.uid&&est!=='pendiente')pushUids([x.por],`🥂 Consumo de ${x.socio}: ${CONS_EST[est][0]}`,`${money(num(x.monto))}${obs?' · '+obs:''}`,'#cajas');
+    if(x.por&&x.por!==S.uid&&est!=='pendiente')pushUids([x.por],`🥂 Consumo de ${x.socio}: ${CONS_EST[est][0]}`,obs||'',  '#cajas');
     toast(CONS_EST[est][0]+'.');return}
 
   if(a==='cajaDia'){const d=new Date((S.cajaF||cjJornada())+'T12:00');d.setDate(d.getDate()+(+id));S.cajaF=dayKey(d.getTime());render(true);return}
@@ -2455,7 +2454,7 @@ async function cajaAccion(a,b,id){const L=S.cajaLoc;
   if(a==='cajaResWA'){const t=cjResumenTxt(L,S.cajaF||cjJornada(),S.cajas||[],S.cajaGift);try{await navigator.clipboard?.writeText(t)}catch(e){}marcarVolver();if(navigator.share){try{await navigator.share({text:t});return}catch(e){if(e.name==='AbortError')return}}abrirWA('https://wa.me/?text='+encodeURIComponent(t));return}
   if(a==='cajaReabrir'){if(!confirm('¿Reabrir esta caja para que el encargado la pueda corregir?'))return;await updateDoc(doc(db,'cajas',S.cajaD.id),{estado:'carga',reabiertaPor:S.uid,reabiertaT:Date.now()});S.cajaD.estado='carga';toast('Caja reabierta.');render(true);return}
   if(a==='cajaGuardar'||a==='cajaCerrar'){const d=S.cajaD;if(!String(d.cajero||'').trim()){alert('Poné el nombre del cajero/a de turno.');return}
-    if((d.consumos||[]).some(x=>!x.so&&(num(x.m)||String(x.det||'').trim()))){alert('En consumos de socios falta elegir el socio.');return}
+    if((d.consumos||[]).some(x=>!x.so&&d.fotos?.['cons_'+x.id])){alert('En consumos de socios falta elegir el socio.');return}
     const cerrar=a==='cajaCerrar'&&d.estado!=='cerrada';
     if(cerrar){const k=cjCalc(d);if(!confirm(`¿Cerrar la caja ${d.caja}?\n\nTotal: ${money(k.ing)}${k.dif!=null?`\nDiferencia: ${k.dif<0?'−':k.dif>0?'+':''}${money(Math.abs(k.dif))}`:'\n(sin datos del sistema)'}\n\nDespués de cerrarla no se puede modificar.`))return}
     b.disabled=true;const tx=b.textContent;b.textContent='Guardando…';
@@ -3632,7 +3631,7 @@ function subscribe(){
 }
 try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')}catch(e){}
 // Versión de la app: si se publica una nueva, aparece el aviso para actualizar
-const APP_V='2026.12.04zc';
+const APP_V='2026.12.04zd';
 async function chequearVersion(){
   try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const APP_V='([^']+)'/);
     if(m&&m[1]!==APP_V&&!document.querySelector('#nuevaV')){const d=document.createElement('button');d.id='nuevaV';d.dataset.act='recargar';d.innerHTML='✨ Hay una versión nueva de la app · <b>Actualizar</b>';document.body.appendChild(d)}}catch(e){}
