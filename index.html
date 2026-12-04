@@ -777,13 +777,15 @@ const ingOk=(r,n)=>!!(r.ingresos||{})[ingKey(n)];
 const ingN=r=>rvNombres(r).filter(n=>ingOk(r,n)).length;
 const rvTipoTxt=t=>t==='evl'?'Eventos (listas de invitados)':RV_TIPOS[t][1];
 // Todas las listas de nombres van en orden alfabético
-const alfa=L=>[...L].sort((a,b)=>String(a).localeCompare(String(b),'es',{sensitivity:'base'}));
-const alfaTxt=t=>alfa(String(t||'').split(/\n|;/).map(x=>x.replace(/^\s*(\d+[\.\)-]?|[-•*])\s*/,'').trim()).filter(Boolean)).join('\n');
+// Caracteres invisibles que trae WhatsApp al copiar listas (rompían el orden alfabético)
+const nomLimpio=x=>String(x||'').replace(/[\u00AD\u180E\u200B-\u200F\u202A-\u202E\u2060-\u2069\uFEFF]/g,'').replace(/\u00A0|\u202F/g,' ').replace(/^\s*(\d+[\.\)-]?|[-•*])\s*/,'').replace(/\s+/g,' ').trim();
+const alfa=L=>[...L].sort((a,b)=>nomLimpio(a).localeCompare(nomLimpio(b),'es',{sensitivity:'base'}));
+const alfaTxt=t=>alfa(String(t||'').split(/\n|;/).map(nomLimpio).filter(Boolean)).join('\n');
 // Tipo de servicio del finger food (para que la cocina ordene la comida)
 const FINGER_TIPOS=['Descontracturado','En mesa','Evento'];
 const rvEsFinger=r=>Object.keys(rvMC(r)).some(k=>k==='finger'||k==='fingerInv');
 const rvMenuFull=r=>rvMenuStr(r)+(rvEsFinger(r)&&r.fingerTipo?' · '+r.fingerTipo.toLowerCase():'');
-const rvNombres=r=>alfa(String(r.invitados||'').split(/\n|;/).map(x=>x.replace(/^\s*(\d+[\.\)-]?|[-•*])\s*/,'').trim()).filter(Boolean));
+const rvNombres=r=>alfa(String(r.invitados||'').split(/\n|;/).map(nomLimpio).filter(Boolean));
 async function rvListaPDF(dia){
   const JS=await cargarJsPDF(),pdf=new JS({unit:'mm',format:'a4'}),W=210,H=297,M=16;let y=M;
   const A=[...rvActivas(rvLista('resto',dia)).sort(rvOrd),...rvActivas(rvLista('an',dia)).sort(rvOrd),...rvActivas(rvLista('vip',dia)).sort((a,b)=>a.nombre.localeCompare(b.nombre)),...rvEvListas(dia)];
@@ -804,7 +806,7 @@ async function rvListaPDF(dia){
     const d=[rvSushiTxt(r),rvDietTxt(r)].filter(Boolean).join('  ·  ').replace(/[^\x20-\xFF]/g,'').replace(/\s+/g,' ').trim();pdf.setFont('helvetica','normal');pdf.setFontSize(10);pdf.setTextColor(90);if(d||r.nota)pdf.text([d,r.nota].filter(Boolean).join('  ·  ').slice(0,110),M,y+9);pdf.setTextColor(0);
     y+=(d||r.nota)?16:11;pdf.setFontSize(11.5);
     const cw=(W-2*M)/2;
-    for(let i=0;i<cant;i++){const col=i%2,row=Math.floor(i/2),x=M+col*cw,yy=y+row*7.5;
+    for(let i=0;i<cant;i++){const col=i<filas?0:1,row=i<filas?i:i-filas,x=M+col*cw,yy=y+row*7.5;
       pdf.setDrawColor(120);pdf.rect(x,yy-3.6,4.2,4.2);pdf.text(`${i+1}.`,x+6,yy);
       if(N[i])pdf.text(N[i].slice(0,38),x+12,yy);else{pdf.setDrawColor(190);pdf.line(x+12,yy+0.8,x+cw-6,yy+0.8)}}
     y+=filas*7.5-2;pdf.setDrawColor(210);pdf.line(M,y,W-M,y);y+=6;
@@ -1354,7 +1356,7 @@ async function rvCamarerosPDF(dia){
     CL.forEach(r=>{const N=rvNombres(r),filas=Math.ceil(N.length/cols);if(y+10+filas*6.5>H-M){pdf.addPage();y=M}
       pdf.setFont('helvetica','bold');pdf.setFontSize(11.5);pdf.text(lim([r.mesa?'Mesa '+r.mesa:'',r.sectorV||'',r.hora?rvHora(r.hora):'',r.nombre,`${N.length}${num(r.personas)?'/'+num(r.personas):''} nombres`].filter(Boolean).join('  ·  ')),M,y+4);y+=10.5;
       pdf.setFont('helvetica','normal');pdf.setFontSize(10.5);
-      N.forEach((n,i)=>{const c=i%cols,f=Math.floor(i/cols),x=M+c*cw,yy=y+f*6.5;pdf.setDrawColor(120);pdf.rect(x,yy-3.4,3.8,3.8);pdf.text(lim(`${i+1}. ${n}`).slice(0,48),x+5.5,yy)});
+      N.forEach((n,i)=>{const c=Math.floor(i/filas),f=i%filas,x=M+c*cw,yy=y+f*6.5;pdf.setDrawColor(120);pdf.rect(x,yy-3.4,3.8,3.8);pdf.text(lim(`${i+1}. ${n}`).slice(0,48),x+5.5,yy)});
       y+=filas*6.5+1;pdf.setDrawColor(200);pdf.line(M,y,W-M,y);y+=6});
   }
   if(esPortera()){await vistaPDF(pdf,'','📋 Planilla para camareros',true);return}
@@ -1859,7 +1861,7 @@ const evAdicLista=p=>[...EV_ADIC.map(([k,n,pr,u])=>evC10({k,n,u,...(p.adic?.[k]|
 const adicCorto=n=>String(n||'').split(/[:(·]/)[0].trim();
 const adicNombres=p=>Array.isArray(p.adicOn)?p.adicOn:evAdicLista(p).filter(a=>a.on&&a.n).map(a=>adicCorto(a.n)+(a.obs?` (${a.obs})`:''));
 const evAdicTotal=(p,a)=>{const inv=num(p.invitados);return a.u==='pp'?num(a.precio)*inv:a.u==='c10'?num(a.precio)*Math.ceil(inv/10):num(a.precio)};
-const evListaN=p=>alfa(String(p.lista||'').split('\n').map(x=>x.replace(/^\s*(\d+[\.\)-]?|[-•*])\s*/,'').trim()).filter(Boolean));
+const evListaN=p=>alfa(String(p.lista||'').split('\n').map(nomLimpio).filter(Boolean));
 function evDetalleHTML(p){return `<div class="panel ev-det"><h3 style="margin-top:0">Adicionales</h3>${evAdicHTML(p,1)}</div>`}
 const evListaTxt=p=>[`*Lista de invitados*`,`${p.titulo||p.cliente||'Evento'} · ${fEv(p.fecha)}${p.hora?' · '+p.hora+' hs':''}${p.sector?' · '+p.sector:''}`,'',...evListaN(p).map((n,i)=>`${i+1}. ${n}`),'',`Total: ${evListaN(p).length}`].join('\n');
 const evDoc=(id,p)=>({tipo:'evento',pid:id,fecha:p.fecha||'0000',cliente:p.cliente||'',titulo:p.titulo||'',sector:p.sector||'',hora:p.hora||'',invitados:p.invitados||'',menuTipo:p.menuTipo||p.plNombre||'',plNombre:p.plNombre||'',estado:p.estado||'borrador',lista:p.lista||'',adicOn:evAdicLista(p).filter(a=>a.on&&a.n).map(a=>adicCorto(a.n)+(a.obs?' ('+a.obs+')':'')),adicFull:evAdicLista(p).filter(a=>a.on&&a.n).map(a=>a.n+(a.obs?' ('+a.obs+')':'')),obs:p.obs||'',tel:p.tel||'',marca:p.marca||'',bloques:evMenuBloques(p),editado:Date.now()});
@@ -3455,7 +3457,7 @@ function subscribe(){
 }
 try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')}catch(e){}
 // Versión de la app: si se publica una nueva, aparece el aviso para actualizar
-const APP_V='2026.12.04y';
+const APP_V='2026.12.04z';
 async function chequearVersion(){
   try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const APP_V='([^']+)'/);
     if(m&&m[1]!==APP_V&&!document.querySelector('#nuevaV')){const d=document.createElement('button');d.id='nuevaV';d.dataset.act='recargar';d.innerHTML='✨ Hay una versión nueva de la app · <b>Actualizar</b>';document.body.appendChild(d)}}catch(e){}
