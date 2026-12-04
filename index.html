@@ -1388,26 +1388,24 @@ const evEsSalon=e=>/chiquita|falucho/i.test(String(e.sector||''));
 function rvGruposDe(A){const cnt=(r,k)=>k?(rvMC(r)[k]||0):rvSinMenu(r);
   return [...rvMenusRes(A),['','Sin menú elegido']].map(([k,t])=>{const L=A.filter(r=>cnt(r,k)>0);return {k,t,L,pers:L.reduce((s,r)=>s+cnt(r,k),0),diet:RV_DIET.map(([dk,i,dt])=>[i,dt,L.filter(r=>k&&rvSolo(r)).reduce((s,r)=>s+num(r[dk]),0)]).filter(x=>x[2]),su:k==='sushi'?RV_SUSHI.map(([sk,st])=>[st,L.reduce((s,r)=>s+num(r[sk]),0)]).filter(x=>x[1]):[]}}).filter(g=>g.L.length)}
 function rvGruposTxt(L,G,pre){G.forEach(g=>{L.push(`${pre}*${g.t}: ${g.pers}*`);if(g.k==='finger'||g.k==='fingerInv'){const T={};g.L.forEach(r=>{const t=r.fingerTipo||'sin definir';T[t]=(T[t]||0)+(rvMC(r)[g.k]||0)});if(Object.keys(T).some(t=>t!=='sin definir'))Object.entries(T).forEach(([t,n])=>L.push(`${pre}   ${n} ${t.toLowerCase()}`))}g.su.forEach(([t,n])=>L.push(`${pre}   ${n} ${t.toLowerCase()}`));g.diet.forEach(([i,t,n])=>L.push(`${pre}   ${n} ${t.toLowerCase().replace('tacc','TACC')}`))})}
+const rvCorto=t=>String(t||'').replace(/^men[uú] /i,'').replace(/^a la /i,'').replace(/ food$/i,'').replace(/ \+ trago la causa/i,' + trago').toLowerCase();
+function rvMenusTxt(L,A){rvGruposDe(A).sort((a,b)=>(!a.k)-(!b.k)||b.pers-a.pers).forEach(g=>{let x=`${g.pers} ${g.k?rvCorto(g.t):'sin menú elegido'}`;
+  if(g.k==='finger'||g.k==='fingerInv'){const T={};g.L.forEach(r=>{const t=r.fingerTipo;if(t)T[t]=(T[t]||0)+(rvMC(r)[g.k]||0)});const e=Object.entries(T);if(e.length)x+=` (${e.map(([t,n])=>`${n} ${t.toLowerCase()}`).join(' · ')})`}
+  if(g.su.length)x+=` (${g.su.map(([t,n])=>`${n} ${t.toLowerCase()}`).join(' · ')})`;L.push(x)})}
 function rvResumenTxt(dia){
-  const f=rvFechaMsg(dia),A=rvActivas(rvLista('resto',dia)).sort(rvOrd),EVc=rvEvRes(dia),EVr=EVc.filter(e=>!evEsSalon(e)),EVs=EVc.filter(evEsSalon);
-  const AR=[...EVr.map(evComoRes),...A],AS=EVs.map(evComoRes),AT=[...AR,...AS],ps=X=>X.reduce((s,r)=>s+num(r.personas),0);
-  const restN=rvL().n,L=[`*Resumen ${restN} · ${f}*`];
-  // 1) Restaurante (reservas + eventos que se hacen en el restaurante)
-  L.push('',`*━━ ${rvLoc()==='mara'?'🌙 MARA':'☀️ '+restN.toUpperCase()} (restaurante) ━━*`,`${A.length} reserva${A.length===1?'':'s'}${EVr.length?` + ${EVr.length} evento${EVr.length===1?'':'s'}`:''} · *${ps(AR)} personas*`);
-  if(AR.length)rvGruposTxt(L,rvGruposDe(AR),'');else L.push('Sin reservas.');
-  {const nt=AR.filter(r=>String(r.nota||'').trim());if(nt.length){L.push('_Notas:_');nt.forEach(r=>L.push(`   ${r.hora?rvHora(r.hora)+' · ':''}${r.nombre} (${r.personas}): ${String(r.nota).trim()}`))}}
-  {const mx=A.filter(r=>!rvSolo(r)&&rvDietTxt(r));if(mx.length){L.push('_Restricciones (menús mezclados):_');mx.forEach(r=>L.push(`   ${r.nombre.split(' ')[0]} (${rvMenuStr(r)}): ${rvDietTxt(r)}`))}}
-  // 2) Salones (Chiquita y Falucho)
-  const Ssal=rvEventos(dia).filter(evEsSalon);
-  L.push('','*━━ 🏛️ SALONES (Chiquita y Falucho) ━━*');
-  if(Ssal.length){const G={};Ssal.forEach(e=>(G[e.sector||'Sin sector']=G[e.sector||'Sin sector']||[]).push(e));Object.entries(G).forEach(([sec,X])=>{L.push(`*${sec}:*`);X.forEach(e=>L.push(`   ${rvEvTxt(e)}${e.estado==='confirmado'?'':' (a confirmar)'}`))});
-    L.push(`Confirmados: *${ps(AS)} personas*`);if(AS.length)rvGruposTxt(L,rvGruposDe(AS),'')}
-  else L.push('Sin eventos.');
-  // 3) Total
-  L.push('','*━━ TOTAL DEL DÍA ━━*',`*${ps(AT)} personas* (${ps(AR)} restaurante + ${ps(AS)} salones)`);
-  if(AT.length)rvGruposTxt(L,rvGruposDe(AT),'');
-  const tot=RV_DIET.map(([k,i,t])=>[i,t,A.reduce((s,r)=>s+num(r[k]),0)]).filter(x=>x[2]);
-  if(tot.length)L.push('','*Total restricciones:* '+tot.map(([i,t,n])=>`${n} ${t.toLowerCase().replace('tacc','TACC')}`).join(' · '));
+  const f=rvFechaMsg(dia),A=rvActivas(rvLista('resto',dia)).sort(rvOrd),EVc=rvEvRes(dia),EVr=EVc.filter(e=>!evEsSalon(e));
+  const AR=[...EVr.map(evComoRes),...A],ps=X=>X.reduce((s,r)=>s+num(r.personas),0),restN=rvL().n,L=[`_${f}_`,''];
+  // Restaurante
+  L.push(`*${restN} - ${ps(AR)}*`);if(AR.length)rvMenusTxt(L,AR);else L.push('sin reservas');
+  {const tot=RV_DIET.map(([k,i,t])=>[t,A.reduce((s,r)=>s+num(r[k]),0)]).filter(x=>x[1]);if(tot.length)L.push(tot.map(([t,n])=>`${n} ${t.toLowerCase().replace('tacc','TACC')}`).join(' · '))}
+  {const nt=AR.filter(r=>String(r.nota||'').trim());if(nt.length){L.push('');nt.forEach(r=>L.push(`• ${r.nombre.replace(/ \(evento.*\)$/,'')} (${r.personas}): ${String(r.nota).trim()}`))}}
+  // Salones
+  let totSal=0;
+  rvEventos(dia).filter(evEsSalon).forEach(e=>{const pax=evPers(e),conf=e.estado==='confirmado';if(conf)totSal+=pax;
+    L.push('',`*${e.sector}:*${conf?'':' _(a confirmar)_'}`);const nom=String(e.titulo||e.cliente||'').trim();if(nom)L.push(nom);
+    L.push(pax?`${pax} pax`:'pax sin cargar');L.push(String(e.menuTipo||e.plNombre||'').trim()||'menú sin cargar');if(e.hora)L.push(/hs|:/.test(e.hora)?e.hora:e.hora+' hs');
+    [e.nota,obsLimpia(e.obs)].filter(x=>String(x||'').trim()).forEach(x=>L.push(String(x).trim()))});
+  if(totSal)L.push('',`*Total del día: ${ps(AR)+totSal} pax*`);
   return L.join('\n');
 }
 function vRvLista(){
@@ -3429,7 +3427,7 @@ function subscribe(){
 }
 try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')}catch(e){}
 // Versión de la app: si se publica una nueva, aparece el aviso para actualizar
-const APP_V='2026.12.04r';
+const APP_V='2026.12.04s';
 async function chequearVersion(){
   try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const APP_V='([^']+)'/);
     if(m&&m[1]!==APP_V&&!document.querySelector('#nuevaV')){const d=document.createElement('button');d.id='nuevaV';d.dataset.act='recargar';d.innerHTML='✨ Hay una versión nueva de la app · <b>Actualizar</b>';document.body.appendChild(d)}}catch(e){}
