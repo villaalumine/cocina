@@ -659,7 +659,7 @@ const canListas=()=>S.owner||['Administración','Encargado/a','Recepción','Port
 // Gerentes y jefe/a de cocina: ven reservas y eventos, pero no cargan ni modifican
 const resSoloVer=()=>!S.owner&&['Gerente','Jefe/a de cocina','Portera'].includes(me()?.rol);
 const RO_OK=/^(rvListaEd|rvListaOk|evListaEd|evListaOk|rvCamareros|rvCerrar|rvCompCerrar|rvComps|rvCopiarInfo|rvCopiarRes|rvDia|rvListaPDF|rvLoc|rvLocSalir|rvLstRes|rvResumen|rvShare|rvTipo|rvVer|rvVerC|rvVerLista|mpAbrir|mpZoom|mpCompartir|calDia|calM|calPerd|evOpLista|evOpListaWA|evOpObs|evOpPDF|evVer|evListaCopiar|evListaWA)$/;
-const roBloq=a=>/^(rv|mp|ev|cal)[A-Z]/.test(a)&&!RO_OK.test(a);
+const roBloq=a=>(/^(rv|mp|ev|cal)[A-Z]/.test(a)&&!RO_OK.test(a))||(esPortera()&&/^(mpCompartir|rvListaPDF|evOpListaWA|rvShare|rvCopiarRes|rvCopiarInfo)$/.test(a));
 const canRes=()=>S.owner||RES_ROLES.includes(me()?.rol);
 const canResEd=()=>S.owner||['Administración','Encargado/a','Recepción'].includes(me()?.rol);
 const esRecep=()=>!S.owner&&me()?.rol==='Recepción';
@@ -933,7 +933,7 @@ async function mpAccion(a,b,id){const M=S.plano?.mesas||[],m=M.find(x=>x.id===([
     if(sen)await mpSentar(sen,m);mpGuardar(true);render(true);return}
 }
 // Tocar y arrastrar mesas
-document.addEventListener('pointerdown',e=>{const g=e.target.closest?.('[data-plm]');if(!g||!S.rvPlano)return;const svg=$('#mpSvg');if(!svg)return;
+document.addEventListener('pointerdown',e=>{const g=e.target.closest?.('[data-plm]');if(!g||!S.rvPlano||resSoloVer())return;const svg=$('#mpSvg');if(!svg)return;
   const m=(S.plano?.mesas||[]).find(x=>x.id===g.dataset.plm);if(!m)return;const pt=ev=>{const p=svg.createSVGPoint();p.x=ev.clientX;p.y=ev.clientY;return p.matrixTransform(svg.getScreenCTM().inverse())};
   const p0=pt(e),x0=m.x,y0=m.y;let movio=false;
   if(S.mpMover){e.preventDefault();S.mpDrag=true;g.setPointerCapture?.(e.pointerId)}
@@ -1343,6 +1343,7 @@ async function rvCamarerosPDF(dia){
       N.forEach((n,i)=>{const c=i%cols,f=Math.floor(i/cols),x=M+c*cw,yy=y+f*6.5;pdf.setDrawColor(120);pdf.rect(x,yy-3.4,3.8,3.8);pdf.text(lim(`${i+1}. ${n}`).slice(0,48),x+5.5,yy)});
       y+=filas*6.5+1;pdf.setDrawColor(200);pdf.line(M,y,W-M,y);y+=6});
   }
+  if(esPortera()){await vistaPDF(pdf,'','📋 Planilla para camareros',true);return}
   await guardarPDF(pdf,`Reservas ${rvL().n} ${dia}.pdf`);
 }
 const SECT_ORD=['Villa Aluminé','Salón Falucho','Chiquita','Mara'];
@@ -1432,7 +1433,7 @@ function vReservas(){
   <div class="rv-res"><span><b>${A.length}</b> ${T==='vip'?'mesa'+(A.length===1?'':'s'):'reserva'+(A.length===1?'':'s')}</span>${EV.length?`<span><b>${EV.length}</b> evento${EV.length===1?'':'s'}</span>`:''}<span><b>${pers}</b> personas</span>${pend?`<span class="rv-pend"><b>${pend}</b> por confirmar</span>`:A.length?'<span class="rv-allok">Todo confirmado ✓</span>':''}${T==='vip'&&tot&&canResCfg()?`<span>Mesas <b>${money(tot)}</b> · ganancia <b>${money(gan)}</b></span>`:''}</div>
   ${rvEvHTML(dia)}
   ${menus||diets?`<button class="rv-cocina" data-act="rvResumen"><h4>Resumen de reservas <small>(personas) · tocá para ver el detalle ›</small></h4>${menus?`<div class="rs-g">${menus}</div>`:''}${diets?`<div class="rs-d">${diets}</div>`:''}${(()=>{const nt=AR.filter(r=>String(r.nota||'').trim());return nt.length?`<div class="rs-d rv-nota" style="margin-top:6px"><b>Notas:</b> ${nt.map(r=>`${esc(r.nombre.split(' ')[0])}: ${esc(String(r.nota).trim())}`).join(' · ')}</div>`:''})()}</button>`:''}
-  ${T==='resto'&&(rvActivas(rvLista('resto',dia)).length||rvEventos(dia).length)?`<button class="rv-exp pri" data-act="rvCamareros">Planilla para camareros (PDF)</button>`:''}${T==='resto'&&canResEd()?`<button class="rv-exp" data-act="mpAbrir">Plano de mesas</button>`:''}${rvActivas([...rvLista('resto',dia),...rvLista('vip',dia),...rvLista('an',dia)]).length||(T==='resto'&&rvEvListas(dia).length)?`<button class="rv-exp" data-act="rvVerLista">Ver lista de ingreso</button>`:''}
+  ${T==='resto'&&(rvActivas(rvLista('resto',dia)).length||rvEventos(dia).length)?`<button class="rv-exp pri" data-act="rvCamareros">Planilla para camareros (PDF)</button>`:''}${T==='resto'&&(canResEd()||esPortera())?`<button class="rv-exp" data-act="mpAbrir">Plano de mesas</button>`:''}${rvActivas([...rvLista('resto',dia),...rvLista('vip',dia),...rvLista('an',dia)]).length||(T==='resto'&&rvEvListas(dia).length)?`<button class="rv-exp" data-act="rvVerLista">Ver lista de ingreso</button>`:''}
   ${EV.map(rvEvCard).join('')}${L.length?L.map(rvCard).join(''):EV.length?'':`<p class="empty">No hay ${T==='vip'?'mesas vendidas':'reservas'}${T==='an'?' para Año Nuevo todavía':' para este día'}.</p>`}
   ${dia<hoy?'':`<button class="rv-add" data-act="rvNueva" ${canResEd()?'':'hidden'}>+ Agregar ${T==='vip'?'mesa':'reserva'} para ${esc(rvDiaTxt(dia).toLowerCase())}</button>`}`;
 }
@@ -2029,15 +2030,15 @@ async function evOpPDF(e){
 let pdfjsP=null;
 function cargarPdfJs(){return pdfjsP||(pdfjsP=import('https://cdn.jsdelivr.net/npm/pdfjs-dist@4.4.168/build/pdf.min.mjs').then(m=>{m.GlobalWorkerOptions.workerSrc='https://cdn.jsdelivr.net/npm/pdfjs-dist@4.4.168/build/pdf.worker.min.mjs';return m}).catch(e=>{pdfjsP=null;throw e}))}
 // Vista previa de un PDF (dibujado como imagen, anda en cualquier celular) con botón para descargarlo
-async function vistaPDF(pdf,nombre,titulo){
+async function vistaPDF(pdf,nombre,titulo,sinBajar){
   S.vistaPDF={pdf,nombre};
   $('#sheet').innerHTML=`<div class="sheet pe-vista"><div><div class="row" style="justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px"><h3 style="margin:0">${esc(titulo||'Vista previa')}</h3><button data-act="closeSheet">Cerrar</button></div>
   <div class="pe-vista-box" id="vistaPDFbox" style="background:#e9e6e0;padding:8px"><p class="meta" style="padding:20px;text-align:center">Armando la vista previa…</p></div>
-  <div class="row" style="gap:8px;margin-top:12px"><button class="pri" style="flex:1" data-act="vistaPDFbajar">📄 Descargar PDF</button><button style="flex:1" data-act="closeSheet">Cerrar</button></div></div></div>`;
+  <div class="row" style="gap:8px;margin-top:12px">${sinBajar?'':'<button class="pri" style="flex:1" data-act="vistaPDFbajar">📄 Descargar PDF</button>'}<button style="flex:1" data-act="closeSheet">Cerrar</button></div></div></div>`;
   const box=$('#vistaPDFbox');
   try{const lib=await cargarPdfJs(),doc=await lib.getDocument({data:pdf.output('arraybuffer')}).promise;box.innerHTML='';
     for(let i=1;i<=doc.numPages;i++){const pg=await doc.getPage(i),vp0=pg.getViewport({scale:1}),sc=Math.min(3,(box.clientWidth*2||800)/vp0.width),vp=pg.getViewport({scale:sc}),cv=document.createElement('canvas');cv.width=vp.width;cv.height=vp.height;cv.style.cssText='width:100%;display:block;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.2);margin-bottom:8px';box.appendChild(cv);await pg.render({canvasContext:cv.getContext('2d'),viewport:vp}).promise}}
-  catch(er){console.warn('vista pdf',er);if(box)box.innerHTML=`<iframe src="${URL.createObjectURL(pdf.output('blob'))}" style="width:100%;height:65vh;border:0;background:#fff" title="Vista previa"></iframe>`}}
+  catch(er){console.warn('vista pdf',er);if(sinBajar){if(box)box.innerHTML='<p class="meta" style="padding:20px">No se pudo mostrar la vista previa. Probá de nuevo.</p>';return}if(box)box.innerHTML=`<iframe src="${URL.createObjectURL(pdf.output('blob'))}" style="width:100%;height:65vh;border:0;background:#fff" title="Vista previa"></iframe>`}}
 function evOpLista(e){const L=evListaN(e);
   $('#sheet').innerHTML=`<div class="sheet" data-act="closeSheet"><div><h3>👥 Lista de invitados (${L.length})</h3><p class="meta">${esc(e.cliente||'')} · ${esc(fEv(e.fecha))}${e.sector?' · '+esc(e.sector):''}</p><ol class="ev-op-l">${L.map(n=>`<li>${esc(n)}</li>`).join('')}</ol>
   <div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap">${canListas()&&evListaEditable(e)?`<button class="pri" style="flex:1" data-act="evListaEd" data-id="${esc(e.id)}">✏️ ${L.length?'Editar lista':'Cargar lista'}</button>`:''}${L.length?`<button style="flex:1" data-act="evOpListaWA" data-id="${esc(e.id)}">📤 Compartir</button>`:''}<button style="flex:1" data-act="closeSheet">Cerrar</button></div></div></div>`}
@@ -3161,7 +3162,7 @@ document.addEventListener('click',e=>{
   if(/^(pe|pl)[A-Z]/.test(a)||/^ev(AdicAdd|ListaCopiar|ListaWA)$/.test(a)){peAccion(a,b,id);return}
   if(a==='calDia'){S.calDia=id;render(true);return}
   if(a==='evOpPDF'){const e=evBusca(id);if(!e)return;const t0=b.textContent;b.textContent='Armando PDF…';evOpPDF(e).then(({pdf,nombre})=>vistaPDF(pdf,nombre,'📄 PDF operativo')).catch(er=>{console.error(er);S.note='No se pudo armar el PDF.';render(true)}).finally(()=>{b.textContent=t0});return}
-  if(a==='vistaPDFbajar'){const v=S.vistaPDF;if(v)guardarPDF(v.pdf,v.nombre);return}
+  if(a==='vistaPDFbajar'){if(esPortera())return;const v=S.vistaPDF;if(v)guardarPDF(v.pdf,v.nombre);return}
   if(a==='evOpObs'){const e=evBusca(id);if(!e)return;const ob=obsLimpia(e.obs);$('#sheet').innerHTML=`<div class="sheet" data-act="closeSheet"><div><h3>📝 Observaciones</h3><p class="meta">${esc(e.cliente||'')} · ${esc(fEv(e.fecha))}${e.sector?' · '+esc(e.sector):''}${e.invitados?' · '+esc(e.invitados)+' invitados':''}</p><div class="pe-obs" style="font-size:16px;padding:12px 14px;margin-top:10px">${esc(ob)||'No hay observaciones.'}</div><button style="width:100%;margin-top:14px" data-act="closeSheet">Cerrar</button></div></div>`;return}
   if(a==='sdLoc'){S.sdLoc=id;render(true);scrollTo(0,0);return}
   if(a==='sdAtras'){S.sdLoc=null;render(true);scrollTo(0,0);return}
@@ -3391,7 +3392,7 @@ function subscribe(){
 }
 try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')}catch(e){}
 // Versión de la app: si se publica una nueva, aparece el aviso para actualizar
-const APP_V='2026.12.04j';
+const APP_V='2026.12.04k';
 async function chequearVersion(){
   try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const APP_V='([^']+)'/);
     if(m&&m[1]!==APP_V&&!document.querySelector('#nuevaV')){const d=document.createElement('button');d.id='nuevaV';d.dataset.act='recargar';d.innerHTML='✨ Hay una versión nueva de la app · <b>Actualizar</b>';document.body.appendChild(d)}}catch(e){}
