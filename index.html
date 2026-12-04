@@ -1033,7 +1033,7 @@ function vStaff(){ensureStaff();const k=S.sdLoc;
   const L=sdL(k),t=(SD_LOC.find(x=>x[0]===k)||[])[2],nok=L.filter(x=>x.ok).length;
   return `<div class="sd-cab"><img src="rrpp/staff-day-logo.jpg" alt="Staff Day"></div><div class="head"><div><h2>Lista ${esc(t)}</h2><p class="sub">${L.length} invitado${L.length===1?'':'s'} · <b>${nok} confirmado${nok===1?'':'s'}</b>${L.length-nok?` · ${L.length-nok} sin confirmar`:''}</p></div></div>
   <div class="panel"><div class="row" style="gap:8px;flex-wrap:wrap"><input id="sdN" placeholder="Nombre y apellido" style="flex:2 1 180px" autocomplete="off"><input id="sdA" placeholder="Área / puesto (opcional)" style="flex:1 1 140px" autocomplete="off"><button class="pri" data-act="sdAdd" data-id="${k}">+ Agregar</button></div></div>
-  ${L.length?`<div class="panel" style="padding:4px 14px">${L.map((x,i)=>`<div class="sd-row"><span class="sd-i">${i+1}</span><span style="flex:1;min-width:0"><b>${esc(x.n)}</b>${x.a?`<small class="meta" style="display:block">${esc(x.a)}</small>`:''}</span><button class="rv-ch ${x.ok?'ok':''}" data-act="sdOk" data-id="${k}" data-i="${x.id}">${x.ok?'✓ Confirmado':'Confirmar'}</button><button class="rv-ch del" data-act="sdDel" data-id="${k}" data-i="${x.id}" aria-label="Quitar ${esc(x.n)}">✕</button></div>`).join('')}</div>
+  ${L.length?`<div class="panel" style="padding:4px 14px">${L.map((x,i)=>`<div class="sd-row"><span class="sd-i">${i+1}</span><span style="flex:1;min-width:0"><b>${esc(x.n)}</b>${x.a?`<small class="meta" style="display:block">${esc(x.a)}</small>`:''}</span><button class="rv-ch ${x.ok?'ok':''}" data-act="sdOk" data-id="${k}" data-i="${x.id}">${x.ok?'✓ Confirmado':'Confirmar'}</button><button class="rv-ch" data-act="sdEd" data-id="${k}" data-i="${x.id}" aria-label="Editar ${esc(x.n)}">✏️</button><button class="rv-ch del" data-act="sdDel" data-id="${k}" data-i="${x.id}" aria-label="Quitar ${esc(x.n)}">✕</button></div>`).join('')}</div>
   <button class="pri" style="width:100%;margin-top:10px" data-act="sdWA" data-id="${k}">📤 Compartir lista</button>`:'<p class="empty">Todavía no hay nadie en la lista. Agregá el primero arriba.</p>'}`}
 function vRrpp(){ensureRrpp();
   if(S.graf)return vGraf();
@@ -3226,6 +3226,10 @@ document.addEventListener('click',e=>{
     if(L.some(x=>x.n.toLowerCase()===n.toLowerCase())){toast('Ya está en la lista.');return}
     sdGuardar(id,[...L,{id:randId().slice(0,8),n,...(ar?{a:ar}:{}),ok:false,por:S.uid,t:Date.now()}]);setTimeout(()=>{const i=$('#sdN');if(i){i.value='';i.focus()}},0);return}
   if(a==='sdOk'){const L=sdL(id).map(x=>x.id===b.dataset.i?{...x,ok:!x.ok,okPor:S.uid,okT:Date.now()}:x);sdGuardar(id,L);return}
+  if(a==='sdEd'){const x=sdL(id).find(y=>y.id===b.dataset.i);if(!x)return;$('#sheet').innerHTML=`<div class="sheet"><div><h3>Editar invitado</h3><label for="sd-en">Nombre y apellido</label><input id="sd-en" value="${esc(x.n)}" autocomplete="off"><label for="sd-ea" style="margin-top:10px">Área / puesto (opcional)</label><input id="sd-ea" value="${esc(x.a||'')}" autocomplete="off"><div class="row" style="gap:8px;margin-top:12px"><button class="pri" style="flex:1" data-act="sdEdOk" data-id="${id}" data-i="${x.id}">Guardar</button><button style="flex:1" data-act="closeSheet">Cancelar</button></div></div></div>`;setTimeout(()=>$('#sd-en')?.focus(),50);return}
+  if(a==='sdEdOk'){const n=String($('#sd-en')?.value||'').trim(),ar=String($('#sd-ea')?.value||'').trim();if(!n){$('#sd-en')?.focus();return}
+    if(sdL(id).some(y=>y.id!==b.dataset.i&&y.n.toLowerCase()===n.toLowerCase())){toast('Ese nombre ya está en la lista.');return}
+    $('#sheet').innerHTML='';sdGuardar(id,((S.sd||{})[id]||[]).map(y=>y.id===b.dataset.i?(({a:_,...r})=>({...r,n,...(ar?{a:ar}:{}),edT:Date.now(),edPor:S.uid}))(y):y));toast('Guardado.');return}
   if(a==='sdDel'){const x=sdL(id).find(y=>y.id===b.dataset.i);if(!x||!confirm(`¿Sacar a ${x.n} de la lista?`))return;sdGuardar(id,sdL(id).filter(y=>y.id!==x.id));return}
   if(a==='sdPDF'){const t0=b.textContent;b.textContent='Armando PDF…';sdPDF().then(pdf=>vistaPDF(pdf,'Staff Day - listas.pdf','📄 Listas Staff Day')).catch(er=>{console.error(er);alert('No se pudo armar el PDF.')}).finally(()=>{b.textContent=t0});return}
   if(a==='sdWA'){const t=sdTxt(id);marcarVolver();(navigator.share?navigator.share({text:t}).catch(()=>{}):Promise.resolve(abrirWA('https://wa.me/?text='+encodeURIComponent(t))));return}
@@ -3450,7 +3454,7 @@ function subscribe(){
 }
 try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')}catch(e){}
 // Versión de la app: si se publica una nueva, aparece el aviso para actualizar
-const APP_V='2026.12.04v';
+const APP_V='2026.12.04w';
 async function chequearVersion(){
   try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const APP_V='([^']+)'/);
     if(m&&m[1]!==APP_V&&!document.querySelector('#nuevaV')){const d=document.createElement('button');d.id='nuevaV';d.dataset.act='recargar';d.innerHTML='✨ Hay una versión nueva de la app · <b>Actualizar</b>';document.body.appendChild(d)}}catch(e){}
