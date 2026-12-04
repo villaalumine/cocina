@@ -216,6 +216,11 @@ body[data-sec=villa] .top .out,body[data-sec=mara] .top .out{color:inherit;borde
 .rr-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}.rr-card{display:flex;flex-direction:column;gap:6px}.rr-main{display:flex;flex-direction:column;gap:6px;padding:6px;text-align:left;align-items:stretch}.rr-main img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:8px;display:block}.rr-noimg{display:flex;align-items:center;justify-content:center;aspect-ratio:3/4;font-size:40px;background:rgba(0,0,0,.05);border-radius:8px}.rr-main b{font-size:15px;line-height:1.2}.rr-send{font-size:14px;padding:8px 6px}.rr-ord{gap:6px;flex-wrap:nowrap}.rr-ord button{flex:1;padding:6px 4px;min-height:36px;font-size:13px;white-space:nowrap}.rr-ord button:last-child{flex:2}
 .pe-seg{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}.pe-seg button{flex:1 1 auto;min-height:40px;padding:6px 10px;font-size:14px}.pe-seg .pe-e.on{color:#fff;border-color:transparent}.pe-seg .pe-confirmado.on{background:#1f7a3a}.pe-seg .pe-espera.on{background:#f2b400;color:#17130f}.pe-seg .pe-perdido.on{background:#6b7280}
 .rl-exp{display:block;width:100%;margin-top:10px;padding:10px;border-radius:10px;font-weight:700}
+.cj-pos{border:1px solid #e7e0d4;border-radius:12px;padding:8px 10px;margin-bottom:8px}.cj-pos label{display:block}
+.cj-foto{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:6px}.cj-fup{display:inline-block;cursor:pointer;padding:7px 12px;border:1px dashed #a17a57;border-radius:10px;font-size:14px;font-weight:600;color:#7a5a3c;background:#fbf7f1}
+.cj-it{border:1px solid #e7e0d4;border-radius:12px;padding:8px 10px;margin-bottom:8px}.cj-mini{flex:1;display:flex;flex-direction:column;font-size:13px;min-width:0}.cj-mini b{font-size:16px;margin-top:6px}
+.ch-saldo{text-align:center}.ch-saldo small{display:block;color:#6b7280}.ch-saldo>b{display:block;font-size:34px;margin:4px 0}.ch-baja{border:2px solid #b42318}.ch-baja>b{color:#b42318}.ch-ped{color:#1f7a3a;font-weight:600;margin:10px 0 0}
+.ch-mv{align-items:flex-start;padding:8px 0;border-bottom:1px solid #f0ebe3}.cons-soc{display:flex;width:100%;justify-content:space-between;align-items:center;gap:8px;background:none;border:0;padding:4px 0;text-align:left;flex-wrap:wrap}.cons-it{margin-bottom:10px}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
 <header class="top"><button class="brand" id="brand" data-act="inicio" aria-label="Volver al inicio"><span class="back" hidden>‹</span><img id="brandImg" alt="" hidden><span id="brandTxt" style="display:inline-flex;align-items:center;gap:8px;white-space:nowrap"><img src="icon.png?v=4" alt="" style="width:30px;height:30px;border-radius:8px;flex:none;display:block">Aluma Gestión</span></button><div class="sp"></div><span class="who" id="who"></span><button class="av" id="perfilBtn" data-act="perfil" aria-label="Mi perfil" hidden style="width:40px;height:40px;font-size:17px"></button><select id="localSel" aria-label="Local"></select><a class="out sop" id="soporte" hidden target="_blank" rel="noopener" aria-label="Soporte por WhatsApp">Soporte</a><button class="out" id="salir" hidden>Salir</button></header>
 <nav class="tabs" id="tabs" hidden><a href="#panel" data-v="panel">Panel</a><a href="#pedir" data-v="pedir">Pedir</a><a href="#solicitudes" data-v="solicitudes">Solicitudes<span class="tabn" id="solN" hidden></span></a><a href="#pedidos" data-v="pedidos">Pedidos</a><a href="#stock" data-v="stock">Stock</a><a href="#catalogo" data-v="catalogo">Catálogo</a><a href="#equipo" data-v="equipo" id="tabEquipo" hidden>Equipo</a></nav>
@@ -353,7 +358,7 @@ function accesos(nPend){
   const MVB=['movs','📥','Movimientos',(()=>{if(!canMovs())return '';ensureMovs();const n=(S.movs||[]).filter(m=>!m.revisado).length;return n?`${n} para revisar`:'Pagos, señas y cambios'})()];
   const CJB=['cajas','💰','Cajas diarias','Villa y Mara'];
   if(esPortera())return `<div class="accesos">${[RB,EB].map(([v,i,t,n])=>`<a class="acc2" href="#${v}"><span class="ai">${i}</span><b>${t}</b>${n?`<small>${n}</small>`:''}</a>`).join('')}</div>`;
-  const B=[...(canMovs()?[MVB]:[]),...(canCajaVer()&&(!esAdm()||soloVer())?[CJB]:[]),...(canRes()?[RB]:[]),...(canEv()?[EB]:[]),...(canPresup()?[PB]:[]),...(canGift()?[GB]:[]),...(canRRPP()?[RPB]:[]),...(canStaff()?[['staff','img:rrpp/staff-day-logo.jpg','Staff Day','Lista de invitados']]:[]),...(soloVer()?[]:[['ped','📦','Pedidos',nPend?`${nPend} por recibir`:''],L<=2?['avisos','🔔','Solicitudes',nav?`${nav} pendiente${nav>1?'s':''}`:'Todo al día']:['solicitudes','📥','Solicitudes',ns?`${ns} pendiente${ns>1?'s':''}`:'']]),
+  const B=[...(canMovs()?[MVB]:[]),...(canCajaVer()&&(!esAdm()||soloVer())?[CJB]:[]),...(canRes()?[RB]:[]),...(canEv()?[EB]:[]),...(canPresup()?[PB]:[]),...(canGift()?[GB]:[]),...(canRRPP()?[RPB]:[]),...(canCons()&&!S.owner?[['consumos','🥂','Consumos','Socios']]:[]),...(canStaff()?[['staff','img:rrpp/staff-day-logo.jpg','Staff Day','Lista de invitados']]:[]),...(soloVer()?[]:[['ped','📦','Pedidos',nPend?`${nPend} por recibir`:''],L<=2?['avisos','🔔','Solicitudes',nav?`${nav} pendiente${nav>1?'s':''}`:'Todo al día']:['solicitudes','📥','Solicitudes',ns?`${ns} pendiente${ns>1?'s':''}`:'']]),
     ...(esAdm()&&!soloVer()?[['admin','🏢','Administración','']]:soloVer()?[]:L<=3?[['stock','📊','Stock',''],['catalogo','📒','Catálogo','']]:[]),...(canMant()?[MB]:[]),...(S.owner?[['equipo','👥','Equipo','']]:[])];
   return `<div class="accesos">${B.map(([v,i,t,n])=>String(i).startsWith('img:')?`<a class="acc2 acc-img" href="#${v}"><img src="${i.slice(4)}" alt="${esc(t)}"><b>${t}</b>${n?`<small>${n}</small>`:''}</a>`:`<a class="acc2" href="#${v}"><span class="ai">${i}</span><b>${t}</b>${n?`<small>${n}</small>`:''}</a>`).join('')}</div>`;
 }
@@ -618,7 +623,7 @@ async function mantEstado(id,estado,nota){
   if(estado==='curso')pushUids([x.por].filter(u=>u&&u!==S.uid),`🔨 Empezaron un trabajo · ${locName(x.local)}`,`${x.titulo}\n${nameOf(S.uid)} ya está en eso.`,'#mant');
 }
 const canRec=()=>S.owner||UNI_ROLES.includes(me()?.rol);
-const esAdm=()=>canRec(),ADMIN_V=['cajas','cartas','ventas','stock','catalogo','recetario','copia'];
+const esAdm=()=>canRec(),ADMIN_V=['cajas','consumos','cartas','ventas','stock','catalogo','recetario','copia'];
 function avisosData(){
   const loc=listLoc(),ps=S.pedidos.filter(inLocal),corte=Date.now()-30*864e5,G=[];
   const sp=solsPend(loc).length,sinEnv=ps.filter(p=>p.estado==='pendiente').length,esp=ps.filter(p=>p.estado==='enviado').length,
@@ -1327,8 +1332,8 @@ async function gcAccion(a,b,id){
       movLog({origen:'gift',cat:'gift',col:'giftcards',ref:id,codigo:g.codigo,nombre:`${g.codigo} · ${g.para||''}`,monto:m,forma:`${f} · ${g.iva?'con':'sin'} factura`,comp:!!ch.pagos[ch.pagos.length-1].comp,local:'villa',detalle:`Gift card ${GC_TIPO[tipo]||'pago'}${usd?` · US$ ${Math.round(u).toLocaleString('es-AR')} a ${money(tc)}`:''} · ${gcOpc(g)[1]} ${num(g.personas)} pers.`});
       gcReciboSheet(id,P.length-1,primero)}
     catch(er){console.error(er);alert(errMsg(er));b.disabled=false;b.textContent='✓ Confirmar pago'}return}
-  if(a==='gcUsar'){const g=S.gifts.find(x=>x.id===id);if(gcEst(g)!=='confirmada'){alert('Esta gift card todavía no está pagada. Confirmá el pago antes de marcarla como usada.');return}if(!confirm(`¿Marcar la gift card ${g.codigo} de ${g.para} como usada? Ya no se va a poder usar de nuevo.`))return;await updateDoc(doc(db,'giftcards',id),{usada:true,usadaT:Date.now(),usadaPor:S.uid});mvCambio({cat:'gift',col:'giftcards',ref:id,nombre:`${g.codigo} · ${g.para||''}`,detalle:'La marcó como usada'});$('#sheet').innerHTML='';toast(`${g.codigo} marcada como usada.`);return}
-  if(a==='gcDesusar'){await updateDoc(doc(db,'giftcards',id),{usada:false,usadaT:null,usadaPor:null});{const g=S.gifts.find(x=>x.id===id);if(g)mvCambio({cat:'gift',col:'giftcards',ref:id,nombre:`${g.codigo} · ${g.para||''}`,detalle:'La volvió a vigente (no se usó)'})}gcVerSheet(id);return}
+  if(a==='gcUsar'){const g=S.gifts.find(x=>x.id===id);if(gcEst(g)!=='confirmada'){alert('Esta gift card todavía no está pagada. Confirmá el pago antes de marcarla como usada.');return}if(!confirm(`¿Marcar la gift card ${g.codigo} de ${g.para} como usada? Ya no se va a poder usar de nuevo.`))return;await updateDoc(doc(db,'giftcards',id),{usada:true,usadaT:Date.now(),usadaPor:S.uid});setDoc(doc(db,'cajas','gift_'+id),{tipo:'gift',local:'villa',fecha:cjJornada(),monto:gcTotal(g),codigo:g.codigo||'',para:g.para||'',opcion:gcOpc(g)[1],gid:id,t:Date.now(),por:S.uid}).catch(er=>console.warn('gift caja',er));mvCambio({cat:'gift',col:'giftcards',ref:id,nombre:`${g.codigo} · ${g.para||''}`,detalle:'La marcó como usada'});$('#sheet').innerHTML='';toast(`${g.codigo} marcada como usada.`);return}
+  if(a==='gcDesusar'){await updateDoc(doc(db,'giftcards',id),{usada:false,usadaT:null,usadaPor:null});deleteDoc(doc(db,'cajas','gift_'+id)).catch(()=>{});{const g=S.gifts.find(x=>x.id===id);if(g)mvCambio({cat:'gift',col:'giftcards',ref:id,nombre:`${g.codigo} · ${g.para||''}`,detalle:'La volvió a vigente (no se usó)'})}gcVerSheet(id);return}
   if(a==='gcBorrar'){const g=S.gifts.find(x=>x.id===id);if(!g||!confirm(`¿Eliminar la gift card ${g.codigo} de ${g.para}? Se borra para siempre y el código no se vuelve a usar.`))return;await deleteDoc(doc(db,'giftcards',id));mvCambio({cat:'gift',nombre:`${g.codigo} · ${g.para||''}`,detalle:'Eliminó la gift card'});getDocs(query(collection(db,'giftComp'),where('gid','==',id))).then(q=>q.docs.forEach(d=>deleteDoc(d.ref))).catch(()=>{});$('#sheet').innerHTML='';toast('Gift card borrada.');return}
   if(a==='gcMandar'||a==='gcBajar'){const g=S.gifts.find(x=>x.id===id),t=b.textContent;b.disabled=true;b.textContent='Armando…';
     try{const f=await gcArchivo(g),txt=gcMsgCliente(g);
@@ -1501,14 +1506,14 @@ async function mvCambio(o){try{const m={t:Date.now(),por:S.uid,revisado:false,ti
     pushUids([...new Set([...adminUids(),S.ownerUid])].filter(u=>u&&u!==S.uid),`✏️ ${mvCatTxt(o.cat)} · ${o.nombre||''}`,`${o.detalle||''}\nLo hizo ${nameOf(S.uid)}`,'#movs')}
   catch(e){console.warn('mov cambio',e)}}
 async function movLog(o){try{const m={t:Date.now(),por:S.uid,revisado:false,...o};await addDoc(collection(db,'movs'),m);if(o.col&&o.ref)updateDoc(doc(db,o.col,o.ref),{revAdm:null}).catch(()=>{});
-    const tit=o.origen==='caja'?`${o.alerta?'⚠️':'💰'} ${o.nombre} cerrada`:o.anulado?`↩️ Pago desmarcado · ${o.nombre}`:`💵 ${o.origen==='gift'?'Gift card':o.origen==='vip'?'Mesa VIP':o.origen==='evento'?'Pago evento':'Seña'} · ${o.nombre}`;
-    pushUids([...new Set([...adminUids(),S.ownerUid])].filter(u=>u&&u!==S.uid),tit,o.origen==='caja'?`Facturación ${money(o.monto)}\n${o.detalle||''}\nCerró ${nameOf(S.uid)}`:`${o.monto?money(o.monto)+' · ':''}${o.forma||'Sin forma de pago'}${o.comp?' · con comprobante':' · sin comprobante'}\n${o.detalle||''}\nLo cargó ${nameOf(S.uid)}`,'#movs')}
+    const nuevoT=o.origen==='consumo'||o.origen==='chica';const tit=o.origen==='consumo'?`🥂 ${o.nombre}`:o.origen==='chica'?`👛 ${o.nombre}`:o.origen==='caja'?`${o.alerta?'⚠️':'💰'} ${o.nombre} cerrada`:o.anulado?`↩️ Pago desmarcado · ${o.nombre}`:`💵 ${o.origen==='gift'?'Gift card':o.origen==='vip'?'Mesa VIP':o.origen==='evento'?'Pago evento':'Seña'} · ${o.nombre}`;
+    pushUids([...new Set([...adminUids(),S.ownerUid])].filter(u=>u&&u!==S.uid),tit,nuevoT?`${o.monto?money(o.monto)+' · ':''}${o.forma||''}\n${o.detalle||''}\nLo hizo ${nameOf(S.uid)}`:o.origen==='caja'?`Facturación ${money(o.monto)}\n${o.detalle||''}\nCerró ${nameOf(S.uid)}`:`${o.monto?money(o.monto)+' · ':''}${o.forma||'Sin forma de pago'}${o.comp?' · con comprobante':' · sin comprobante'}\n${o.detalle||''}\nLo cargó ${nameOf(S.uid)}`,'#movs')}
   catch(e){console.warn('mov',e)}}
 let mvSub=null;
 function ensureMovs(){if(mvSub||!canMovs())return;const desde=Date.now()-60*864e5;
   mvSub=onSnapshot(query(collection(db,'movs'),where('t','>=',desde)),q=>{S.movs=q.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>b.t-a.t);render()},e=>{console.warn('movs',e);S.movs=[];render()});
   S.subs.push(()=>{mvSub&&mvSub();mvSub=null})}
-const mvIco=m=>m.origen==='caja'?(m.alerta?'⚠️':'💰'):m.anulado?'↩️':m.origen==='evento'?'🎉':m.origen==='gift'?'🎁':m.origen==='vip'?'🥂':'📖';
+const mvIco=m=>m.origen==='consumo'?'🥂':m.origen==='chica'?'👛':m.origen==='caja'?(m.alerta?'⚠️':'💰'):m.anulado?'↩️':m.origen==='evento'?'🎉':m.origen==='gift'?'🎁':m.origen==='vip'?'🥂':'📖';
 function vMovs(){ensureMovs();const F=S.mvF||'pend',C=S.mvC||'todos',M=S.movs||[];
   const enC=m=>C==='todos'||mvCatDe(m)===C,L=M.filter(enC).filter(m=>F==='todos'||(F==='pend'?!m.revisado:m.revisado)),np=M.filter(enC).filter(m=>!m.revisado).length,npC=k=>M.filter(m=>!m.revisado&&(k==='todos'||mvCatDe(m)===k)).length;
   const head=`<div class="head"><div><h2>📥 Movimientos</h2><p class="sub">Pagos, señas y cambios que hace el equipo, para chequear.</p></div>${np&&F!=='rev'?`<button class="btn" data-act="mvTodos">✓ Marcar ${C==='todos'?'todo':'esta solapa'} revisado</button>`:''}</div>
@@ -1518,10 +1523,10 @@ function vMovs(){ensureMovs();const F=S.mvF||'pend',C=S.mvC||'todos',M=S.movs||[
   if(!L.length)return head+`<p class="empty">${F==='pend'?'Nada para revisar. ✓':'No hay movimientos.'}</p>`;
   let last='';return head+L.map(m=>{const dk=dayKey(m.t),sep=dk!==last?`<h3 class="mv-dia">${esc(rvDiaTxt(dk))}</h3>`:'';last=dk;const cb=m.tipoMov==='cambio',ct=mvCatDe(m),ci=(MV_CAT.find(x=>x[0]===ct)||[])[1]||'📖';
     return sep+`<div class="panel mv ${m.revisado?'mv-ok':''}"><div class="mv-t"><span class="mv-i">${cb?'✏️':mvIco(m)}</span><div style="flex:1;min-width:0"><b>${esc(m.nombre||'')}</b>${m.monto?` <b class="mv-m">${money(m.monto)}</b>`:''}
-      <p class="meta" style="margin:2px 0">${esc(hora(m.t))} · ${ci} ${esc(mvCatTxt(ct))} · ${cb?'Cambio':m.origen==='caja'?'Cierre de caja':m.anulado?'Desmarcó el pago':esc(m.forma||'Sin forma de pago')+' · '+(m.comp?'📎 con comprobante':'sin comprobante')}</p>
+      <p class="meta" style="margin:2px 0">${esc(hora(m.t))} · ${ci} ${esc(mvCatTxt(ct))} · ${cb?'Cambio':m.origen==='caja'?'Cierre de caja':m.anulado?'Desmarcó el pago':m.origen==='consumo'||m.origen==='chica'?esc(m.forma||''):esc(m.forma||'Sin forma de pago')+' · '+(m.comp?'📎 con comprobante':'sin comprobante')}</p>
       <p class="meta" style="margin:0">${cb?`<b style="${/diferencia/i.test(m.detalle||'')?'color:#c0141b;text-transform:uppercase;font-size:15px':'color:var(--ink)'}">${esc(m.detalle||'')}</b><br>`:esc(m.detalle||'')+(m.detalle?' · ':'')}${cb?'Lo hizo':'Lo cargó'} ${esc(nameOf(m.por))}</p>
       ${m.revisado?`<p class="meta" style="margin:2px 0 0">✓ Revisado por ${esc(nameOf(m.revPor))} · ${esc(fecha(m.revT))}</p>`:''}</div></div>
-      <div class="row" style="gap:8px;margin-top:8px;flex-wrap:wrap">${m.comp?`<button data-act="mvComp" data-id="${m.id}">📎 Ver comprobante</button>`:''}${m.origen==='caja'?`<button data-act="mvCajaPDF" data-id="${m.id}">📄 PDF</button><button data-act="mvCajaVer" data-id="${m.id}">Ver cajas</button>`:''}${m.col==='pedidos'&&m.ref?`<button data-act="mvPedVer" data-id="${m.id}">📦 Ver pedido</button><button data-act="mvPedComp" data-id="${m.id}">🧾 Ver comprobante</button>`:''}<button class="${m.revisado?'':'pri'}" data-act="mvRev" data-id="${m.id}">${m.revisado?'Volver a pendiente':'✓ Revisado'}</button></div></div>`}).join('')}
+      <div class="row" style="gap:8px;margin-top:8px;flex-wrap:wrap">${m.comp&&m.origen!=='consumo'?`<button data-act="mvComp" data-id="${m.id}">📎 Ver comprobante</button>`:''}${m.origen==='consumo'?`<a class="btn" href="#consumos">🥂 Ver consumos</a>`:''}${m.origen==='chica'?`<button data-act="mvChicaVer" data-id="${m.id}">👛 Ver caja chica</button>`:''}${m.origen==='caja'?`<button data-act="mvCajaPDF" data-id="${m.id}">📄 PDF</button><button data-act="mvCajaVer" data-id="${m.id}">Ver cajas</button>`:''}${m.col==='pedidos'&&m.ref?`<button data-act="mvPedVer" data-id="${m.id}">📦 Ver pedido</button><button data-act="mvPedComp" data-id="${m.id}">🧾 Ver comprobante</button>`:''}<button class="${m.revisado?'':'pri'}" data-act="mvRev" data-id="${m.id}">${m.revisado?'Volver a pendiente':'✓ Revisado'}</button></div></div>`}).join('')}
 // Al revisar, la reserva / gift card / pedido / evento queda marcada como chequeada por administración (si no quedan otros cambios sin revisar de lo mismo)
 function mvRevEntidad(m,v){if(!m.col||!m.ref)return;const otros=(S.movs||[]).some(x=>x.id!==m.id&&x.ref===m.ref&&!x.revisado);
   updateDoc(doc(db,m.col,m.ref),{revAdm:v&&!otros?{t:Date.now(),por:S.uid}:null}).catch(()=>{})}
@@ -1539,6 +1544,7 @@ async function mvAccion(a,b,id){const m=(S.movs||[]).find(x=>x.id===id);
   if(a==='mvRev'){const v=!m.revisado;Object.assign(m,{revisado:v});render(true);await updateDoc(doc(db,'movs',id),{revisado:v,revPor:S.uid,revT:Date.now()});mvRevEntidad(m,v);if(v&&m.por&&m.por!==S.uid)pushUids([m.por],`✓ Administración revisó · ${m.nombre||''}`,`${m.detalle||''}\nRevisó ${nameOf(S.uid)}`,'#panel');if(m.origen==='caja'&&m.ref)updateDoc(doc(db,'cajas',m.ref),{revisado:v,revPor:S.uid,revT:Date.now()}).catch(()=>{});return}
   if(a==='mvTodos'){const C=S.mvC||'todos',P=(S.movs||[]).filter(x=>!x.revisado&&(C==='todos'||mvCatDe(x)===C));if(!confirm(`¿Marcar los ${P.length} movimientos como revisados?`))return;const t=Date.now();await Promise.all(P.map(x=>updateDoc(doc(db,'movs',x.id),{revisado:true,revPor:S.uid,revT:t})));P.forEach(x=>{x.revisado=true;mvRevEntidad(x,true)});toast('Todo revisado.');return}
   if(a==='mvCajaPDF'){b.disabled=true;try{await cjCompartirPDF(m.local,m.fecha)}finally{b.disabled=false}return}
+  if(a==='mvChicaVer'){S.cajaLoc=m.local;S.cajaD=null;S.soc=null;S.chicaOn=true;location.hash='cajas';render(true);return}
   if(a==='mvCajaVer'){S.cajaLoc=m.local;S.cajaF=m.fecha;S.cajaD=null;S.soc=null;location.hash='cajas';return}
   if(a==='mvComp'){if(m.origen==='evento'){peVerComps(m.ref);return}if(m.origen==='gift'){S.gifts=S.gifts||[];if(!S.gifts.find(x=>x.id===m.ref))S.gifts.push({id:m.ref,codigo:m.codigo||'',pagos:[]});gcVerComp(m.ref);return}rvVer(m.ref,m.cid);return}}
 // ===== Pagos de una reserva: puede haber varios (seña en partes, resto, distintas cuentas) =====
@@ -2130,19 +2136,44 @@ const canCajaCarga=()=>S.owner||me()?.rol==='Encargado/a';
 const canCajaVer=()=>S.owner||['Encargado/a','Gerente','Administración'].includes(me()?.rol);
 // Cajas de cada local (como en las planillas de hoy) y medios de pago de cada uno
 const CJ_CAJAS={villa:['Caja 1','Caja 2','Chiquita','Eventos'],mara:['Boletería','Cena','Principal 1','Principal 2','Principal 3','Pecera','Guardarropas','Mesas','Doors Tickets','Parking','Eventos']};
-const CJ_MEDIOS={villa:[['black','Black'],['cred','Crédito'],['deb','Débito'],['cta','Dinero en cuenta (transferencias)']],mara:[['black','Posnet Black'],['tarj','Tarjetas / MP'],['transf','Transferencias / Adm']]};
+// Medios de cobro: una línea por posnet (con foto del cierre de lote) + transferencias. Los campos viejos quedan solo para cajas ya cargadas.
+const CJ_MEDIOS_N=[['bbva','Posnet BBVA'],['clover','Posnet Clover'],['p24','Posnet Pagos 24'],['transf','Transferencias']];
+const CJ_POS=['bbva','clover','p24'];
+const CJ_LEG={villa:[['black','Black'],['cred','Crédito'],['deb','Débito'],['cta','Dinero en cuenta']],mara:[['black','Posnet Black'],['tarj','Tarjetas / MP']]};
+const CJ_MEDIOS={villa:CJ_MEDIOS_N,mara:CJ_MEDIOS_N};
+const cjMedAll=L=>[...CJ_MEDIOS_N,...(CJ_LEG[L]||[])];
+const cjMedVer=(L,C)=>cjMedAll(L).filter(([k])=>CJ_MEDIOS_N.some(x=>x[0]===k)||C.some(c=>num(c[k])));
 const CJ_BILL=[20000,10000,2000,1000,500,200,100,50,20,10];
 const cjJornada=()=>{const d=new Date();if(d.getHours()<9)d.setDate(d.getDate()-1);return dayKey(d.getTime())}; // la noche de Mara cierra pasada la medianoche
-const cjCalc=d=>{const cont=CJ_BILL.reduce((a,v)=>a+v*num(d.bill?.[v]),0),efe=cont-num(d.inicio),med=CJ_MEDIOS[d.local].reduce((a,[k])=>a+num(d[k]),0),
-  cob=(d.cobrar||[]).reduce((a,x)=>a+num(x.m),0),sal=(d.salidas||[]).reduce((a,x)=>a+num(x.m),0),ing=efe+med+cob+sal,
-  dif=d.local==='villa'?(String(d.sisEft??'')!==''||String(d.sisTarj??'')!==''?(efe-num(d.sisEft))+((num(d.cred)+num(d.deb))-num(d.sisTarj)):null):(String(d.sistema??'')!==''?ing-num(d.sistema):null);
-  return {cont,efe,med,cob,sal,ing,dif,difEft:efe-num(d.sisEft),difTarj:num(d.cred)+num(d.deb)-num(d.sisTarj)}};
+const cjCobM=x=>x.tot!=null&&x.tot!==''?Math.max(0,num(x.tot)-num(x.dto)):num(x.m); // a cobrar: total menos descuento
+const cjSisNuevo=d=>['sisTot','sisFB','sisFA','sisPre'].some(f=>String(d[f]??'')!=='');
+const cjCalc=d=>{const cont=CJ_BILL.reduce((a,v)=>a+v*num(d.bill?.[v]),0),efe=cont-num(d.inicio),med=cjMedAll(d.local).reduce((a,[k])=>a+num(d[k]),0),
+  cob=(d.cobrar||[]).reduce((a,x)=>a+cjCobM(x),0),sal=(d.salidas||[]).reduce((a,x)=>a+num(x.m),0),ev=(d.evAuto||[]).reduce((a,x)=>a+num(x.m),0),cons=(d.consumos||[]).reduce((a,x)=>a+num(x.m),0),ing=efe+med+cob+sal+ev;
+  let dif=null,difEft=null,difTarj=null;
+  // Diferencia efectivo = (efectivo + Pagos 24) − preticket · Diferencia crédito y débito = (Clover + BBVA) − (factura B + factura A). Negativo = falta plata.
+  if(cjSisNuevo(d)){difEft=efe+num(d.p24)-num(d.sisPre);difTarj=num(d.clover)+num(d.bbva)-(num(d.sisFB)+num(d.sisFA));dif=difEft+difTarj}
+  else if(d.local==='villa'){if(String(d.sisEft??'')!==''||String(d.sisTarj??'')!==''){difEft=efe-num(d.sisEft);difTarj=num(d.cred)+num(d.deb)-num(d.sisTarj);dif=difEft+difTarj}}
+  else if(String(d.sistema??'')!=='')dif=ing-num(d.sistema);
+  return {cont,efe,med,cob,sal,ev,cons,ing,dif,difEft,difTarj}};
 const cjPuedeEditar=c=>S.owner||(me()?.rol==='Encargado/a'&&c.estado!=='cerrada');
 let cjSub=null,cjKey='';
 function ensureCajas(L,F){const k=L+'|'+F;if(cjKey===k&&cjSub)return;cjSub&&cjSub();cjKey=k;S.cajas=null;
-  cjSub=onSnapshot(query(collection(db,'cajas'),where('local','==',L),where('fecha','==',F)),q=>{const D=q.docs.map(d=>({id:d.id,...d.data()}));S.cajaSoc=D.find(x=>x.tipo==='socios')||null;S.cajaJor=D.find(x=>x.tipo==='jornada')||null;S.cajas=D.filter(x=>!x.tipo).sort((a,b)=>CJ_CAJAS[L].indexOf(a.caja)-CJ_CAJAS[L].indexOf(b.caja)||(a.t||0)-(b.t||0));render()},e=>{console.warn('cajas',e);S.cajas=[];S.cajaErr=errMsg(e);render()});
+  cjSub=onSnapshot(query(collection(db,'cajas'),where('local','==',L),where('fecha','==',F)),q=>{const D=q.docs.map(d=>({id:d.id,...d.data()})).filter(x=>x.local===L&&x.fecha===F);S.cajaSoc=D.find(x=>x.tipo==='socios')||null;S.cajaJor=D.find(x=>x.tipo==='jornada')||null;S.cajaGift=D.filter(x=>x.tipo==='gift');S.cajas=D.filter(x=>!x.tipo).sort((a,b)=>CJ_CAJAS[L].indexOf(a.caja)-CJ_CAJAS[L].indexOf(b.caja)||(a.t||0)-(b.t||0));render()},e=>{console.warn('cajas',e);S.cajas=[];S.cajaErr=errMsg(e);render()});
   S.subs.push(()=>{cjSub&&cjSub();cjSub=null;cjKey=''})}
-const cjDifTxt=v=>v==null?'<span class="meta">sin sistema</span>':v===0?'<b style="color:#1f7a3a">Dif $0 ✓</b>':`<b style="color:${v<0?'#b42318':'#c58a17'}">Dif ${v<0?'−':'+'}${money(Math.abs(v))}</b>`;
+const cjDifTxt=v=>v==null?'<span class="meta">sin sistema</span>':Math.round(v)===0?'<b style="color:#1f7a3a">Dif $0 ✓</b>':`<b style="color:${v<0?'#b42318':'#c58a17'}">${v<0?'Falta':'Sobra'} ${money(Math.abs(v))}</b>`;
+// Eventos del día (automático en la caja «Eventos»): total de cada evento confirmado de ese local
+async function cjEventos(L,F){let P=S.presup;if(!P){try{P=(await getDocs(query(collection(db,'presupuestos'),where('fecha','==',F)))).docs.map(d=>({id:d.id,...d.data()}))}catch(e){return null}}
+  return P.filter(p=>p.fecha===F&&p.estado==='confirmado'&&(L==='mara'?evEsMara(p):!evEsMara(p))).map(p=>({pid:p.id,n:String(p.titulo||p.cliente||'Evento').trim()+(p.sector?' · '+p.sector:'')+(num(p.invitados)?` · ${num(p.invitados)} pers.`:''),m:peCalc(p).tot}))}
+// Fotos (cierres de lote, tickets): cada una en su propio documento para no hacer pesada la caja
+const cjFotoBtn=(d,key,lbl,ed)=>{const f=d.fotos?.[key],cid=d.id||d._nid;return `<span class="cj-foto">${f?`<button class="linkbtn" data-act="cajaFotoVer" data-id="${esc(cid+'_'+key)}">📷 Ver foto</button>`:''}${ed?`<label class="cj-fup">${f?'Cambiar foto':'📷 '+esc(lbl)}<input type="file" accept="image/*,application/pdf" data-cjfoto="${esc(key)}" hidden></label>`:''}${!f&&!ed?'<small class="meta">sin foto</small>':''}</span>`};
+async function cjFotoSubir(key,file){const d=S.cajaD;if(!d)return;if(!d.id)d._nid=d._nid||doc(collection(db,'cajas')).id;const cid=d.id||d._nid;
+  toast('Subiendo foto…');const a=await archivoGuardar(file),now=Date.now();
+  await setDoc(doc(db,'cajaArch',cid+'_'+key),{local:d.local,fecha:d.fecha,caja:d.caja,cajaId:cid,k:key,data:a.data,nombre:a.nombre,tipo:a.tipo,t:now,por:S.uid});
+  d.fotos={...(d.fotos||{}),[key]:{t:now,nombre:a.nombre}};if(d.id)updateDoc(doc(db,'cajas',d.id),{fotos:d.fotos}).catch(()=>{});
+  toast('✓ Foto guardada');const y=scrollY;render(true);scrollTo(0,y)}
+async function cjFotoVer(aid){const s=await getDoc(doc(db,'cajaArch',aid));if(!s.exists()){alert('No encontré la foto.');return}const a=s.data();
+  $('#sheet').innerHTML=`<div class="sheet" data-act="closeSheet"><div><h3>📷 ${esc(a.nombre||'Foto')}</h3>${archVista(a.data,a.nombre,'Foto')}<button style="width:100%;margin-top:12px" data-act="closeSheet">Cerrar</button></div></div>`}
+const cjNid=()=>Math.random().toString(36).slice(2,9);
 // ===== Consumo de socios (solapa del Excel de Mara): cantidades por socio, a precio de carta y a costo =====
 const SOC_LISTA=["Quimey", "Joni", "Fran L", "Fede T", "Fran C", "Leandro", "Manuel", "Matias", "Polaco", "Palomo", "Leo"];
 const SOC_PROD=[["b0", "Agua", 735.0, 6500], ["b1", "Gaseosa", 1433.0, 7500], ["b2", "Speed", 1848.24, 7500], ["b3", "Red Bull", 1238.32, 9000], ["b4", "Baron b brut nature", 37592.0, 110000], ["b5", "Baron b extra brut", 28056.0, 95000], ["b6", "Baron b rose", 37592.0, 110000], ["b7", "Chandon extra brut", 13342.5, 65000], ["b8", "Chandon delice rose", 13342.5, 65000], ["b9", "Chandon Aperitif", 13342.5, 65000], ["b10", "Chandon delice", 13342.5, 65000], ["b11", "Chandon rose", 13342.5, 65000], ["b12", "Stella Artois", 1739.25, 8000], ["b13", "Corona", 2208.06, 10000], ["b14", "JW Black Label", 3577.8, 17500], ["b15", "JW Red Label", 3200.4, 15000], ["b16", "Jagermeister", 1153.84, 12000], ["b17", "Gordons", 1238.2, 14000], ["b18", "Tanqueray", 1331.2, 15000], ["b19", "Absolut", 3569.7, 15000], ["b20", "Sernova", 2318.52, 14000], ["b21", "Fernet Branca", 1292.65, 15000], ["b22", "Ron Havana", 1670.0, 15000], ["b23", "Havana 7 Años", 2389.72, 19000], ["b24", "Aperol", 2555.91, 20000], ["b25", "Carpano", 1209.6, 14000], ["b26", "Campari", 1011.82, 14000], ["b27", "Copa Vino ( Trapiche reserva)", 1000.0, 9000], ["b28", "Negroni", 1600.0, 19000], ["b29", "Penicillin", 3646.0, 19500], ["b30", "Caipi", 1736.0, 16500], ["b31", "Jameson", 2356.98, 17000], ["b32", "Chivas 18", 10642.0, 36000], ["b33", "Volcan de Mi Tierra Blanco", 4062.0, 12000], ["b34", "Volcan de Mi Tierra Reposado", 4500.0, 15000], ["b35", "Ramazzotti Spritz", 1900.0, 15000], ["b36", "Patron Silver", 8798.4, 26500], ["b37", "Patron Reposado", 9519.96, 36000], ["b38", "Mojito", 0.0, 16000], ["b39", "Copa Chandon", 0.0, 12000], ["o0", "Absolut (botella)", 18459.2, 150000], ["o1", "Sernova (botella)", 20444.8, 130000], ["o2", "Tanqueray (botella)", 12458.92, 150000], ["o3", "Gordons (botella)", 13954.0, 130000], ["o4", "Jagermeister (botella)", 20192.25, 150000], ["o5", "JW Red Label (botella)", 13231.29, 150000], ["o6", "JW Black Label (botella)", 48125.87, 170000], ["o7", "Fernet Branca (botella)", 14834.14, 150000], ["o8", "Havana Añejo Especial (botella)", 13637.6, 140000], ["o9", "Havana 7 años (botella)", 28883.2, 210000], ["o10", "La Mascota Malbec (botella)", 9656.62, 34000], ["o11", "Campari (botella)", 9540.0, 130000], ["o12", "Jameson (botella)", 28973.6, 200000], ["o13", "Carpano (botella)", 3317.66, 130000], ["o14", "Clicquot rich (botella)", 157080.0, 580000], ["o15", "Nuvo (botella)", 79939.0, 310000], ["o16", "Trapiche Reserva Malbec (botella)", 3305.0, 28000], ["o17", "Clicquot label (botella)", 142800.0, 450000], ["o18", "Trapiche Medalla (botella)", 12638.3, 40000], ["o19", "Volcan de Mi Tierra Blanco (botella)", 45000.0, 210000], ["o20", "Volcan de Mi Tierra Reposado (botella)", 55000.0, 250000], ["o21", "Patron Blanco (botella)", 109980.0, 340000], ["o22", "Patron Reposado (botella)", 119000.0, 430000], ["o23", "Demencial (botella)", 11695.0, 39000]]; // [clave, producto, costo, precio carta]
@@ -2163,13 +2194,17 @@ function vSocios(){const x=S.soc,so=x.sel,ed=canCajaCarga()||S.owner,q=String(S.
   <div class="cj-l cj-tot"><span>Invitaciones a precio de carta</span><b>${money(T.carta)}</b></div><div class="cj-l"><span>Invitaciones a costo</span><b>${money(T.costo)}</b></div></div>`}
 // ===== Cierre de jornada: PDF (resumen + cada caja + socios), texto y aviso a Administración =====
 const CJ_ALERTA=5000; // diferencia a partir de la cual el aviso sale con ⚠️
-async function cjDatos(L,F){const q=await getDocs(query(collection(db,'cajas'),where('local','==',L),where('fecha','==',F)));const D=q.docs.map(d=>({id:d.id,...d.data()}));
-  return {C:D.filter(x=>!x.tipo).sort((a,b)=>CJ_CAJAS[L].indexOf(a.caja)-CJ_CAJAS[L].indexOf(b.caja)||(a.t||0)-(b.t||0)),soc:D.find(x=>x.tipo==='socios')||null,jor:D.find(x=>x.tipo==='jornada')||null}}
-const cjTotales=(L,C,soc)=>{const K=C.map(c=>({c,k:cjCalc(c)})),sum=f=>K.reduce((a,x)=>a+f(x),0),con=K.filter(x=>x.k.dif!=null);
+async function cjDatos(L,F){const q=await getDocs(query(collection(db,'cajas'),where('local','==',L),where('fecha','==',F)));const D=q.docs.map(d=>({id:d.id,...d.data()})).filter(x=>x.local===L&&x.fecha===F);
+  return {C:D.filter(x=>!x.tipo).sort((a,b)=>CJ_CAJAS[L].indexOf(a.caja)-CJ_CAJAS[L].indexOf(b.caja)||(a.t||0)-(b.t||0)),soc:D.find(x=>x.tipo==='socios')||null,jor:D.find(x=>x.tipo==='jornada')||null,gift:D.filter(x=>x.tipo==='gift')}}
+const cjTotales=(L,C,soc,gift)=>{const K=C.map(c=>({c,k:cjCalc(c)})),sum=f=>K.reduce((a,x)=>a+f(x),0),con=K.filter(x=>x.k.dif!=null),G=gift||[],gc=G.reduce((a,g)=>a+num(g.monto),0);
   const so=soc?(soc.socios||SOC_LISTA).reduce((a,n)=>{const t=socTot(soc.items,n);return {carta:a.carta+t.carta,costo:a.costo+t.costo,n:a.n+t.n}},{carta:0,costo:0,n:0}):{carta:0,costo:0,n:0};
-  return {K,ing:sum(x=>x.k.ing),efe:sum(x=>x.k.efe),cob:sum(x=>x.k.cob),sal:sum(x=>x.k.sal),dif:con.length?con.reduce((a,x)=>a+x.k.dif,0):null,med:CJ_MEDIOS[L].map(([k,t])=>[t,sum(x=>num(x.c[k]))]),pers:sum(x=>num(x.c.cubiertos)),socMonto:sum(x=>num(x.c.socios)),so}};
+  return {K,G,gc,ing:sum(x=>x.k.ing)+gc,efe:sum(x=>x.k.efe),cob:sum(x=>x.k.cob),sal:sum(x=>x.k.sal),ev:sum(x=>x.k.ev),cons:sum(x=>x.k.cons),dif:con.length?con.reduce((a,x)=>a+x.k.dif,0):null,
+    difEft:K.some(x=>x.k.difEft!=null)?sum(x=>x.k.difEft||0):null,difTarj:K.some(x=>x.k.difTarj!=null)?sum(x=>x.k.difTarj||0):null,
+    med:cjMedVer(L,C).map(([k,t])=>[t,sum(x=>num(x.c[k]))]),pers:sum(x=>num(x.c.cubiertos)),socMonto:sum(x=>num(x.c.socios)),so,
+    sis:{tot:sum(x=>num(x.c.sisTot)),fb:sum(x=>num(x.c.sisFB)),fa:sum(x=>num(x.c.sisFA)),pre:sum(x=>num(x.c.sisPre))}}};
 const pesoTxt=v=>(v<0?'-':'')+'$'+Math.abs(Math.round(v)).toLocaleString('es-AR');
-async function cjPDF(L,F,datos){const {C,soc,jor}=datos||await cjDatos(L,F),T=cjTotales(L,C,soc);
+const difPdf=v=>v==null?'':Math.round(v)===0?'$0':(v<0?'Falta ':'Sobra ')+pesoTxt(Math.abs(v));
+async function cjPDF(L,F,datos){const {C,soc,jor,gift}=datos||await cjDatos(L,F),T=cjTotales(L,C,soc,gift);
   const JS=await cargarJsPDF(),pdf=new JS({unit:'mm',format:'a4',orientation:'landscape'}),W=297,H=210,M=12;let y=M;
   const t=(x,yy,txt,o={})=>{pdf.setFont('helvetica',o.b?'bold':'normal');pdf.setFontSize(o.s||10);pdf.text(String(txt??''),x,yy,o.r?{align:'right'}:undefined)};
   const tabla=(cols,rows,opt={})=>{const h=7;const fila=(cells,bold,fill)=>{if(y+h>H-M){pdf.addPage();y=M}let x=M;if(fill){pdf.setFillColor(...fill);pdf.rect(M,y,cols.reduce((a,c)=>a+c[1],0),h,'F')}
@@ -2179,48 +2214,60 @@ async function cjPDF(L,F,datos){const {C,soc,jor}=datos||await cjDatos(L,F),T=cj
   const hora=x=>x?new Date(x).toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit'}):'';
   // 1) Resumen
   titulo(`Cierre de caja · ${locName(L)}`,`Jornada: ${rvDiaTxt(F)} (${F.split('-').reverse().join('/')})${jor?` · Jornada cerrada por ${nameOf(jor.cerradaPor)} a las ${hora(jor.cerradaT)}`:''}`);
-  const med=CJ_MEDIOS[L];
-  const cw=(W-2*M-56)/(med.length+6),cols=[['Caja',26],['Cajero/a',30],['Efectivo',cw,'r'],...med.map(([k,tt])=>[tt.replace(' (transferencias)','').replace('Transferencias / Adm','Transf./Adm').replace('Dinero en cuenta','En cuenta'),cw,'r']),['A cobrar',cw,'r'],['Salidas',cw,'r'],['Total',cw,'r'],['Sistema',cw,'r'],['Dif.',cw,'r']];
-  const sis=c=>L==='villa'?(String(c.sisEft??'')!==''||String(c.sisTarj??'')!==''?num(c.sisEft)+num(c.sisTarj):''):(String(c.sistema??'')!==''?num(c.sistema):'');
-  tabla(cols,[...T.K.map(({c,k})=>[c.caja+(c.estado==='cerrada'?'':' *'),c.cajero||'',pesoTxt(k.efe),...med.map(([f])=>num(c[f])?pesoTxt(num(c[f])):''),k.cob?pesoTxt(k.cob):'',k.sal?pesoTxt(k.sal):'',pesoTxt(k.ing),sis(c)===''?'':pesoTxt(sis(c)),k.dif==null?'':pesoTxt(k.dif)]),
-    {cells:['TOTAL','',pesoTxt(T.efe),...T.med.map(([,v])=>pesoTxt(v)),pesoTxt(T.cob),pesoTxt(T.sal),pesoTxt(T.ing),'',T.dif==null?'':pesoTxt(T.dif)],b:1,fill:[245,240,230]}]);
+  const med=cjMedVer(L,C),hayEv=T.ev>0;
+  const cw=(W-2*M-56)/(med.length+5+(hayEv?1:0)),cols=[['Caja',26],['Cajero/a',30],['Efectivo',cw,'r'],...med.map(([k,tt])=>[tt.replace('Posnet ','').replace(' (transferencias)','').replace('Transferencias','Transf.').replace('Dinero en cuenta','En cuenta'),cw,'r']),...(hayEv?[['Eventos',cw,'r']]:[]),['A cobrar',cw,'r'],['Salidas',cw,'r'],['Total',cw,'r'],['Dif.',cw,'r']];
+  tabla(cols,[...T.K.map(({c,k})=>[c.caja+(c.estado==='cerrada'?'':' *'),c.cajero||'',pesoTxt(k.efe),...med.map(([f])=>num(c[f])?pesoTxt(num(c[f])):''),...(hayEv?[k.ev?pesoTxt(k.ev):'']:[]),k.cob?pesoTxt(k.cob):'',k.sal?pesoTxt(k.sal):'',pesoTxt(k.ing),difPdf(k.dif)]),
+    {cells:['TOTAL','',pesoTxt(T.efe),...T.med.map(([,v])=>pesoTxt(v)),...(hayEv?[pesoTxt(T.ev)]:[]),pesoTxt(T.cob),pesoTxt(T.sal),pesoTxt(T.ing-T.gc),difPdf(T.dif)],b:1,fill:[245,240,230]}]);
   if(T.K.some(x=>x.c.estado!=='cerrada')){t(M,y+4,'* Caja sin cerrar al momento de generar este PDF.',{s:8});y+=6}
   y+=4;const col2=M+150;let y0=y;
+  if(T.gc){t(M,y+4,`Gift cards usadas (${T.G.length})`);t(M+95,y+4,pesoTxt(T.gc),{r:1});y+=7}
   t(M,y+4,'Facturación total',{b:1,s:12});t(M+95,y+4,pesoTxt(T.ing),{b:1,s:12,r:1});y+=8;
-  t(M,y+4,'Diferencia total');t(M+95,y+4,T.dif==null?'sin datos del sistema':pesoTxt(T.dif),{b:1,r:1});y+=7;
+  if(T.sis.tot){t(M,y+4,'Facturación según sistema');t(M+95,y+4,pesoTxt(T.sis.tot),{r:1});y+=7}
+  if(T.difEft!=null){t(M,y+4,'Diferencia efectivo');t(M+95,y+4,difPdf(T.difEft),{r:1});y+=6}
+  if(T.difTarj!=null){t(M,y+4,'Diferencia crédito y débito');t(M+95,y+4,difPdf(T.difTarj),{r:1});y+=6}
+  t(M,y+4,'Diferencia total');t(M+95,y+4,T.dif==null?'sin datos del sistema':difPdf(T.dif),{b:1,r:1});y+=7;
   if(T.pers){t(M,y+4,(L==='villa'?'Cubiertos':'Ingresados')+': '+T.pers);t(M+95,y+4,'Por persona '+pesoTxt(T.ing/T.pers),{r:1});y+=7}
+  if(T.cons){t(M,y+4,'Consumos de socios (con ticket, no suman)');t(M+95,y+4,pesoTxt(T.cons),{r:1});y+=7}
   if(T.so.n){t(M,y+4,`Consumo socios (${T.so.n}) · a carta`);t(M+95,y+4,pesoTxt(T.so.carta),{r:1});y+=6;t(M,y+4,'Consumo socios · a costo');t(M+95,y+4,pesoTxt(T.so.costo),{r:1});y+=7}
   if(T.socMonto){t(M,y+4,'Consumo socios (cargado en cajas)');t(M+95,y+4,pesoTxt(T.socMonto),{r:1});y+=7}
   let y2=y0;const lst=(tit,arr)=>{if(!arr.length)return;t(col2,y2+4,tit,{b:1});y2+=6;arr.forEach(([a,b])=>{t(col2,y2+4,String(a).slice(0,55));t(W-M,y2+4,pesoTxt(b),{r:1});y2+=5.5});y2+=3};
-  lst('A cobrar',T.K.flatMap(({c})=>(c.cobrar||[]).map(x=>[`${x.n||'Sin nombre'} (${c.caja})`,num(x.m)])));
+  lst('Gift cards usadas',T.G.map(g=>[`${g.codigo||''} · ${g.para||''}${g.opcion?' · '+g.opcion:''}`,num(g.monto)]));
+  lst('Eventos del día',T.K.flatMap(({c})=>(c.evAuto||[]).map(x=>[x.n,num(x.m)])));
+  lst('A cobrar',T.K.flatMap(({c})=>(c.cobrar||[]).map(x=>[`${x.n||'Sin nombre'} (${c.caja})${num(x.dto)?' · dto '+pesoTxt(num(x.dto)):''}`,cjCobM(x)])));
+  lst('Consumos de socios',T.K.flatMap(({c})=>(c.consumos||[]).map(x=>[`${x.so||'Socio'} (${c.caja})${x.det?' · '+x.det:''}`,num(x.m)])));
   lst('Salidas de caja',T.K.flatMap(({c})=>(c.salidas||[]).map(x=>[`${x.n||'Sin detalle'} (${c.caja})`,num(x.m)])));
   // 2) Una hoja por caja
   T.K.forEach(({c,k})=>{pdf.addPage();y=M;
     titulo(`${c.caja} · ${locName(L)}`,`Jornada: ${rvDiaTxt(F)} · Cajero/a: ${c.cajero||'-'} · ${c.estado==='cerrada'?`Cerrada por ${nameOf(c.cerradaPor)} ${hora(c.cerradaT)}`:'SIN CERRAR'}`);
     const yb=y;tabla([['Billete',30],['Cantidad',25,'r'],['Valor',35,'r']],[...CJ_BILL.filter(v=>num(c.bill?.[v])).map(v=>['$'+v.toLocaleString('es-AR'),num(c.bill[v]),pesoTxt(v*num(c.bill[v]))]),{cells:['Contado','',pesoTxt(k.cont)],b:1},{cells:['Inicio','','-'+pesoTxt(num(c.inicio)).replace('-','')]},{cells:['EFECTIVO','',pesoTxt(k.efe)],b:1,fill:[245,240,230]}]);
-    let yy=yb;const X=M+110,lin=(a,b,o={})=>{t(X,yy+4,a,o);t(W-M,yy+4,b,{...o,r:1});yy+=6.5};
-    lin('Efectivo',pesoTxt(k.efe));med.forEach(([f,tt])=>lin(tt,pesoTxt(num(c[f]))));if(L==='villa'&&num(c.socios))lin('Consumo socios (no suma)',pesoTxt(num(c.socios)));
-    (c.cobrar||[]).forEach(x=>lin('A cobrar · '+(x.n||''),pesoTxt(num(x.m))));(c.salidas||[]).forEach(x=>lin('Salida · '+(x.n||''),pesoTxt(num(x.m))));
+    let yy=yb;const X=M+110,lin=(a,b,o={})=>{t(X,yy+4,String(a).slice(0,70),o);t(W-M,yy+4,b,{...o,r:1});yy+=6.5};
+    lin('Efectivo',pesoTxt(k.efe));cjMedAll(L).filter(([f])=>CJ_MEDIOS_N.some(x=>x[0]===f)||num(c[f])).forEach(([f,tt])=>lin(tt+(c.fotos?.['pos_'+f]?' (foto de lote ✓)':''),pesoTxt(num(c[f]))));if(num(c.socios))lin('Consumo socios (no suma)',pesoTxt(num(c.socios)));
+    (c.evAuto||[]).forEach(x=>lin('Evento · '+x.n,pesoTxt(num(x.m))));
+    (c.cobrar||[]).forEach(x=>lin(`A cobrar · ${x.n||''}${num(x.dto)?` (total ${pesoTxt(num(x.tot))} − dto ${pesoTxt(num(x.dto))})`:''}`,pesoTxt(cjCobM(x))));(c.salidas||[]).forEach(x=>lin('Salida · '+(x.n||''),pesoTxt(num(x.m))));
     yy+=2;lin('TOTAL DE LA CAJA',pesoTxt(k.ing),{b:1,s:12});
-    if(L==='villa'){if(String(c.sisEft??'')!=='')lin('Efectivo según sistema · dif.',`${pesoTxt(num(c.sisEft))} · ${pesoTxt(k.difEft)}`);if(String(c.sisTarj??'')!=='')lin('Créd.+déb. según sistema · dif.',`${pesoTxt(num(c.sisTarj))} · ${pesoTxt(k.difTarj)}`)}
+    (c.consumos||[]).forEach(x=>lin(`Consumo socio · ${x.so||''}${x.det?' · '+x.det:''} (no suma)`,pesoTxt(num(x.m))));
+    if(cjSisNuevo(c)){yy+=2;lin('Según sistema · facturación total',pesoTxt(num(c.sisTot)));lin('Factura B / Factura A',`${pesoTxt(num(c.sisFB))} / ${pesoTxt(num(c.sisFA))}`);lin('Preticket',pesoTxt(num(c.sisPre)));
+      lin('Dif. efectivo (efectivo + Pagos 24 − preticket)',difPdf(k.difEft));lin('Dif. crédito y débito (Clover + BBVA − fact. B − fact. A)',difPdf(k.difTarj))}
+    else if(L==='villa'){if(String(c.sisEft??'')!=='')lin('Efectivo según sistema · dif.',`${pesoTxt(num(c.sisEft))} · ${pesoTxt(k.difEft)}`);if(String(c.sisTarj??'')!=='')lin('Créd.+déb. según sistema · dif.',`${pesoTxt(num(c.sisTarj))} · ${pesoTxt(k.difTarj)}`)}
     else if(String(c.sistema??'')!=='')lin('Según sistema',pesoTxt(num(c.sistema)));
-    lin('DIFERENCIA',k.dif==null?'sin datos':pesoTxt(k.dif),{b:1,s:12});if(num(c.cubiertos))lin((L==='villa'?'Cubiertos':'Ingresados')+': '+c.cubiertos,'Por persona '+pesoTxt(k.ing/num(c.cubiertos)));
+    lin('DIFERENCIA',k.dif==null?'sin datos':difPdf(k.dif),{b:1,s:12});if(num(c.cubiertos))lin((L==='villa'?'Cubiertos':'Ingresados')+': '+c.cubiertos,'Por persona '+pesoTxt(k.ing/num(c.cubiertos)));
     y=Math.max(y,yy)+6;if(c.notas){t(M,y+4,'Notas: '+String(c.notas).replace(/\n/g,' ').slice(0,180));y+=8}
-    y=Math.max(y,H-30);pdf.setDrawColor(0);[[M,'Firma cajero/a de turno'],[M+95,'Aclaración'],[M+190,'Firma del encargado']].forEach(([x,tt])=>{pdf.line(x,y,x+80,y);t(x,y+5,tt,{s:9})})});
-  // 3) Consumo de socios
+    if(y>H-34){pdf.addPage();y=M}y=Math.max(y,H-30);pdf.setDrawColor(0);[[M,'Firma cajero/a de turno'],[M+95,'Aclaración'],[M+190,'Firma del encargado']].forEach(([x,tt])=>{pdf.line(x,y,x+80,y);t(x,y+5,tt,{s:9})})});
+  // 3) Consumo de socios (planilla de Mara)
   if(T.so.n){pdf.addPage();y=M;titulo(`Consumo de socios · ${locName(L)}`,`Jornada: ${rvDiaTxt(F)}`);
     const S2=(soc.socios||SOC_LISTA).map(n=>[n,socTot(soc.items,n)]).filter(([,x])=>x.n);
     tabla([['Socio',40],['Consumos',22,'r'],['Detalle',140],['Carta',32,'r'],['Costo',32,'r']],[...S2.map(([n,x])=>[n,x.n,Object.entries(soc.items[n]||{}).filter(([,q])=>num(q)).map(([kk,q])=>`${q} ${(SOC_PROD.find(p=>p[0]===kk)||[,kk])[1]}`).join(', '),pesoTxt(x.carta),pesoTxt(x.costo)]),{cells:['TOTAL',T.so.n,'',pesoTxt(T.so.carta),pesoTxt(T.so.costo)],b:1,fill:[245,240,230]}])}
   return {pdf,nombre:`Caja ${locName(L)} ${F}.pdf`,T,C}}
-function cjResTexto(L,F,C,soc){const T=cjTotales(L,C,soc);return cjResumenTxt(L,F,C)+(T.so.n?`\nConsumo socios: ${money(T.so.carta)} a carta · ${money(T.so.costo)} a costo`:'')}
+function cjResTexto(L,F,C,soc,gift){const T=cjTotales(L,C,soc,gift);return cjResumenTxt(L,F,C,gift)+(T.so.n?`\nConsumo socios: ${money(T.so.carta)} a carta · ${money(T.so.costo)} a costo`:'')}
 async function cjCompartirPDF(L,F){const D=await cjDatos(L,F);if(!D.C.length){alert('No hay cajas cargadas ese día.');return}toast('Armando el PDF…');
-  const {pdf,nombre}=await cjPDF(L,F,D),txt=cjResTexto(L,F,D.C,D.soc),file=new File([pdf.output('blob')],nombre,{type:'application/pdf'});try{await navigator.clipboard?.writeText(txt)}catch(e){}marcarVolver();
+  const {pdf,nombre}=await cjPDF(L,F,D),txt=cjResTexto(L,F,D.C,D.soc,D.gift),file=new File([pdf.output('blob')],nombre,{type:'application/pdf'});try{await navigator.clipboard?.writeText(txt)}catch(e){}marcarVolver();
   if(navigator.canShare&&navigator.canShare({files:[file],text:txt})){try{await navigator.share({files:[file],text:txt});return}catch(e){if(e.name==='AbortError')return}}
   await guardarPDF(pdf,nombre);toast('Se descargó el PDF. El resumen quedó copiado para pegarlo en el chat.')}
 function vCajas(){const L=S.cajaLoc;
   if(!L)return `<div class="head"><div><h2>💰 Cajas diarias</h2><p class="sub">Elegí el local.</p></div></div>
   <div class="accesos">${[['villa','☀️','Villa Aluminé'],['mara','🌙','Mara']].map(([k,i,t])=>`<button class="acc2" data-act="cajaLoc" data-id="${k}"><span class="ai">${i}</span><b>${t}</b><small>Cierre de caja</small></button>`).join('')}</div>`;
   if(S.soc)return vSocios();
+  if(S.chicaOn)return vChica(L);
   if(S.cajaD)return vCajaForm();
   const F=S.cajaF||cjJornada();ensureCajas(L,F);
   const head=`<div class="head"><div><h2>💰 Caja · ${esc(locName(L))}</h2><p class="sub">Jornada: ${esc(rvDiaTxt(F))}</p></div></div>
@@ -2231,50 +2278,162 @@ function vCajas(){const L=S.cajaLoc;
   const nuevo=canCajaCarga()?`<p class="rv-lbl" style="margin-top:14px">+ Cargar caja</p><div class="rv-chs">${CJ_CAJAS[L].map(x=>`<button class="rv-ch ${cargadas.has(x)?'ok':''}" data-act="cajaNueva" data-id="${esc(x)}">${cargadas.has(x)?'✓ ':''}${esc(x)}</button>`).join('')}</div>`:'';
   const st=S.cajaSoc?(()=>{const T=(S.cajaSoc.socios||SOC_LISTA).reduce((a,n)=>{const t=socTot(S.cajaSoc.items,n);return {carta:a.carta+t.carta,costo:a.costo+t.costo,n:a.n+t.n}},{carta:0,costo:0,n:0});return T})():null;
   const socB=L==='mara'?`<button class="gr-entrar" data-act="cajaSoc">🥂 <b>Consumo de socios</b><small>${st&&st.n?`${st.n} consumos · carta ${money(st.carta)} · costo ${money(st.costo)}`:'Cargar lo que consumió cada socio'}</small><span aria-hidden="true">›</span></button>`:'';
+  const chB=canCajaCarga()?`<button class="gr-entrar" data-act="cajaChica">👛 <b>Caja chica</b><small>Gastos con ticket · saldo · pedir reposición</small><span aria-hidden="true">›</span></button>`:'';
   const J=S.cajaJor,abiertas=C.filter(c=>c.estado!=='cerrada').length;
   const jorB=J?`<div class="panel cj-jor-ok"><b>✓ Jornada cerrada</b> por ${esc(nameOf(J.cerradaPor))} · ${esc(fecha(J.cerradaT))} ${esc(hora(J.cerradaT))}${J.revisado?` · revisada por ${esc(nameOf(J.revPor))}`:''}</div>`:
     C.length&&canCajaCarga()?`<button class="pri cj-jor" data-act="cajaJornada" ${abiertas?'disabled':''}>✓ Cerrar jornada</button>${abiertas?`<p class="meta" style="margin:4px 0 0;text-align:center">Faltan cerrar ${abiertas} caja${abiertas>1?'s':''}.</p>`:''}`:'';
   const pdfB=C.length?`<button class="cj-jor" data-act="cajaPDF">📄 PDF de la jornada + resumen</button>`:'';
-  return head+`<div class="panel" style="padding:4px 14px">${lista}</div>${nuevo}${socB}${C.length?cjResumenHTML(L,F,C):''}${jorB}${pdfB}`}
-function cjResumenHTML(L,F,C){const K=C.map(c=>({c,k:cjCalc(c)})),sum=f=>K.reduce((a,x)=>a+f(x),0);
-  const filas=[['Efectivo',sum(x=>x.k.efe)],...CJ_MEDIOS[L].map(([k,t])=>[t,sum(x=>num(x.c[k]))]),['A cobrar',sum(x=>x.k.cob)],['Salidas de caja',sum(x=>x.k.sal)]].filter(x=>x[1]);
-  const ing=sum(x=>x.k.ing),con=K.filter(x=>x.k.dif!=null),dif=con.reduce((a,x)=>a+x.k.dif,0),soc=sum(x=>num(x.c.socios)),pers=sum(x=>num(x.c.cubiertos));
+  return head+`<div class="panel" style="padding:4px 14px">${lista}</div>${nuevo}${socB}${chB}${C.length||(S.cajaGift||[]).length?cjResumenHTML(L,F,C):''}${jorB}${pdfB}`}
+function cjResumenHTML(L,F,C){const T=cjTotales(L,C,null,S.cajaGift);
+  const filas=[['Efectivo',T.efe],...T.med,['Eventos (automático)',T.ev],['Gift cards usadas (automático)',T.gc],['A cobrar',T.cob],['Salidas de caja',T.sal]].filter(x=>x[1]);
+  const con=T.K.filter(x=>x.k.dif!=null);
   return `<div class="panel cj-res"><h3 style="margin-top:0">Resumen del día</h3>${filas.map(([t,v])=>`<div class="cj-l"><span>${esc(t)}</span><b>${money(v)}</b></div>`).join('')}
-  <div class="cj-l cj-tot"><span>Facturación total</span><b>${money(ing)}</b></div>
-  <div class="cj-l"><span>Diferencia${con.length<C.length?` <small class="meta">(${con.length} de ${C.length} cajas con sistema)</small>`:''}</span>${con.length?cjDifTxt(dif):'<span class="meta">—</span>'}</div>
-  ${soc?`<div class="cj-l"><span>Consumo socios</span><b>${money(soc)}</b></div>`:''}${L==='mara'&&S.cajaSoc?(()=>{const T=(S.cajaSoc.socios||SOC_LISTA).reduce((a,n)=>{const t=socTot(S.cajaSoc.items,n);return {carta:a.carta+t.carta,costo:a.costo+t.costo}},{carta:0,costo:0});return T.carta?`<div class="cj-l"><span>Invitaciones socios (carta / costo)</span><b>${money(T.carta)} / ${money(T.costo)}</b></div>`:''})():''}${pers?`<div class="cj-l"><span>${L==='villa'?'Cubiertos':'Ingresados'}</span><b>${pers} · ${money(Math.round(ing/pers))} por persona</b></div>`:''}
+  ${T.G.length?`<p class="meta" style="margin:4px 0 8px">🎁 ${T.G.map(g=>`${esc(g.codigo||'')} ${esc(g.para||'')} ${money(num(g.monto))}`).join(' · ')}</p>`:''}
+  <div class="cj-l cj-tot"><span>Facturación total</span><b>${money(T.ing)}</b></div>
+  ${T.sis.tot?`<div class="cj-l"><span>Facturación según sistema</span><b>${money(T.sis.tot)}</b></div>`:''}
+  ${T.difEft!=null?`<div class="cj-l"><span>Diferencia efectivo</span>${cjDifTxt(T.difEft)}</div>`:''}${T.difTarj!=null?`<div class="cj-l"><span>Diferencia crédito y débito</span>${cjDifTxt(T.difTarj)}</div>`:''}
+  <div class="cj-l"><span>Diferencia total${con.length<C.length?` <small class="meta">(${con.length} de ${C.length} cajas con sistema)</small>`:''}</span>${con.length?cjDifTxt(T.dif):'<span class="meta">—</span>'}</div>
+  ${T.cons?`<div class="cj-l"><span>Consumos de socios <small class="meta">(no suman)</small></span><b>${money(T.cons)}</b></div>`:''}${T.socMonto?`<div class="cj-l"><span>Consumo socios</span><b>${money(T.socMonto)}</b></div>`:''}${L==='mara'&&S.cajaSoc?(()=>{const X=(S.cajaSoc.socios||SOC_LISTA).reduce((a,n)=>{const t=socTot(S.cajaSoc.items,n);return {carta:a.carta+t.carta,costo:a.costo+t.costo}},{carta:0,costo:0});return X.carta?`<div class="cj-l"><span>Invitaciones socios (carta / costo)</span><b>${money(X.carta)} / ${money(X.costo)}</b></div>`:''})():''}${T.pers?`<div class="cj-l"><span>${L==='villa'?'Cubiertos':'Ingresados'}</span><b>${T.pers} · ${money(Math.round(T.ing/T.pers))} por persona</b></div>`:''}
   <button class="pri" style="width:100%;margin-top:12px" data-act="cajaResWA">📤 Compartir resumen</button></div>`}
-function cjResumenTxt(L,F,C){const K=C.map(c=>({c,k:cjCalc(c)})),sum=f=>K.reduce((a,x)=>a+f(x),0),con=K.filter(x=>x.k.dif!=null);
-  return [`*Cierre de caja · ${locName(L)}*`,rvDiaTxt(F),'',...K.map(({c,k})=>`• ${c.caja}${c.cajero?' ('+c.cajero+')':''}: ${money(k.ing)}${k.dif!=null?` · dif ${k.dif<0?'−':'+'}${money(Math.abs(k.dif))}`:''}${c.estado==='cerrada'?'':' · en carga'}`),'',
-    `Efectivo: ${money(sum(x=>x.k.efe))}`,...CJ_MEDIOS[L].map(([k,t])=>`${t}: ${money(sum(x=>num(x.c[k])))}`),...(sum(x=>x.k.cob)?[`A cobrar: ${money(sum(x=>x.k.cob))}`]:[]),...(sum(x=>x.k.sal)?[`Salidas de caja: ${money(sum(x=>x.k.sal))}`]:[]),
-    `*Facturación total: ${money(sum(x=>x.k.ing))}*`,...(con.length?[`Diferencia: ${(()=>{const d=con.reduce((a,x)=>a+x.k.dif,0);return (d<0?'−':d>0?'+':'')+money(Math.abs(d))})()}`]:[])].join('\n')}
+function cjResumenTxt(L,F,C,gift){const T=cjTotales(L,C,null,gift),dt=v=>Math.round(v)===0?'$0':(v<0?'falta ':'sobra ')+money(Math.abs(v));
+  return [`*Cierre de caja · ${locName(L)}*`,rvDiaTxt(F),'',...T.K.map(({c,k})=>`• ${c.caja}${c.cajero?' ('+c.cajero+')':''}: ${money(k.ing)}${k.dif!=null?` · dif ${dt(k.dif)}`:''}${c.estado==='cerrada'?'':' · en carga'}`),'',
+    `Efectivo: ${money(T.efe)}`,...T.med.filter(([,v])=>v).map(([t,v])=>`${t}: ${money(v)}`),...(T.ev?[`Eventos: ${money(T.ev)}`]:[]),...(T.gc?[`Gift cards: ${money(T.gc)}`]:[]),...(T.cob?[`A cobrar: ${money(T.cob)}`]:[]),...(T.sal?[`Salidas de caja: ${money(T.sal)}`]:[]),
+    `*Facturación total: ${money(T.ing)}*`,...(T.difEft!=null?[`Diferencia efectivo: ${dt(T.difEft)}`]:[]),...(T.difTarj!=null?[`Diferencia crédito y débito: ${dt(T.difTarj)}`]:[]),...(T.dif!=null?[`Diferencia total: ${dt(T.dif)}`]:[]),...(T.cons?[`Consumos de socios: ${money(T.cons)}`]:[])].join('\n')}
 function vCajaForm(){const d=S.cajaD,L=d.local,ed=cjPuedeEditar(d),dis=ed?'':' disabled',k=cjCalc(d);
   const inp=(f,ph,m=true)=>`<input${m?' inputmode="numeric" data-money':''} data-cj="${f}" value="${esc(d[f]===''||d[f]==null?'':m?fmtPesos(d[f]):d[f])}" placeholder="${esc(ph||'')}"${dis}>`;
-  const lst=(t,ph)=>`<div class="cj-lst">${(d[t]||[]).map((x,i)=>`<div class="row" style="gap:6px;margin-bottom:6px"><input data-cjl="${t}.${i}.n" value="${esc(x.n||'')}" placeholder="${ph}" style="flex:1"${dis}><input inputmode="numeric" data-money data-cjl="${t}.${i}.m" value="${esc(x.m?fmtPesos(x.m):'')}" placeholder="$" style="max-width:130px"${dis}>${ed?`<button class="pe-x" data-act="cajaLstDel" data-id="${t}" data-i="${i}" aria-label="Quitar">✕</button>`:''}</div>`).join('')}${ed?`<button class="linkbtn" data-act="cajaLstAdd" data-id="${t}">+ Agregar</button>`:''}</div>`;
+  const lin=(t,i,f,ph,o={})=>`<input${o.m?' inputmode="numeric" data-money':''} data-cjl="${t}.${i}.${f}" value="${esc(o.m?(d[t][i][f]?fmtPesos(d[t][i][f]):''):(d[t][i][f]||''))}" placeholder="${esc(ph)}" style="${o.st||'flex:1'}"${dis}>`;
+  const del=(t,i)=>ed?`<button class="pe-x" data-act="cajaLstDel" data-id="${t}" data-i="${i}" aria-label="Quitar">✕</button>`:'';
+  const add=(t,txt)=>ed?`<button class="linkbtn" data-act="cajaLstAdd" data-id="${t}">${txt||'+ Agregar'}</button>`:'';
+  const sal=`<div class="cj-lst">${(d.salidas||[]).map((x,i)=>`<div class="row" style="gap:6px;margin-bottom:6px">${lin('salidas',i,'n','Detalle (ej: Retiro Palomo)')}${lin('salidas',i,'m','$',{m:1,st:'max-width:130px'})}${del('salidas',i)}</div>`).join('')}${add('salidas')}</div>`;
+  const cob=`<div class="cj-lst">${(d.cobrar||[]).map((x,i)=>`<div class="cj-it"><div class="row" style="gap:6px">${lin('cobrar',i,'n','Cliente (a nombre de…)')}${del('cobrar',i)}</div>
+    <div class="row" style="gap:6px;margin-top:6px"><label class="cj-mini">Total${lin('cobrar',i,'tot','$',{m:1,st:'width:100%'})}</label><label class="cj-mini">Descuento${lin('cobrar',i,'dto','$',{m:1,st:'width:100%'})}</label><span class="cj-mini"><small>Con descuento</small><b data-cjcob="${i}">${money(cjCobM(x))}</b></span></div>
+    ${cjFotoBtn(d,'cob_'+x.id,'Foto del ticket',ed)}</div>`).join('')}${add('cobrar','+ Agregar cliente a cobrar')}</div>`;
+  const cons=`<div class="cj-lst">${(d.consumos||[]).map((x,i)=>`<div class="cj-it"><div class="row" style="gap:6px"><select data-cjl="consumos.${i}.so" style="flex:1"${dis}><option value="">Socio…</option>${[...new Set([...SOC_LISTA,...(x.so?[x.so]:[])])].map(n=>`<option ${x.so===n?'selected':''}>${esc(n)}</option>`).join('')}</select>${lin('consumos',i,'m','$',{m:1,st:'max-width:130px'})}${del('consumos',i)}</div>
+    <div style="margin-top:6px">${lin('consumos',i,'det','Qué consumió (ej: 2 Fernet, 1 Red Bull)',{st:'width:100%'})}</div>${cjFotoBtn(d,'cons_'+x.id,'Foto del ticket',ed)}</div>`).join('')}${add('consumos','+ Agregar consumo de socio')}</div>`;
+  const pos=CJ_POS.map(f=>{const t=CJ_MEDIOS_N.find(x=>x[0]===f)[1];return `<div class="cj-pos"><label>${esc(t)}${inp(f,'$')}</label>${cjFotoBtn(d,'pos_'+f,'Foto del cierre de lote',ed)}</div>`}).join('');
+  const leg=(CJ_LEG[L]||[]).filter(([f])=>num(d[f]));
+  const evB=d.caja==='Eventos'?`<h3>🎉 Eventos del día <small class="meta" style="font-weight:400">(automático)</small></h3>${d.evAuto==null?'<p class="meta">Buscando los eventos…</p>':d.evAuto.length?d.evAuto.map(x=>`<div class="cj-l"><span>${esc(x.n)}</span><b>${money(num(x.m))}</b></div>`).join(''):'<p class="meta">No hay eventos confirmados este día.</p>'}`:'';
   return `<div class="head"><div><h2>💰 ${esc(d.caja)} · ${esc(locName(L))}</h2><p class="sub">Jornada: ${esc(rvDiaTxt(d.fecha))}${d.estado==='cerrada'?' · ✓ Caja cerrada'+(d.cerradaPor?' por '+esc(nameOf(d.cerradaPor)):''):''}</p></div></div>
   <div class="panel cj-form">
   <div class="pe-g"><label>Cajero/a de turno${inp('cajero','Nombre y apellido',false)}</label><label>Inicio (fondo de caja)${inp('inicio','Ej: 40.000')}</label>${`<label>${L==='villa'?'Cubiertos':'Ingresados'} <small class="meta">(opcional)</small><input inputmode="numeric" data-cj="cubiertos" value="${esc(d.cubiertos??'')}" placeholder="Cantidad de personas"${dis}></label>`}</div>
   <h3>💵 Efectivo: contá los billetes</h3><div class="cj-bill">${CJ_BILL.map(v=>`<label class="cj-b"><span>$${v.toLocaleString('es-AR')}</span><input inputmode="numeric" data-cjb="${v}" value="${esc(d.bill?.[v]||'')}" placeholder="0"${dis}><small data-cjbv="${v}">${num(d.bill?.[v])?money(v*num(d.bill[v])):''}</small></label>`).join('')}</div>
   <p class="meta" id="cjEfe">Contado: <b>${money(k.cont)}</b> − inicio ${money(num(d.inicio))} = <b>Efectivo ${money(k.efe)}</b></p>
-  <h3>💳 Otros medios</h3><div class="pe-g">${CJ_MEDIOS[L].map(([f,t])=>`<label>${esc(t)}${inp(f,'$')}</label>`).join('')}${L==='villa'?`<label>Consumo socios <small class="meta">(no suma al total)</small>${inp('socios','$')}</label>`:''}</div>
-  <h3>🧾 A cobrar <small class="meta" style="font-weight:400">(cuentas que quedan pendientes)</small></h3>${lst('cobrar','A nombre de…')}
-  <h3>📤 Salidas de caja <small class="meta" style="font-weight:400">(retiros, devoluciones, pagos)</small></h3>${lst('salidas','Detalle (ej: Retiro Palomo)')}
-  <h3>🖥 Lo que dice el sistema</h3><div class="pe-g">${L==='villa'?`<label>Efectivo según sistema${inp('sisEft','$')}</label><label>Crédito + débito según sistema${inp('sisTarj','$')}</label>`:`<label>Total según sistema${inp('sistema','$')}</label>`}</div>
+  <h3>💳 Posnet <small class="meta" style="font-weight:400">(una línea por posnet, con la foto del cierre de lote)</small></h3>${pos}
+  <div class="pe-g" style="margin-top:8px"><label>Transferencias${inp('transf','$')}</label>${leg.map(([f,t])=>`<label>${esc(t)} <small class="meta">(planilla anterior)</small>${inp(f,'$')}</label>`).join('')}${num(d.socios)?`<label>Consumo socios <small class="meta">(planilla anterior, no suma)</small>${inp('socios','$')}</label>`:''}</div>
+  ${evB}
+  <h3>🧾 A cobrar clientes <small class="meta" style="font-weight:400">(cuentas que quedan pendientes)</small></h3>${cob}
+  <h3>🥂 Consumos de socios <small class="meta" style="font-weight:400">(foto de cada ticket · no suma al total · Administración decide si se cobra)</small></h3>${cons}
+  <h3>📤 Salidas de caja <small class="meta" style="font-weight:400">(retiros, devoluciones, pagos)</small></h3>${sal}
+  <h3>🖥 Según sistema</h3><div class="pe-g"><label>Facturación total${inp('sisTot','$')}</label><label>Factura B${inp('sisFB','$')}</label><label>Factura A${inp('sisFA','$')}</label><label>Preticket${inp('sisPre','$')}</label></div>
+  ${!cjSisNuevo(d)&&(String(d.sisEft??'')!==''||String(d.sisTarj??'')!==''||String(d.sistema??'')!=='')?'<p class="meta">Esta caja se cargó con la planilla anterior: la diferencia se calcula como antes hasta que completes los campos nuevos.</p>':''}
   <div id="cjTot">${cjTotHTML(d)}</div>
   <label style="display:block;margin-top:10px">Notas / observaciones<textarea data-cj="notas" rows="2" placeholder="Ej: ajuste por devolución de entrada"${dis}>${esc(d.notas||'')}</textarea></label>
   </div>
   <div class="pe-bar">${ed?`<button class="pri" data-act="cajaCerrar">${d.estado==='cerrada'?'Guardar cambios':'✓ Cerrar caja'}</button>${d.estado!=='cerrada'?'<button data-act="cajaGuardar">Guardar sin cerrar</button>':''}`:''}<button data-act="cajaVolver">Volver</button>${S.owner&&d.id&&d.estado==='cerrada'?'<button data-act="cajaReabrir">Reabrir</button>':''}</div>`}
 function cjTotHTML(d){const k=cjCalc(d),L=d.local;
-  return `<div class="cj-total"><div class="cj-l"><span>Efectivo</span><b>${money(k.efe)}</b></div>${CJ_MEDIOS[L].map(([f,t])=>num(d[f])?`<div class="cj-l"><span>${esc(t)}</span><b>${money(num(d[f]))}</b></div>`:'').join('')}${k.cob?`<div class="cj-l"><span>A cobrar</span><b>${money(k.cob)}</b></div>`:''}${k.sal?`<div class="cj-l"><span>Salidas</span><b>${money(k.sal)}</b></div>`:''}
+  return `<div class="cj-total"><div class="cj-l"><span>Efectivo</span><b>${money(k.efe)}</b></div>${cjMedAll(L).map(([f,t])=>num(d[f])?`<div class="cj-l"><span>${esc(t)}</span><b>${money(num(d[f]))}</b></div>`:'').join('')}${k.ev?`<div class="cj-l"><span>Eventos</span><b>${money(k.ev)}</b></div>`:''}${k.cob?`<div class="cj-l"><span>A cobrar</span><b>${money(k.cob)}</b></div>`:''}${k.sal?`<div class="cj-l"><span>Salidas</span><b>${money(k.sal)}</b></div>`:''}
   <div class="cj-l cj-tot"><span>Total de la caja</span><b>${money(k.ing)}</b></div>
-  ${L==='villa'?`${String(d.sisEft??'')!==''?`<div class="cj-l"><span>Diferencia efectivo</span>${cjDifTxt(k.difEft)}</div>`:''}${String(d.sisTarj??'')!==''?`<div class="cj-l"><span>Diferencia crédito y débito</span>${cjDifTxt(k.difTarj)}</div>`:''}`:''}
-  <div class="cj-l"><span>Diferencia${L==='villa'?' total':''}</span>${cjDifTxt(k.dif)}</div>${num(d.cubiertos)?`<div class="cj-l"><span>Por persona</span><b>${money(Math.round(k.ing/num(d.cubiertos)))}</b></div>`:''}</div>`}
+  ${k.cons?`<div class="cj-l"><span>Consumos de socios <small class="meta">(no suman)</small></span><b>${money(k.cons)}</b></div>`:''}
+  ${k.difEft!=null?`<div class="cj-l"><span>Diferencia efectivo${cjSisNuevo(d)?' <small class="meta">(efectivo + Pagos 24 − preticket)</small>':''}</span>${cjDifTxt(k.difEft)}</div>`:''}${k.difTarj!=null?`<div class="cj-l"><span>Diferencia crédito y débito${cjSisNuevo(d)?' <small class="meta">(Clover + BBVA − factura B − factura A)</small>':''}</span>${cjDifTxt(k.difTarj)}</div>`:''}
+  <div class="cj-l"><span>Diferencia total</span>${cjDifTxt(k.dif)}</div>${num(d.cubiertos)?`<div class="cj-l"><span>Por persona</span><b>${money(Math.round(k.ing/num(d.cubiertos)))}</b></div>`:''}</div>`}
+// ===== Caja chica de cada local: solo encargados (y dueño / Administración) =====
+const CH_MIN=50000;
+const chSaldo=c=>num(c?.inicial)+(c?.movs||[]).reduce((a,x)=>a+(x.tipo==='repo'?num(x.m):-num(x.m)),0);
+let chSub=null,chKey='';
+function ensureChica(L){if(chKey===L&&chSub)return;chSub&&chSub();chKey=L;S.chica=undefined;
+  chSub=onSnapshot(doc(db,'cajas','chica_'+L),s=>{S.chica=s.exists()?s.data():null;render()},e=>{console.warn('chica',e);S.chica=null;render()});S.subs.push(()=>{chSub&&chSub();chSub=null;chKey=''})}
+function vChica(L){ensureChica(L);const c=S.chica,head=`<div class="head"><div><h2>👛 Caja chica · ${esc(locName(L))}</h2><p class="sub">Solo encargados. Cada gasto con la foto del ticket.</p></div><button data-act="cajaChicaSalir">‹ Volver</button></div>`;
+  if(!canCajaCarga())return head+'<p class="empty">La caja chica la manejan los encargados.</p>';
+  if(c===undefined)return head+'<p class="empty">Cargando…</p>';
+  if(!c||(!num(c.inicial)&&!(c.movs||[]).length))return head+`<div class="panel"><label>Dinero inicial de la caja chica<input id="chIni" inputmode="numeric" data-money placeholder="Ej: 200.000"></label><button class="pri" style="width:100%;margin-top:10px" data-act="cajaChicaIni">Empezar caja chica</button></div>`;
+  const sal=chSaldo(c),M=(c.movs||[]),gas=M.filter(x=>x.tipo!=='repo').reduce((a,x)=>a+num(x.m),0),rep=M.filter(x=>x.tipo==='repo').reduce((a,x)=>a+num(x.m),0),baja=sal<=CH_MIN;
+  return head+`<div class="panel ch-saldo${baja?' ch-baja':''}"><small>Saldo</small><b>${money(sal)}</b><span class="meta">Inicial ${money(num(c.inicial))} · gastado ${money(gas)}${rep?` · repuesto ${money(rep)}`:''}</span>
+    ${baja?(c.pedido?`<p class="ch-ped">✓ Reposición pedida ${esc(fecha(c.pedido.t))} ${esc(hora(c.pedido.t))} por ${esc(nameOf(c.pedido.por))}. Cuando llegue la plata, cargala abajo.</p>`:`<button class="pri" style="width:100%;margin-top:10px" data-act="cajaChicaPedir">🔔 Pedir reponer caja chica</button>`):''}</div>
+  <div class="panel"><h3 style="margin-top:0">Nuevo gasto</h3><label>Detalle<input id="chN" placeholder="Ej: hielo, artículos de limpieza"></label><label>Monto<input id="chM" inputmode="numeric" data-money placeholder="$"></label>
+    <label class="cj-fup" style="margin-top:8px">${S.chFile?'📎 '+esc(S.chFile.name||'ticket'):'📷 Foto del ticket'}<input type="file" accept="image/*,application/pdf" data-chfoto hidden></label>
+    <button class="pri" style="width:100%;margin-top:10px" data-act="cajaChicaGasto">Guardar gasto</button></div>
+  <div class="row" style="gap:8px;flex-wrap:wrap;margin:8px 0"><button style="flex:1" data-act="cajaChicaRepo">+ Llegó la reposición</button>${S.owner?'<button style="flex:1" data-act="cajaChicaIniEd">Cambiar monto inicial</button>':''}</div>
+  <h3>Movimientos</h3><div class="panel" style="padding:4px 14px">${M.length?[...M].reverse().map(x=>`<div class="cj-l ch-mv"><span>${esc(fecha(x.t))} ${esc(hora(x.t))} · ${x.tipo==='repo'?'<b>Reposición</b>':esc(x.n||'Gasto')}<br><small class="meta">${esc(nameOf(x.por))}${x.foto?` · <button class="linkbtn" data-act="cajaFotoVer" data-id="chica_${L}_${esc(x.id)}">📷 ticket</button>`:''}</small></span><b style="color:${x.tipo==='repo'?'#1f7a3a':'inherit'}">${x.tipo==='repo'?'+':'−'}${money(num(x.m))}</b></div>`).join(''):'<p class="meta">Todavía no hay gastos.</p>'}</div>`}
+// ===== Consumos de socios: Administración y Quimey deciden si se cobran =====
+const canCons=()=>S.owner||me()?.consOk===true;
+const CONS_EST={pendiente:['Pendiente','b-pendiente'],nocobrar:['No se cobra · cta cte','b-recibido'],cobrar:['A cobrar','b-enviado'],cobrado:['Cobrado','b-recibido']};
+let consSub=null;
+function ensureCons(){if(consSub||!canCons())return;S.cons=null;
+  consSub=onSnapshot(query(collection(db,'consumos'),orderBy('t','desc'),limit(800)),q=>{S.cons=q.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.t||0)-(a.t||0));render()},e=>{console.warn('consumos',e);S.cons=[];S.consErr=errMsg(e);render()});
+  S.subs.push(()=>{consSub&&consSub();consSub=null})}
+function consItem(x){const [et,ec]=CONS_EST[x.estado]||CONS_EST.pendiente;
+  return `<div class="panel cons-it"><div class="row" style="justify-content:space-between;gap:8px"><b>${esc(x.socio||'Socio')}</b><b>${money(num(x.monto))}</b></div>
+  <small class="meta">${esc(rvDiaTxt(x.fecha))} · ${esc(locName(x.local))} · ${esc(x.caja||'')} · cargó ${esc(nameOf(x.por))}</small>${x.det?`<p style="margin:6px 0 0">🍸 ${esc(x.det)}</p>`:''}
+  ${x.obs?`<p class="meta" style="margin:6px 0 0">📝 ${esc(x.obs)}${x.decPor?' — '+esc(nameOf(x.decPor)):''}</p>`:''}
+  <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:8px;align-items:center">${x.foto?`<button data-act="cajaFotoVer" data-id="${esc(x.cajaId+'_cons_'+x.lid)}">📷 Ver ticket</button>`:'<small class="meta">sin foto del ticket</small>'}
+  ${x.estado==='pendiente'||!x.estado?`<button data-act="cajaConsNo" data-id="${x.id}">No cobrar</button><button class="pri" data-act="cajaConsSi" data-id="${x.id}">A cobrar</button>`:`<span class="badge ${ec}">${et}</span>${x.decPor&&x.estado!=='cobrado'?`<small class="meta">${esc(nameOf(x.decPor))}</small>`:''}${x.estado==='cobrar'&&S.owner?`<button data-act="cajaConsCobrado" data-id="${x.id}">✓ Cobrado</button>`:''}${S.owner||me()?.consOk?`<button class="linkbtn" data-act="cajaConsVolver" data-id="${x.id}">Volver a pendiente</button>`:''}`}</div></div>`}
+function vConsumos(){ensureCons();const tab=S.consTab||'pend',L=S.cons;
+  const head=`<div class="head"><div><h2>🥂 Consumos de socios</h2><p class="sub">Los tickets que cargan los encargados en el cierre de caja. Decidí si se cobran o quedan en la cuenta corriente del socio.</p></div></div>`;
+  if(!canCons())return head+'<p class="empty">No tenés acceso a este panel.</p>';
+  if(!L)return head+`<p class="empty">${S.consErr?esc(S.consErr):'Cargando…'}</p>`;
+  const P=L.filter(x=>!x.estado||x.estado==='pendiente'),C=L.filter(x=>x.estado==='cobrar');
+  const tabs=`<div class="rv-chs" style="margin-bottom:12px">${[['pend',`Pendientes (${P.length})`],['cobrar',`A cobrar (${C.length})`],['cta','Cuenta corriente']].map(([k,t])=>`<button class="rv-ch ${tab===k?'ok':''}" data-act="cajaConsTab" data-id="${k}">${t}</button>`).join('')}</div>`;
+  if(tab==='pend')return head+tabs+(P.length?P.map(consItem).join(''):'<p class="empty">No hay consumos pendientes.</p>');
+  if(tab==='cobrar')return head+tabs+(C.length?C.map(consItem).join(''):'<p class="empty">No hay consumos a cobrar.</p>');
+  const G={};L.filter(x=>x.estado&&x.estado!=='pendiente').forEach(x=>{(G[x.socio||'Sin socio']=G[x.socio||'Sin socio']||[]).push(x)});
+  const so=S.consSoc;
+  return head+tabs+(Object.keys(G).length?alfa(Object.keys(G)).map(n=>{const X=G[n],s=e=>X.filter(x=>x.estado===e).reduce((a,x)=>a+num(x.monto),0);
+    return `<div class="panel"><button class="cons-soc" data-act="cajaConsSoc" data-id="${esc(n)}"><b>${esc(n)}</b><span class="meta">Sin cobrar ${money(s('nocobrar'))} · a cobrar ${money(s('cobrar'))}${s('cobrado')?` · cobrado ${money(s('cobrado'))}`:''}</span><span aria-hidden="true">${so===n?'▾':'›'}</span></button>
+    ${so===n?X.map(x=>`<div class="cj-l"><span>${esc(rvDiaTxt(x.fecha))} · ${esc(locName(x.local))}${x.det?`<br><small class="meta">🍸 ${esc(x.det)}</small>`:''}${x.obs?`<br><small class="meta">📝 ${esc(x.obs)}</small>`:''}</span><span style="text-align:right"><b>${money(num(x.monto))}</b><br><small class="meta">${esc((CONS_EST[x.estado]||[''])[0])}</small></span></div>`).join(''):''}</div>`}).join(''):'<p class="empty">Todavía no hay consumos decididos.</p>')}
+// Prepara una caja para editar: ids de renglones y eventos automáticos
+function cjPrep(d){['cobrar','consumos','salidas'].forEach(t=>{d[t]=(d[t]||[]).map(x=>({...x,id:x.id||cjNid()}))});d.fotos=d.fotos||{};d._consPrev=(d.consumos||[]).filter(x=>x.so||num(x.m)).map(x=>x.id);
+  if(d.caja==='Eventos'){if(d.estado==='cerrada')d.evAuto=d.evAuto||[];else{d.evAuto=null;cjEventos(d.local,d.fecha).then(E=>{d.evAuto=E||[];if(S.cajaD===d){const y=scrollY;render(true);scrollTo(0,y)}})}}
+  return d}
+async function cjConsSync(o,cid,prev){const ids=[],dest=Object.entries(S.equipo||{}).filter(([u,m])=>m.activo!==false&&m.consOk&&!adminUids().includes(u)).map(([u])=>u).filter(u=>u!==S.uid);let nuevos=0;
+  for(const x of (o.consumos||[])){ids.push(x.id);const cref=cid+'_'+x.id,base={local:o.local,fecha:o.fecha,caja:o.caja,cajaId:cid,lid:x.id,socio:x.so||'',monto:num(x.m),det:x.det||'',foto:!!o.fotos?.['cons_'+x.id]};
+    if(!prev.includes(x.id)){await setDoc(doc(db,'consumos',cref),{...base,estado:'pendiente',t:Date.now(),por:S.uid});nuevos++;
+      movLog({origen:'consumo',cat:'caja',col:'consumos',ref:cref,local:o.local,fecha:o.fecha,nombre:`Consumo socio · ${base.socio}`,monto:base.monto,forma:'Consumo de socio · pendiente',comp:base.foto,detalle:`${o.caja} · ${o.fecha.split('-').reverse().join('/')}${base.det?' · '+base.det:''}`})}
+    else await setDoc(doc(db,'consumos',cref),base,{merge:true}).catch(()=>{})}
+  for(const p of prev)if(!ids.includes(p))await deleteDoc(doc(db,'consumos',cid+'_'+p)).catch(()=>{});
+  if(nuevos)pushUids(dest,`🥂 ${nuevos} consumo${nuevos>1?'s':''} de socios para revisar`,`${locName(o.local)} · ${o.caja}`,'#consumos');return ids}
 async function cajaAccion(a,b,id){const L=S.cajaLoc;
+  if(a==='cajaFotoVer'){await cjFotoVer(id);return}
+  // Caja chica
+  if(a==='cajaChica'){S.chicaOn=true;S.chFile=null;render(true);scrollTo(0,0);return}
+  if(a==='cajaChicaSalir'){S.chicaOn=false;S.chFile=null;render(true);scrollTo(0,0);return}
+  if(a==='cajaChicaIni'||a==='cajaChicaIniEd'){const v=a==='cajaChicaIni'?num(String($('#chIni')?.value||'').replace(/\./g,'').replace(/\D/g,'')):num(String(prompt('Nuevo monto inicial de la caja chica',String(num(S.chica?.inicial)))||'').replace(/\./g,'').replace(/\D/g,''));
+    if(!v){if(a==='cajaChicaIni')alert('Poné el dinero inicial.');return}
+    await setDoc(doc(db,'cajas','chica_'+L),{tipo:'chica',local:L,inicial:v,editado:Date.now(),editadoPor:S.uid},{merge:true});toast('Caja chica: inicial '+money(v));return}
+  if(a==='cajaChicaGasto'){const n=String($('#chN')?.value||'').trim(),m=num(String($('#chM')?.value||'').replace(/\./g,'').replace(/\D/g,''));
+    if(!n||!m){alert('Completá el detalle y el monto del gasto.');return}if(!S.chFile){alert('Subí la foto del ticket del gasto.');return}
+    b.disabled=true;b.textContent='Guardando…';
+    try{const gid=cjNid(),now=Date.now(),ar=await archivoGuardar(S.chFile);
+      await setDoc(doc(db,'cajaArch',`chica_${L}_${gid}`),{local:L,k:'chica',data:ar.data,nombre:ar.nombre,tipo:ar.tipo,t:now,por:S.uid});
+      const c=S.chica||{},movs=[...(c.movs||[]),{id:gid,tipo:'gasto',n,m,t:now,por:S.uid,foto:true}];
+      await setDoc(doc(db,'cajas','chica_'+L),{tipo:'chica',local:L,movs,editado:now,editadoPor:S.uid},{merge:true});S.chFile=null;
+      const sal=chSaldo({...c,movs});toast(sal<=CH_MIN&&!c.pedido?`Gasto guardado. Quedan ${money(sal)}: pedí reponer la caja chica.`:'Gasto guardado.')}
+    catch(er){console.error(er);alert(er.message||errMsg(er));b.disabled=false;b.textContent='Guardar gasto'}return}
+  if(a==='cajaChicaRepo'){const m=num(String(prompt('¿Cuánta plata llegó para reponer la caja chica?')||'').replace(/\./g,'').replace(/\D/g,''));if(!m)return;
+    const c=S.chica||{},now=Date.now(),movs=[...(c.movs||[]),{id:cjNid(),tipo:'repo',m,t:now,por:S.uid}];
+    await setDoc(doc(db,'cajas','chica_'+L),{tipo:'chica',local:L,movs,pedido:null,editado:now,editadoPor:S.uid},{merge:true});
+    movLog({origen:'chica',cat:'caja',local:L,nombre:`Caja chica · ${locName(L)}`,monto:m,forma:'Reposición recibida',comp:false,detalle:`Llegó la reposición · saldo ${money(chSaldo({...c,movs}))}`});toast('Reposición cargada.');return}
+  if(a==='cajaChicaPedir'){const c=S.chica||{},sal=chSaldo(c),now=Date.now();if(!confirm(`¿Pedirle a Administración que reponga la caja chica de ${locName(L)}?\n\nSaldo: ${money(sal)}`))return;
+    await setDoc(doc(db,'cajas','chica_'+L),{pedido:{t:now,por:S.uid}},{merge:true});
+    const gas=(c.movs||[]).filter(x=>x.tipo!=='repo').reduce((s,x)=>s+num(x.m),0);
+    movLog({origen:'chica',cat:'caja',local:L,nombre:`Caja chica · ${locName(L)}`,monto:sal,forma:'Pedido de reposición',comp:false,alerta:true,detalle:`Pide reponer la caja chica · saldo ${money(sal)} · gastado ${money(gas)}`});
+    toast('Listo, se le avisó a Administración.');return}
+  // Consumos de socios
+  if(a==='cajaConsTab'){S.consTab=id;S.consSoc=null;render(true);return}
+  if(a==='cajaConsSoc'){S.consSoc=S.consSoc===id?null:id;render(true);return}
+  if(['cajaConsNo','cajaConsSi','cajaConsCobrado','cajaConsVolver'].includes(a)){const x=(S.cons||[]).find(c=>c.id===id);if(!x)return;
+    let obs=x.obs||'';if(a==='cajaConsSi'){const o=prompt(`Cobrarle a ${x.socio} ${money(num(x.monto))}.\nObservaciones (opcional):`,x.obs||'');if(o===null)return;obs=String(o).trim()}
+    if(a==='cajaConsNo'&&!confirm(`¿No cobrarle a ${x.socio} ${money(num(x.monto))}? Queda archivado en su cuenta corriente con lo que consumió.`))return;
+    const est={cajaConsNo:'nocobrar',cajaConsSi:'cobrar',cajaConsCobrado:'cobrado',cajaConsVolver:'pendiente'}[a],now=Date.now();
+    await updateDoc(doc(db,'consumos',id),{estado:est,obs,decPor:S.uid,decT:now});Object.assign(x,{estado:est,obs,decPor:S.uid,decT:now});render(true);
+    movLog({origen:'consumo',cat:'caja',col:'consumos',ref:id,local:x.local,fecha:x.fecha,nombre:`Consumo socio · ${x.socio}`,monto:num(x.monto),forma:CONS_EST[est][0],comp:!!x.foto,detalle:`${CONS_EST[est][0]}${obs?' · '+obs:''} · ${String(x.fecha||'').split('-').reverse().join('/')}${x.det?' · '+x.det:''}`});
+    if(x.por&&x.por!==S.uid&&est!=='pendiente')pushUids([x.por],`🥂 Consumo de ${x.socio}: ${CONS_EST[est][0]}`,`${money(num(x.monto))}${obs?' · '+obs:''}`,'#cajas');
+    toast(CONS_EST[est][0]+'.');return}
+
   if(a==='cajaDia'){const d=new Date((S.cajaF||cjJornada())+'T12:00');d.setDate(d.getDate()+(+id));S.cajaF=dayKey(d.getTime());render(true);return}
   if(a==='cajaPDF'){b.disabled=true;try{await cjCompartirPDF(L,S.cajaF||cjJornada())}finally{b.disabled=false}return}
   if(a==='cajaJornada'){const F=S.cajaF||cjJornada(),D=await cjDatos(L,F);if(D.C.some(c=>c.estado!=='cerrada')){alert('Todavía hay cajas sin cerrar.');return}
     if(L==='mara'&&!D.soc&&!confirm('No se cargó el consumo de socios. ¿Cerrar la jornada igual?'))return;
-    const T=cjTotales(L,D.C,D.soc);if(!confirm(`¿Cerrar la jornada del ${F.split('-').reverse().join('/')}?\n\nFacturación total: ${money(T.ing)}${T.dif!=null?`\nDiferencia: ${T.dif<0?'−':T.dif>0?'+':''}${money(Math.abs(T.dif))}`:''}\n\nSe le avisa a Administración.`))return;
+    const T=cjTotales(L,D.C,D.soc,D.gift);if(!confirm(`¿Cerrar la jornada del ${F.split('-').reverse().join('/')}?\n\nFacturación total: ${money(T.ing)}${T.dif!=null?`\nDiferencia: ${T.dif<0?'−':T.dif>0?'+':''}${money(Math.abs(T.dif))}`:''}\n\nSe le avisa a Administración.`))return;
     b.disabled=true;const now=Date.now(),jid=`jor_${L}_${F}`;
     await setDoc(doc(db,'cajas',jid),{tipo:'jornada',local:L,fecha:F,cerradaPor:S.uid,cerradaT:now,ing:T.ing,dif:T.dif,cajas:D.C.length,revisado:false});
     const alerta=T.dif!=null&&Math.abs(T.dif)>=CJ_ALERTA,nCob=D.C.reduce((a,c)=>a+(c.cobrar||[]).length,0);
@@ -2287,30 +2446,33 @@ async function cajaAccion(a,b,id){const L=S.cajaLoc;
   if(a==='cajaSocQ'){const x=S.soc,so=x.sel;if(!so)return;x.items[so]=x.items[so]||{};const v=Math.max(0,num(x.items[so][id])+(+b.dataset.d));if(v)x.items[so][id]=v;else delete x.items[so][id];
     const y=scrollY;render(true);scrollTo(0,y);const st=$('#socSt');if(st)st.textContent='Guardando…';socGuardar();return}
   if(a==='cajaSocVolver'){S.soc=null;render(true);scrollTo(0,0);return}
-  if(a==='cajaNueva'){const F=S.cajaF||cjJornada(),ya=(S.cajas||[]).find(c=>c.caja===id);if(ya){S.cajaD=JSON.parse(JSON.stringify(ya));render(true);scrollTo(0,0);return}
-    S.cajaD={local:L,fecha:F,caja:id,cajero:'',inicio:L==='mara'?40000:'',bill:{},cobrar:[],salidas:[],notas:'',estado:'carga'};render(true);scrollTo(0,0);return}
-  if(a==='cajaAbrir'){const c=(S.cajas||[]).find(x=>x.id===id);if(c){S.cajaD=JSON.parse(JSON.stringify(c));render(true);scrollTo(0,0)}return}
+  if(a==='cajaNueva'){const F=S.cajaF||cjJornada(),ya=(S.cajas||[]).find(c=>c.caja===id);if(ya){S.cajaD=cjPrep(JSON.parse(JSON.stringify(ya)));render(true);scrollTo(0,0);return}
+    S.cajaD=cjPrep({local:L,fecha:F,caja:id,cajero:'',inicio:L==='mara'?40000:'',bill:{},cobrar:[],salidas:[],consumos:[],fotos:{},notas:'',estado:'carga',_nid:doc(collection(db,'cajas')).id});render(true);scrollTo(0,0);return}
+  if(a==='cajaAbrir'){const c=(S.cajas||[]).find(x=>x.id===id);if(c){S.cajaD=cjPrep(JSON.parse(JSON.stringify(c)));render(true);scrollTo(0,0)}return}
   if(a==='cajaVolver'){S.cajaD=null;render(true);scrollTo(0,0);return}
-  if(a==='cajaLstAdd'){(S.cajaD[id]=S.cajaD[id]||[]).push({n:'',m:''});render(true);return}
-  if(a==='cajaLstDel'){S.cajaD[id].splice(+b.dataset.i,1);render(true);return}
-  if(a==='cajaResWA'){const t=cjResumenTxt(L,S.cajaF||cjJornada(),S.cajas||[]);try{await navigator.clipboard?.writeText(t)}catch(e){}marcarVolver();if(navigator.share){try{await navigator.share({text:t});return}catch(e){if(e.name==='AbortError')return}}abrirWA('https://wa.me/?text='+encodeURIComponent(t));return}
+  if(a==='cajaLstAdd'){(S.cajaD[id]=S.cajaD[id]||[]).push(id==='cobrar'?{id:cjNid(),n:'',tot:'',dto:''}:id==='consumos'?{id:cjNid(),so:'',m:'',det:''}:{id:cjNid(),n:'',m:''});const y=scrollY;render(true);scrollTo(0,y);return}
+  if(a==='cajaLstDel'){S.cajaD[id].splice(+b.dataset.i,1);const y=scrollY;render(true);scrollTo(0,y);return}
+  if(a==='cajaResWA'){const t=cjResumenTxt(L,S.cajaF||cjJornada(),S.cajas||[],S.cajaGift);try{await navigator.clipboard?.writeText(t)}catch(e){}marcarVolver();if(navigator.share){try{await navigator.share({text:t});return}catch(e){if(e.name==='AbortError')return}}abrirWA('https://wa.me/?text='+encodeURIComponent(t));return}
   if(a==='cajaReabrir'){if(!confirm('¿Reabrir esta caja para que el encargado la pueda corregir?'))return;await updateDoc(doc(db,'cajas',S.cajaD.id),{estado:'carga',reabiertaPor:S.uid,reabiertaT:Date.now()});S.cajaD.estado='carga';toast('Caja reabierta.');render(true);return}
   if(a==='cajaGuardar'||a==='cajaCerrar'){const d=S.cajaD;if(!String(d.cajero||'').trim()){alert('Poné el nombre del cajero/a de turno.');return}
+    if((d.consumos||[]).some(x=>!x.so&&(num(x.m)||String(x.det||'').trim()))){alert('En consumos de socios falta elegir el socio.');return}
     const cerrar=a==='cajaCerrar'&&d.estado!=='cerrada';
     if(cerrar){const k=cjCalc(d);if(!confirm(`¿Cerrar la caja ${d.caja}?\n\nTotal: ${money(k.ing)}${k.dif!=null?`\nDiferencia: ${k.dif<0?'−':k.dif>0?'+':''}${money(Math.abs(k.dif))}`:'\n(sin datos del sistema)'}\n\nDespués de cerrarla no se puede modificar.`))return}
     b.disabled=true;const tx=b.textContent;b.textContent='Guardando…';
-    try{const now=Date.now(),{id:_x,_nid,...o}=JSON.parse(JSON.stringify(d));
-      ['inicio','black','cred','deb','cta','tarj','transf','socios','sistema','sisEft','sisTarj'].forEach(f=>{if(o[f]!==undefined&&o[f]!=='')o[f]=num(o[f])});
-      o.cobrar=(o.cobrar||[]).filter(x=>String(x.n||'').trim()||num(x.m)).map(x=>({n:String(x.n||'').trim(),m:num(x.m)}));o.salidas=(o.salidas||[]).filter(x=>String(x.n||'').trim()||num(x.m)).map(x=>({n:String(x.n||'').trim(),m:num(x.m)}));
+    try{const now=Date.now(),{id:_x,...o}=JSON.parse(JSON.stringify(d));Object.keys(o).forEach(f=>{if(f[0]==='_')delete o[f]});
+      ['inicio','black','cred','deb','cta','tarj','transf','socios','sistema','sisEft','sisTarj','bbva','clover','p24','sisTot','sisFB','sisFA','sisPre'].forEach(f=>{if(o[f]!==undefined&&o[f]!=='')o[f]=num(o[f])});
+      o.cobrar=(o.cobrar||[]).filter(x=>String(x.n||'').trim()||num(x.m)||num(x.tot)).map(x=>{const tot=x.tot!=null&&x.tot!==''?num(x.tot):num(x.m),dto=num(x.dto);return {id:x.id||cjNid(),n:String(x.n||'').trim(),tot,dto,m:Math.max(0,tot-dto)}});o.salidas=(o.salidas||[]).filter(x=>String(x.n||'').trim()||num(x.m)).map(x=>({id:x.id||cjNid(),n:String(x.n||'').trim(),m:num(x.m)}));
+      o.consumos=(o.consumos||[]).filter(x=>x.so||num(x.m)).map(x=>({id:x.id||cjNid(),so:x.so||'',m:num(x.m),det:String(x.det||'').trim()}));
       Object.assign(o,{editado:now,editadoPor:S.uid,...(cerrar?{estado:'cerrada',cerradaPor:S.uid,cerradaT:now}:{})});
       let cid=d.id;if(!cid){d._nid=d._nid||doc(collection(db,'cajas')).id;cid=d._nid;o.t=d.t=d.t||now;o.por=S.uid}
       await setDoc(doc(db,'cajas',cid),o,{merge:true});d.id=cid;
+      try{d._consPrev=await cjConsSync(o,cid,d._consPrev||[])}catch(er){console.warn('consumos',er);toast('⚠ La caja se guardó, pero no se pudieron avisar los consumos de socios: '+errMsg(er))}
       if(cerrar){const k=cjCalc(o);pushUids([...new Set([...adminUids(),...Object.entries(S.equipo||{}).filter(([u,m])=>m.activo!==false&&m.rol==='Gerente').map(([u])=>u)])].filter(u=>u!==S.uid),`💰 Caja cerrada · ${locName(o.local)} · ${o.caja}`,`Total ${money(k.ing)}${k.dif!=null?` · dif ${k.dif<0?'−':k.dif>0?'+':''}${money(Math.abs(k.dif))}`:''}\nCajero/a: ${o.cajero} · Cargó ${nameOf(S.uid)}`,'#cajas')}
       toast(cerrar?'Caja cerrada.':'Guardado.');S.cajaD=null;render(true);scrollTo(0,0)}
     catch(er){console.error(er);alert(errMsg(er));b.disabled=false;b.textContent=tx}return}
 }
 function vAdmin(){
-  const B=[['cajas','💰','Cajas diarias','Villa y Mara'],['cartas','📋','Cartas','Villa y Mara'],['ventas','📈','Ventas','Morphi'],['stock','📊','Stock',''],['catalogo','📒','Catálogo','Proveedores y precios'],['recetario','📖','Recetario',''],...(S.owner?[['copia','💾','Copia de seguridad','']]:[])];
+  const B=[['cajas','💰','Cajas diarias','Villa y Mara'],['consumos','🥂','Consumos','Socios · cuenta corriente'],['cartas','📋','Cartas','Villa y Mara'],['ventas','📈','Ventas','Morphi'],['stock','📊','Stock',''],['catalogo','📒','Catálogo','Proveedores y precios'],['recetario','📖','Recetario',''],...(S.owner?[['copia','💾','Copia de seguridad','']]:[])];
   return `<div class="head"><div><h2>🏢 Administración</h2><p class="sub">${uni()?'Villa Aluminé y Mara':esc(locName(workLocal()))}</p></div></div><div class="accesos">${B.map(([v,i,t,n])=>`<a class="acc2" href="#${v}"><span class="ai">${i}</span><b>${t}</b>${n?`<small style="color:var(--mut,#6b7280)">${n}</small>`:''}</a>`).join('')}</div>`;
 }
 let cartaSub=null;
@@ -3024,12 +3186,12 @@ function render(force){
   $('#chatBtn').hidden=!sec||!CHAT_ON;if(sec&&CHAT_ON){(sec==='todos'?['villa','mara']:[sec]).forEach(ensureChat);updChatBadge()}
   if(!inApp){$('#tabs').hidden=true;$('#main').innerHTML=vAcceso();return}
   if(!sec){$('#main').innerHTML=(S.note?`<p class="note">${esc(S.note)}</p>`:'')+vInicio();return}
-  const L=lvl();const views=esRRPP()?['panel','rrpp']:esPortera()?['panel','reservas','eventos']:esRecep()?['panel','reservas','rrpp',...(canGift()?['gift']:[])]:esMant()?['panel','mant']:[...(canRes()?['reservas']:[]),'panel',...(canRec()?['recetario']:[]),...(canMant()?['mant']:[]),...(soloVer()?[]:['pedir','ped']),...(soloVer()?[]:[...(lvl()<=2?['avisos']:[]),'solicitudes','pedidos']),...(L<=3?['stock','catalogo']:[]),...(canCajaVer()?['cajas']:[]),...(S.owner?['equipo','copia','movs']:[]),...(esAdm()&&!soloVer()?['admin','cartas','ventas']:[]),...(canPresup()?['presup','pe','eventos']:canEv()?['eventos']:[]),...(canGift()?['gift']:[]),...(canRRPP()?['rrpp']:[]),...(canStaff()?['staff']:[])];
+  const L=lvl();const views=esRRPP()?['panel','rrpp']:esPortera()?['panel','reservas','eventos']:esRecep()?['panel','reservas','rrpp',...(canGift()?['gift']:[])]:esMant()?['panel','mant']:[...(canRes()?['reservas']:[]),'panel',...(canRec()?['recetario']:[]),...(canMant()?['mant']:[]),...(soloVer()?[]:['pedir','ped']),...(soloVer()?[]:[...(lvl()<=2?['avisos']:[]),'solicitudes','pedidos']),...(L<=3?['stock','catalogo']:[]),...(canCajaVer()?['cajas']:[]),...(S.owner?['equipo','copia','movs']:[]),...(esAdm()&&!soloVer()?['admin','cartas','ventas']:[]),...(canPresup()?['presup','pe','eventos']:canEv()?['eventos']:[]),...(canGift()?['gift']:[]),...(canRRPP()?['rrpp']:[]),...(canStaff()?['staff']:[]),...(canCons()?['consumos']:[])];
   document.querySelectorAll('#tabs a').forEach(x=>x.hidden=!views.includes(x.dataset.v));
   let v=location.hash.slice(1),pid=null;if(!CHAT_ON&&(v==='chat'||v.startsWith('chat-'))){history.replaceState(null,'','#panel');v='panel'}if(v==='chat'){S.view='chat';document.querySelectorAll('#tabs a').forEach(x=>x.classList.remove('on'));$('#chatBtn').hidden=true;$('#main').innerHTML=volverBtn()+(S.note?`<p class="note">${esc(S.note)}</p>`:'')+vChat();return}if(v.startsWith('p-')){pid=v.slice(2);v='pedidos'}if(!views.includes(v))v='panel';
   {const n=solsPend(S.local).length,b=$('#solN');b.hidden=!n||!canSend();b.textContent=n>9?'9+':n}
   S.view=v;document.querySelectorAll('#tabs a').forEach(x=>x.classList.toggle('on',x.dataset.v===v));
-  const html=pid?vPedido(pid):{panel:vPanel,recetario:vRecetario,mant:vMant,pedir:vPedir,solicitudes:vSolicitudes,pedidos:vPedidos,stock:vStock,catalogo:vCatalogo,equipo:vEquipo,copia:vCopia,admin:vAdmin,ped:vPed,presup:vPresup,pe:vPe,staff:vStaff,eventos:vEventos,gift:vGift,rrpp:vRrpp,movs:vMovs,cajas:vCajas,avisos:vAvisos,cartas:vCartas,ventas:vVentas,reservas:vReservas}[v]();
+  const html=pid?vPedido(pid):{panel:vPanel,recetario:vRecetario,mant:vMant,pedir:vPedir,solicitudes:vSolicitudes,pedidos:vPedidos,stock:vStock,catalogo:vCatalogo,equipo:vEquipo,copia:vCopia,admin:vAdmin,consumos:vConsumos,ped:vPed,presup:vPresup,pe:vPe,staff:vStaff,eventos:vEventos,gift:vGift,rrpp:vRrpp,movs:vMovs,cajas:vCajas,avisos:vAvisos,cartas:vCartas,ventas:vVentas,reservas:vReservas}[v]();
   $('#main').innerHTML=(v!=='panel'&&!pid?volverBtn():'')+(S.note?`<p class="note">${esc(S.note)}</p>`:'')+html;
   if(resSoloVer()&&(v==='reservas'||v==='eventos')){const mn=$('#main');mn.querySelectorAll('[data-act]').forEach(x=>{if(roBloq(x.dataset.act))x.style.display='none'});mn.querySelectorAll('[data-rvmesain],[data-rvsect],[data-rvfing],[data-rvpagofile]').forEach(x=>{x.disabled=true});mn.querySelectorAll('.rv-mesa-in').forEach(x=>x.style.display='none');
     const h=mn.querySelector('.head')||mn.firstElementChild;if(h&&!mn.querySelector('.ro-aviso'))h.insertAdjacentHTML('afterend','<p class="ro-aviso">👀 Solo para mirar: podés ver todo, pero no cargar ni modificar.</p>')}
@@ -3222,7 +3384,7 @@ document.addEventListener('click',e=>{
   if(a==='recBorrar'){$('#sheet').innerHTML=`<div class="sheet"><div><h3>¿Borrar esta receta?</h3><div class="row" style="margin-top:14px"><button class="del" style="flex:1" data-act="recBorrarOk">Sí, borrar</button><button style="flex:1" data-act="closeSheet">Cancelar</button></div></div></div>`;return}
   if(a==='recBorrarOk'){$('#sheet').innerHTML='';const rid0=S.recOpen;S.recOpen=null;S.recEdit=false;S.recDraft=null;deleteDoc(doc(db,'recetas',rid0)).then(()=>toast('Receta borrada.')).catch(e=>{S.note=errMsg(e)});render(true);return}
   if(a==='irA'){const f=b.dataset.f||'';if(f.startsWith('est:')){S.fEstado=f.slice(4);S.fProv='';S.fDia='';S.pVer=true;S.pOpen=null}if(f.startsWith('mant:'))S.fMant=f.slice(5);if(f.startsWith('pe:')){S.peF=f.slice(3);S.peElegir=false}location.hash=id;return}
-  if(a==='cajaLoc'){S.cajaLoc=id;S.cajaF=null;S.cajaD=null;render(true);scrollTo(0,0);return}
+  if(a==='cajaLoc'){S.cajaLoc=id;S.cajaF=null;S.cajaD=null;S.chicaOn=false;render(true);scrollTo(0,0);return}
   if(a==='cajaAtras'){if(S.soc){S.soc=null}else if(S.cajaD){S.cajaD=null}else S.cajaLoc=null;render(true);scrollTo(0,0);return}
   if(/^caja[A-Z]/.test(a)){cajaAccion(a,b,id).catch(er=>{console.error(er);S.note=errMsg(er);render(true)});return}
   if(/^mv[A-Z]/.test(a)){mvAccion(a,b,id).catch(er=>{console.error(er);S.note=errMsg(er);render(true)});return}
@@ -3353,7 +3515,7 @@ document.addEventListener('input',e=>{
   if(S.cajaD&&(e.target.dataset?.cj!==undefined||e.target.dataset?.cjb!==undefined||e.target.dataset?.cjl!==undefined)){const t=e.target,d=S.cajaD;
     if(t.dataset.cj!==undefined)d[t.dataset.cj]=t.dataset.cj==='cajero'||t.dataset.cj==='notas'||t.dataset.cj==='cubiertos'?t.value:num(String(t.value).replace(/\./g,'').replace(/[^\d-]/g,''));
     else if(t.dataset.cjb!==undefined){d.bill=d.bill||{};d.bill[t.dataset.cjb]=num(t.value);const sm=document.querySelector(`[data-cjbv="${t.dataset.cjb}"]`);if(sm)sm.textContent=num(t.value)?money(num(t.value)*+t.dataset.cjb):''}
-    else{const [l,i,f]=t.dataset.cjl.split('.');d[l][+i][f]=f==='m'?num(String(t.value).replace(/\./g,'').replace(/\D/g,'')):t.value}
+    else{const [l,i,f]=t.dataset.cjl.split('.');d[l][+i][f]=['m','tot','dto'].includes(f)?num(String(t.value).replace(/\./g,'').replace(/\D/g,'')):t.value;if(l==='cobrar'){const sp=document.querySelector(`[data-cjcob="${i}"]`);if(sp)sp.textContent=money(cjCobM(d.cobrar[+i]))}}
     if(String(t.value)===''&&t.dataset.cj&&!['cajero','notas'].includes(t.dataset.cj))d[t.dataset.cj]='';
     const k=cjCalc(d),ef=$('#cjEfe');if(ef)ef.innerHTML=`Contado: <b>${money(k.cont)}</b> − inicio ${money(num(d.inicio))} = <b>Efectivo ${money(k.efe)}</b>`;const tt=$('#cjTot');if(tt)tt.innerHTML=cjTotHTML(d);return}
   if(e.target.dataset?.socq!==undefined&&S.soc){S.socQ=e.target.value;clearTimeout(S.socQT);S.socQT=setTimeout(()=>{const el=document.activeElement,pos=el?.selectionStart;render(true);const n=$('[data-socq]');if(n){n.focus();try{n.setSelectionRange(pos,pos)}catch(e){}}},250);return}
@@ -3420,6 +3582,8 @@ document.addEventListener('change',e=>{
   if(t.matches('select[data-festado]')){S.fEstado=t.value;t.blur();render(true)}
   if(t.matches('input[data-fdia]')){S.fDia=t.value;S.pVer=true;S.pOpen=null;t.blur();render(true)}
   if(t.matches('input[data-rrimg]')&&t.files?.[0]&&S.rrD){const f=t.files[0];t.value='';const box=$('#rrImgBox');if(box)box.insertAdjacentHTML('afterbegin','<p class="meta">Cargando imagen…</p>');comprimirGrande(f).then(u=>{S.rrD.img=u;render(true)}).catch(e=>{console.error(e);alert('No se pudo leer la imagen.')});return}
+  if(t.matches('input[data-cjfoto]')&&t.files?.[0]&&S.cajaD){const f=t.files[0],k=t.dataset.cjfoto;t.value='';cjFotoSubir(k,f).catch(er=>{console.error(er);alert(er.message||errMsg(er))});return}
+  if(t.matches('input[data-chfoto]')&&t.files?.[0]){S.chFile=t.files[0];const lb=t.closest('label');if(lb&&lb.childNodes[0])lb.childNodes[0].textContent='📎 '+(S.chFile.name||'ticket');t.value='';return}
   if(t.matches('input[data-gccomp]')&&t.files?.[0]){gcCompArchivo(t.files[0]);t.value='';return}
   if(t.matches('input[data-mfoto]')&&t.files?.[0]){subirFoto(t.dataset.mfoto,t.files[0]);t.value='';return}
   if(t.matches('input[data-perfilfoto]')&&t.files?.[0]){fotoPerfil(t.files[0]);t.value='';return}
@@ -3468,7 +3632,7 @@ function subscribe(){
 }
 try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')}catch(e){}
 // Versión de la app: si se publica una nueva, aparece el aviso para actualizar
-const APP_V='2026.12.04zb';
+const APP_V='2026.12.04zc';
 async function chequearVersion(){
   try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const APP_V='([^']+)'/);
     if(m&&m[1]!==APP_V&&!document.querySelector('#nuevaV')){const d=document.createElement('button');d.id='nuevaV';d.dataset.act='recargar';d.innerHTML='✨ Hay una versión nueva de la app · <b>Actualizar</b>';document.body.appendChild(d)}}catch(e){}
