@@ -2906,7 +2906,7 @@ function vEquipo(){
   if(!S.owner)return '<p class="empty">Solo el dueño administra el equipo.</p>';
   const ms=Object.entries(S.equipo).filter(([id,m])=>id!==S.uid&&!m.aliasDe).sort((a,b)=>(b[1].activo?1:0)-(a[1].activo?1:0)||a[1].nombre.localeCompare(b[1].nombre));
   const locOpts=v=>locales().map(l=>`<option value="${l.id}" ${v===l.id?'selected':''}>Solo ${esc(l.nombre)}</option>`).join('')+`<option value="todos" ${v==='todos'?'selected':''}>Los dos locales</option>`;
-  const altaF=`<form class="panel" data-form="alta"><h3 style="margin-top:0">Dar de alta</h3>
+  const altaF=`<form class="panel" data-form="alta" novalidate><h3 style="margin-top:0">Dar de alta</h3>
   <label for="e-n" style="margin-top:10px">Nombre</label><input id="e-n" name="nombre" required placeholder="Como le dicen en el trabajo">
   <label for="e-e" style="margin-top:10px">Usuario (para entrar)</label><input id="e-e" name="usuario" required autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="off" placeholder="Ej: recepcionmara" data-usrchk><small class="meta" id="usrmsg"></small>
   <label for="e-p" style="margin-top:10px">Contraseña (mínimo 6)</label><input id="e-p" name="clave" required minlength="6" autocomplete="off">
@@ -3051,16 +3051,20 @@ async function eqCambiarUsuario(id,b){const m=S.equipo[id],msg=t=>{const e=$('#e
     $('#sheet').innerHTML='';toast(`Listo. Ahora entra con el usuario "${nu}" y la misma contraseña.`);render(true)}
   catch(e){console.error(e);await signOut(auth2).catch(()=>{});msg(e?.code==='auth/invalid-credential'||e?.code==='auth/wrong-password'?'La contraseña guardada no coincide (quizás la cambió desde su perfil). No pude cambiar el usuario.':errMsg(e));b.disabled=false;b.textContent=t0}}
 async function darAlta(f){
-  const fd=new FormData(f),usuario=userSlug(fd.get('usuario')),clave=String(fd.get('clave'));
-  if(!usuario){S.note='El usuario tiene que tener letras o números.';render(true);return}
-  if(Object.values(S.equipo).some(x=>usuarioDe(x)===usuario)){S.note=`Ya existe el usuario "${usuario}". Elegí otro.`;render(true);return}
+  const fd=new FormData(f),usuario=userSlug(fd.get('usuario')),clave=String(fd.get('clave')||'');
+  const aviso=t=>{S.note=t;const p=f.querySelector('.alta-err')||f.insertAdjacentElement('afterbegin',Object.assign(document.createElement('p'),{className:'note alta-err'}));p.textContent=t;p.scrollIntoView({block:'center'})};
+  if(!String(fd.get('nombre')||'').trim()){aviso('Falta el nombre.');return}
+  if(!usuario){aviso('Falta el usuario (letras o números).');return}
+  if(clave.length<6){aviso('La contraseña tiene que tener 6 caracteres o más (ahora tiene '+clave.length+').');return}
+  if(Object.values(S.equipo).some(x=>usuarioDe(x)===usuario)){aviso(`Ya existe el usuario "${usuario}". Elegí otro.`);return}
   const m={nombre:String(fd.get('nombre')).trim(),usuario,email:usuario+DOM_U,rol:fd.get('rol'),local:TODOS_ROLES.includes(fd.get('rol'))?'todos':fd.get('local'),activo:true,alta:Date.now()};
+  const btn=f.querySelector('button[type=submit]');if(btn){btn.disabled=true;btn.textContent='Dando de alta…'}const fin=()=>{if(btn){btn.disabled=false;btn.textContent='Dar de alta'}};
   let cred,recup=false;
   try{cred=await createUserWithEmailAndPassword(auth2,m.email,clave)}catch(e){
-    if(e?.code!=='auth/email-already-in-use'){S.note=errMsg(e);render(true);return}
+    if(e?.code!=='auth/email-already-in-use'){fin();aviso(errMsg(e));return}
     // El usuario existe para entrar pero no tiene perfil (quedó a medio crear): si la contraseña es la misma de esa vez, lo recuperamos
     try{cred=await signInWithEmailAndPassword(auth2,m.email,clave);recup=true}
-    catch(e2){S.note=`El usuario "${usuario}" quedó creado a medias la vez anterior (se creó para entrar, pero no su perfil en Equipo). Volvé a darlo de alta con la MISMA contraseña que pusiste esa vez y lo recupero. Si no te acordás de esa contraseña, usá otro usuario, por ejemplo "${usuario}2".`;render(true);return}}
+    catch(e2){fin();aviso(`El usuario "${usuario}" quedó creado a medias la vez anterior (se creó para entrar, pero no su perfil en Equipo). Volvé a darlo de alta con la MISMA contraseña que pusiste esa vez y lo recupero. Si no te acordás de esa contraseña, usá otro usuario, por ejemplo "${usuario}2".`);return}}
   await signOut(auth2).catch(()=>{});
   await w(async()=>{await setDoc(doc(db,'equipo',cred.user.uid),m);await setDoc(doc(db,'claves',cred.user.uid),{clave,t:Date.now()})},`${recup?'Recuperé el usuario. ':''}${m.nombre} ya puede entrar. Usuario: ${usuario} · Contraseña: ${clave}`);S.eqAlta=false;render(true);
 }
@@ -3081,7 +3085,7 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
   const ds=b.dataset,k=[a,ds.id,ds.e,ds.k,ds.v,ds.i,ds.n].join('|'),t=Date.now();
   if(ultToque.k===k&&t-ultToque.t<1500){e.preventDefault();e.stopImmediatePropagation();return}ultToque={k,t}},true);
 document.addEventListener('click',e=>{if(!resSoloVer())return;const b=e.target.closest&&e.target.closest('[data-act]');if(b&&roBloq(b.dataset.act)){e.preventDefault();e.stopImmediatePropagation();toast('Solo podés mirar: no podés cargar ni modificar.')}},true);
-document.addEventListener('submit',e=>{const f=e.target,t=Date.now();if(f.dataset.form!=='chat'&&f._t&&t-f._t<2500){e.preventDefault();e.stopImmediatePropagation();return}f._t=t},true);
+document.addEventListener('submit',e=>{const f=e.target,t=Date.now();if(f.dataset.form!=='chat'&&f._t&&t-f._t<900){e.preventDefault();e.stopImmediatePropagation();return}f._t=t},true);
 document.addEventListener('click',e=>{
   const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,id=b.dataset.id;
   if(a==='closeSheet'){if(e.target!==b&&b.classList.contains('sheet'))return;if(b.tagName==='A'){setTimeout(()=>{$('#sheet').innerHTML=''},300);return}$('#sheet').innerHTML='';if(b.dataset.go)location.hash=b.dataset.go;return}
@@ -3387,7 +3391,7 @@ function subscribe(){
 }
 try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')}catch(e){}
 // Versión de la app: si se publica una nueva, aparece el aviso para actualizar
-const APP_V='2026.12.04i';
+const APP_V='2026.12.04j';
 async function chequearVersion(){
   try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const APP_V='([^']+)'/);
     if(m&&m[1]!==APP_V&&!document.querySelector('#nuevaV')){const d=document.createElement('button');d.id='nuevaV';d.dataset.act='recargar';d.innerHTML='✨ Hay una versión nueva de la app · <b>Actualizar</b>';document.body.appendChild(d)}}catch(e){}
