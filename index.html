@@ -2150,8 +2150,8 @@ const cjSisNuevo=d=>['sisTot','sisFB','sisFA','sisPre'].some(f=>String(d[f]??'')
 const cjCalc=d=>{const cont=CJ_BILL.reduce((a,v)=>a+v*num(d.bill?.[v]),0),efe=cont-num(d.inicio),med=cjMedAll(d.local).reduce((a,[k])=>a+num(d[k]),0),
   cob=(d.cobrar||[]).reduce((a,x)=>a+cjCobM(x),0),sal=(d.salidas||[]).reduce((a,x)=>a+num(x.m),0),ev=(d.evAuto||[]).reduce((a,x)=>a+num(x.m),0),cons=(d.consumos||[]).reduce((a,x)=>a+num(x.m),0),ing=efe+med+cob+sal+ev;
   let dif=null,difEft=null,difTarj=null;
-  // Diferencia efectivo = (efectivo + Pagos 24) − preticket · Diferencia crédito y débito = (Clover + BBVA) − (factura B + factura A). Negativo = falta plata.
-  if(cjSisNuevo(d)){difEft=efe+num(d.p24)-num(d.sisPre);difTarj=num(d.clover)+num(d.bbva)-(num(d.sisFB)+num(d.sisFA));dif=difEft+difTarj}
+  // Diferencia efectivo = preticket − efectivo − Pagos 24 · Diferencia crédito y débito = factura B + factura A − Clover − BBVA (como lo pidió Administración)
+  if(cjSisNuevo(d)){difEft=num(d.sisPre)-efe-num(d.p24);difTarj=num(d.sisFB)+num(d.sisFA)-num(d.clover)-num(d.bbva);dif=difEft+difTarj}
   else if(d.local==='villa'){if(String(d.sisEft??'')!==''||String(d.sisTarj??'')!==''){difEft=efe-num(d.sisEft);difTarj=num(d.cred)+num(d.deb)-num(d.sisTarj);dif=difEft+difTarj}}
   else if(String(d.sistema??'')!=='')dif=ing-num(d.sistema);
   return {cont,efe,med,cob,sal,ev,cons,ing,dif,difEft,difTarj}};
@@ -2160,7 +2160,7 @@ let cjSub=null,cjKey='';
 function ensureCajas(L,F){const k=L+'|'+F;if(cjKey===k&&cjSub)return;cjSub&&cjSub();cjKey=k;S.cajas=null;
   cjSub=onSnapshot(query(collection(db,'cajas'),where('local','==',L),where('fecha','==',F)),q=>{const D=q.docs.map(d=>({id:d.id,...d.data()})).filter(x=>x.local===L&&x.fecha===F);S.cajaSoc=D.find(x=>x.tipo==='socios')||null;S.cajaJor=D.find(x=>x.tipo==='jornada')||null;S.cajaGift=D.filter(x=>x.tipo==='gift');S.cajas=D.filter(x=>!x.tipo).sort((a,b)=>CJ_CAJAS[L].indexOf(a.caja)-CJ_CAJAS[L].indexOf(b.caja)||(a.t||0)-(b.t||0));render()},e=>{console.warn('cajas',e);S.cajas=[];S.cajaErr=errMsg(e);render()});
   S.subs.push(()=>{cjSub&&cjSub();cjSub=null;cjKey=''})}
-const cjDifTxt=v=>v==null?'<span class="meta">sin sistema</span>':Math.round(v)===0?'<b style="color:#1f7a3a">Dif $0 ✓</b>':`<b style="color:${v<0?'#b42318':'#c58a17'}">${v<0?'Falta':'Sobra'} ${money(Math.abs(v))}</b>`;
+const cjDifTxt=v=>v==null?'<span class="meta">sin sistema</span>':Math.round(v)===0?'<b style="color:#1f7a3a">Dif $0 ✓</b>':`<b style="color:#b42318">Dif ${v<0?'−':'+'}${money(Math.abs(v))}</b>`;
 // Eventos del día (automático en la caja «Eventos»): total de cada evento confirmado de ese local
 async function cjEventos(L,F){let P=S.presup;if(!P){try{P=(await getDocs(query(collection(db,'presupuestos'),where('fecha','==',F)))).docs.map(d=>({id:d.id,...d.data()}))}catch(e){return null}}
   return P.filter(p=>p.fecha===F&&p.estado==='confirmado'&&(L==='mara'?evEsMara(p):!evEsMara(p))).map(p=>({pid:p.id,n:String(p.titulo||p.cliente||'Evento').trim()+(p.sector?' · '+p.sector:'')+(num(p.invitados)?` · ${num(p.invitados)} pers.`:''),m:peCalc(p).tot}))}
@@ -2203,7 +2203,7 @@ const cjTotales=(L,C,soc,gift)=>{const K=C.map(c=>({c,k:cjCalc(c)})),sum=f=>K.re
     med:cjMedVer(L,C).map(([k,t])=>[t,sum(x=>num(x.c[k]))]),pers:sum(x=>num(x.c.cubiertos)),socMonto:sum(x=>num(x.c.socios)),so,
     sis:{tot:sum(x=>num(x.c.sisTot)),fb:sum(x=>num(x.c.sisFB)),fa:sum(x=>num(x.c.sisFA)),pre:sum(x=>num(x.c.sisPre))}}};
 const pesoTxt=v=>(v<0?'-':'')+'$'+Math.abs(Math.round(v)).toLocaleString('es-AR');
-const difPdf=v=>v==null?'':Math.round(v)===0?'$0':(v<0?'Falta ':'Sobra ')+pesoTxt(Math.abs(v));
+const difPdf=v=>v==null?'':Math.round(v)===0?'$0':pesoTxt(v);
 async function cjPDF(L,F,datos){const {C,soc,jor,gift}=datos||await cjDatos(L,F),T=cjTotales(L,C,soc,gift);
   const JS=await cargarJsPDF(),pdf=new JS({unit:'mm',format:'a4',orientation:'landscape'}),W=297,H=210,M=12;let y=M;
   const t=(x,yy,txt,o={})=>{pdf.setFont('helvetica',o.b?'bold':'normal');pdf.setFontSize(o.s||10);pdf.text(String(txt??''),x,yy,o.r?{align:'right'}:undefined)};
@@ -2247,7 +2247,7 @@ async function cjPDF(L,F,datos){const {C,soc,jor,gift}=datos||await cjDatos(L,F)
     yy+=2;lin('TOTAL DE LA CAJA',pesoTxt(k.ing),{b:1,s:12});
     (c.consumos||[]).forEach(x=>lin(`Consumo socio · ${x.so||''}`,num(x.m)?pesoTxt(num(x.m)):c.fotos?.['cons_'+x.id]?'ticket ✓':'sin ticket'));
     if(cjSisNuevo(c)){yy+=2;lin('Según sistema · facturación total',pesoTxt(num(c.sisTot)));lin('Factura B / Factura A',`${pesoTxt(num(c.sisFB))} / ${pesoTxt(num(c.sisFA))}`);lin('Preticket',pesoTxt(num(c.sisPre)));
-      lin('Dif. efectivo (efectivo + Pagos 24 − preticket)',difPdf(k.difEft));lin('Dif. crédito y débito (Clover + BBVA − fact. B − fact. A)',difPdf(k.difTarj))}
+      lin('Dif. efectivo (preticket − efectivo − Pagos 24)',difPdf(k.difEft));lin('Dif. crédito y débito (fact. B + fact. A − Clover − BBVA)',difPdf(k.difTarj))}
     else if(L==='villa'){if(String(c.sisEft??'')!=='')lin('Efectivo según sistema · dif.',`${pesoTxt(num(c.sisEft))} · ${pesoTxt(k.difEft)}`);if(String(c.sisTarj??'')!=='')lin('Créd.+déb. según sistema · dif.',`${pesoTxt(num(c.sisTarj))} · ${pesoTxt(k.difTarj)}`)}
     else if(String(c.sistema??'')!=='')lin('Según sistema',pesoTxt(num(c.sistema)));
     lin('DIFERENCIA',k.dif==null?'sin datos':difPdf(k.dif),{b:1,s:12});if(num(c.cubiertos))lin((L==='villa'?'Cubiertos':'Ingresados')+': '+c.cubiertos,'Por persona '+pesoTxt(k.ing/num(c.cubiertos)));
@@ -2295,7 +2295,7 @@ function cjResumenHTML(L,F,C){const T=cjTotales(L,C,null,S.cajaGift);
   <div class="cj-l"><span>Diferencia total${con.length<C.length?` <small class="meta">(${con.length} de ${C.length} cajas con sistema)</small>`:''}</span>${con.length?cjDifTxt(T.dif):'<span class="meta">—</span>'}</div>
   ${T.cons?`<div class="cj-l"><span>Consumos de socios <small class="meta">(no suman)</small></span><b>${money(T.cons)}</b></div>`:''}${T.socMonto?`<div class="cj-l"><span>Consumo socios</span><b>${money(T.socMonto)}</b></div>`:''}${L==='mara'&&S.cajaSoc?(()=>{const X=(S.cajaSoc.socios||SOC_LISTA).reduce((a,n)=>{const t=socTot(S.cajaSoc.items,n);return {carta:a.carta+t.carta,costo:a.costo+t.costo}},{carta:0,costo:0});return X.carta?`<div class="cj-l"><span>Invitaciones socios (carta / costo)</span><b>${money(X.carta)} / ${money(X.costo)}</b></div>`:''})():''}${T.pers?`<div class="cj-l"><span>${L==='villa'?'Cubiertos':'Ingresados'}</span><b>${T.pers} · ${money(Math.round(T.ing/T.pers))} por persona</b></div>`:''}
   <button class="pri" style="width:100%;margin-top:12px" data-act="cajaResWA">📤 Compartir resumen</button></div>`}
-function cjResumenTxt(L,F,C,gift){const T=cjTotales(L,C,null,gift),dt=v=>Math.round(v)===0?'$0':(v<0?'falta ':'sobra ')+money(Math.abs(v));
+function cjResumenTxt(L,F,C,gift){const T=cjTotales(L,C,null,gift),dt=v=>Math.round(v)===0?'$0':(v<0?'−':'+')+money(Math.abs(v));
   return [`*Cierre de caja · ${locName(L)}*`,rvDiaTxt(F),'',...T.K.map(({c,k})=>`• ${c.caja}${c.cajero?' ('+c.cajero+')':''}: ${money(k.ing)}${k.dif!=null?` · dif ${dt(k.dif)}`:''}${c.estado==='cerrada'?'':' · en carga'}`),'',
     `Efectivo: ${money(T.efe)}`,...T.med.filter(([,v])=>v).map(([t,v])=>`${t}: ${money(v)}`),...(T.ev?[`Eventos: ${money(T.ev)}`]:[]),...(T.gc?[`Gift cards: ${money(T.gc)}`]:[]),...(T.cob?[`A cobrar: ${money(T.cob)}`]:[]),...(T.sal?[`Salidas de caja: ${money(T.sal)}`]:[]),
     `*Facturación total: ${money(T.ing)}*`,...(T.difEft!=null?[`Diferencia efectivo: ${dt(T.difEft)}`]:[]),...(T.difTarj!=null?[`Diferencia crédito y débito: ${dt(T.difTarj)}`]:[]),...(T.dif!=null?[`Diferencia total: ${dt(T.dif)}`]:[]),...(T.cons?[`Consumos de socios: ${money(T.cons)}`]:[])].join('\n')}
@@ -2333,7 +2333,7 @@ function cjTotHTML(d){const k=cjCalc(d),L=d.local;
   return `<div class="cj-total"><div class="cj-l"><span>Efectivo</span><b>${money(k.efe)}</b></div>${cjMedAll(L).map(([f,t])=>num(d[f])?`<div class="cj-l"><span>${esc(t)}</span><b>${money(num(d[f]))}</b></div>`:'').join('')}${k.ev?`<div class="cj-l"><span>Eventos</span><b>${money(k.ev)}</b></div>`:''}${k.cob?`<div class="cj-l"><span>A cobrar</span><b>${money(k.cob)}</b></div>`:''}${k.sal?`<div class="cj-l"><span>Salidas</span><b>${money(k.sal)}</b></div>`:''}
   <div class="cj-l cj-tot"><span>Total de la caja</span><b>${money(k.ing)}</b></div>
   ${k.cons?`<div class="cj-l"><span>Consumos de socios <small class="meta">(no suman)</small></span><b>${money(k.cons)}</b></div>`:''}
-  ${k.difEft!=null?`<div class="cj-l"><span>Diferencia efectivo${cjSisNuevo(d)?' <small class="meta">(efectivo + Pagos 24 − preticket)</small>':''}</span>${cjDifTxt(k.difEft)}</div>`:''}${k.difTarj!=null?`<div class="cj-l"><span>Diferencia crédito y débito${cjSisNuevo(d)?' <small class="meta">(Clover + BBVA − factura B − factura A)</small>':''}</span>${cjDifTxt(k.difTarj)}</div>`:''}
+  ${k.difEft!=null?`<div class="cj-l"><span>Diferencia efectivo${cjSisNuevo(d)?' <small class="meta">(preticket − efectivo − Pagos 24)</small>':''}</span>${cjDifTxt(k.difEft)}</div>`:''}${k.difTarj!=null?`<div class="cj-l"><span>Diferencia crédito y débito${cjSisNuevo(d)?' <small class="meta">(factura B + factura A − Clover − BBVA)</small>':''}</span>${cjDifTxt(k.difTarj)}</div>`:''}
   <div class="cj-l"><span>Diferencia total</span>${cjDifTxt(k.dif)}</div>${num(d.cubiertos)?`<div class="cj-l"><span>Por persona</span><b>${money(Math.round(k.ing/num(d.cubiertos)))}</b></div>`:''}</div>`}
 // ===== Caja chica de cada local: solo encargados (y dueño / Administración) =====
 const CH_MIN=50000;
@@ -3631,7 +3631,7 @@ function subscribe(){
 }
 try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')}catch(e){}
 // Versión de la app: si se publica una nueva, aparece el aviso para actualizar
-const APP_V='2026.12.04ze';
+const APP_V='2026.12.04zf';
 async function chequearVersion(){
   try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const APP_V='([^']+)'/);
     if(m&&m[1]!==APP_V&&!document.querySelector('#nuevaV')){const d=document.createElement('button');d.id='nuevaV';d.dataset.act='recargar';d.innerHTML='✨ Hay una versión nueva de la app · <b>Actualizar</b>';document.body.appendChild(d)}}catch(e){}
