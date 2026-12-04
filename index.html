@@ -990,7 +990,8 @@ const RR_GRUPOS=[['menu','🍽️','Menú','Finger, pasos y sushi'],['an','🥂'
 const rrGrupo=it=>it.grupo||(it.id==='seed_an'?'an':/^seed_carta/.test(it.id)?'cartas':'menu');
 const rrTxt=t=>esc(t||'').replace(/https?:\/\/[^\s<]+/g,u=>`<a href="${u}" target="_blank" rel="noopener">${u}</a>`).replace(/\n/g,'<br>');
 // ===== Staff Day: listas de invitados del equipo (Mara y Aluminé) =====
-const canStaff=()=>S.owner||['Encargado/a','Gerente','Administración'].includes(me()?.rol);
+// De los gerentes, Staff Day solo lo ve Quimey
+const canStaff=()=>S.owner||['Encargado/a','Administración'].includes(me()?.rol)||(me()?.rol==='Gerente'&&/quimey/i.test(String(me()?.nombre||'')+' '+String(me()?.usuario||'')));
 const SD_LOC=[['mara','🌙','Mara'],['villa','☀️','Aluminé']];
 const sdSubs={};function ensureStaff(){SD_LOC.forEach(([k])=>{if(sdSubs[k])return;sdSubs[k]=onSnapshot(doc(db,'reservas','_staff_'+k),d=>{S.sd=S.sd||{};S.sd[k]=d.exists()?(d.data().L||[]):[];render()},e=>{console.warn('staff',e);S.sd=S.sd||{};S.sd[k]=S.sd[k]||[]});S.subs.push(()=>{sdSubs[k]&&sdSubs[k]();delete sdSubs[k]})})}
 const sdL=k=>(S.sd||{})[k]||[];
@@ -3348,7 +3349,7 @@ function subscribe(){
 }
 try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')}catch(e){}
 // Versión de la app: si se publica una nueva, aparece el aviso para actualizar
-const APP_V='2026.12.04e';
+const APP_V='2026.12.04f';
 async function chequearVersion(){
   try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const APP_V='([^']+)'/);
     if(m&&m[1]!==APP_V&&!document.querySelector('#nuevaV')){const d=document.createElement('button');d.id='nuevaV';d.dataset.act='recargar';d.innerHTML='✨ Hay una versión nueva de la app · <b>Actualizar</b>';document.body.appendChild(d)}}catch(e){}
