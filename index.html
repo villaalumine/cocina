@@ -802,17 +802,21 @@ async function rvListaPDF(dia,soloId){
   A.forEach(r=>{
     const N=rvNombres(r),cant=Math.max(num(r.personas),N.length),filas=Math.ceil(cant/2);
     if(r.tipo!==tipoAnt&&!soloId){lugar(20);tipoAnt=r.tipo;pdf.setFillColor(36,48,63);pdf.rect(M,y,W-2*M,8,'F');pdf.setTextColor(255);pdf.setFont('helvetica','bold');pdf.setFontSize(12);pdf.text(rvTipoTxt(r.tipo).toUpperCase(),M+3,y+5.6);pdf.setTextColor(0);y+=11}
-    lugar(16+filas*7.5);
+    lugar(16+Math.min(filas,4)*7.5);
     pdf.setFont('helvetica','bold');pdf.setFontSize(13);
     const tit=[r.tipo==='resto'&&r.hora?rvHora(r.hora):'',r.nombre,`${r.personas||'?'} pers.`,r.tipo==='resto'?rvMenuStr(r):'',r.sectorV||''].filter(Boolean).join('  ·  ');
     pdf.text(tit,M,y+4);
     const d=[rvSushiTxt(r),rvDietTxt(r)].filter(Boolean).join('  ·  ').replace(/[^\x20-\xFF]/g,'').replace(/\s+/g,' ').trim();pdf.setFont('helvetica','normal');pdf.setFontSize(10);pdf.setTextColor(90);if(d||r.nota)pdf.text([d,r.nota].filter(Boolean).join('  ·  ').slice(0,110),M,y+9);pdf.setTextColor(0);
     y+=(d||r.nota)?16:11;pdf.setFontSize(11.5);
     const cw=(W-2*M)/2;
-    for(let i=0;i<cant;i++){const col=i<filas?0:1,row=i<filas?i:i-filas,x=M+col*cw,yy=y+row*7.5;
-      pdf.setDrawColor(120);pdf.rect(x,yy-3.6,4.2,4.2);pdf.text(`${i+1}.`,x+6,yy);
-      if(N[i])pdf.text(N[i].slice(0,38),x+12,yy);else{pdf.setDrawColor(190);pdf.line(x+12,yy+0.8,x+cw-6,yy+0.8)}}
-    y+=filas*7.5-2;pdf.setDrawColor(210);pdf.line(M,y,W-M,y);y+=6;
+    // Listas largas: se reparten por hoja; en cada hoja, columna izquierda de arriba abajo y sigue en la derecha
+    let i0=0;while(i0<cant){let disp=Math.floor((H-M-y)/7.5)+1;if(disp<2){nuevaPag();y+=4;disp=Math.floor((H-M-y)/7.5)+1}
+      const n=Math.min(cant-i0,disp*2),fl=Math.ceil(n/2);
+      for(let k=0;k<n;k++){const i=i0+k,col=k<fl?0:1,row=k<fl?k:k-fl,x=M+col*cw,yy=y+row*7.5;
+        pdf.setDrawColor(120);pdf.rect(x,yy-3.6,4.2,4.2);pdf.text(`${i+1}.`,x+6,yy);
+        if(N[i])pdf.text(N[i].slice(0,36),x+14,yy);else{pdf.setDrawColor(190);pdf.line(x+14,yy+0.8,x+cw-6,yy+0.8)}}
+      i0+=n;y+=fl*7.5;if(i0<cant){nuevaPag();pdf.setFont('helvetica','bold');pdf.setFontSize(11);pdf.setTextColor(90);pdf.text(`${String(r.nombre||'').trim()} (continúa)`,M,y+2);pdf.setTextColor(0);pdf.setFont('helvetica','normal');pdf.setFontSize(11.5);y+=10}}
+    y-=2;pdf.setDrawColor(210);pdf.line(M,y,W-M,y);y+=6;
   });
   await guardarPDF(pdf,soloId?`Lista ${String(A[0].nombre||'').trim().replace(/[\\/:*?"<>|]/g,'')} ${dia}.pdf`:`Lista ingreso ${dia}.pdf`);
 }
@@ -1356,11 +1360,14 @@ async function rvCamarerosPDF(dia){
   if(CL.length){y+=8;if(y>H-30){pdf.addPage();y=M}
     pdf.setFillColor(36,48,63);pdf.rect(M,y,W-2*M,8,'F');pdf.setTextColor(255);pdf.setFont('helvetica','bold');pdf.setFontSize(12);pdf.text('LISTAS DE INGRESO',M+3,y+5.6);pdf.setTextColor(0);y+=12;
     const cols=3,cw=(W-2*M)/cols;
-    CL.forEach(r=>{const N=rvNombres(r),filas=Math.ceil(N.length/cols);if(y+10+filas*6.5>H-M){pdf.addPage();y=M}
+    CL.forEach(r=>{const N=rvNombres(r),filas=Math.ceil(N.length/cols);if(y+10+Math.min(filas,4)*6.5>H-M){pdf.addPage();y=M}
       pdf.setFont('helvetica','bold');pdf.setFontSize(11.5);pdf.text(lim([r.mesa?'Mesa '+r.mesa:'',r.sectorV||'',r.hora?rvHora(r.hora):'',r.nombre,`${N.length}${num(r.personas)?'/'+num(r.personas):''} nombres`].filter(Boolean).join('  ·  ')),M,y+4);y+=10.5;
       pdf.setFont('helvetica','normal');pdf.setFontSize(10.5);
-      N.forEach((n,i)=>{const c=Math.floor(i/filas),f=i%filas,x=M+c*cw,yy=y+f*6.5;pdf.setDrawColor(120);pdf.rect(x,yy-3.4,3.8,3.8);pdf.text(lim(`${i+1}. ${n}`).slice(0,48),x+5.5,yy)});
-      y+=filas*6.5+1;pdf.setDrawColor(200);pdf.line(M,y,W-M,y);y+=6});
+      let i0=0;while(i0<N.length){let disp=Math.floor((H-M-y)/6.5)+1;if(disp<2){pdf.addPage();y=M+4;disp=Math.floor((H-M-y)/6.5)+1}
+        const n=Math.min(N.length-i0,disp*cols),fl=Math.ceil(n/cols);
+        for(let k=0;k<n;k++){const i=i0+k,c=Math.floor(k/fl),f=k%fl,x=M+c*cw,yy=y+f*6.5;pdf.setDrawColor(120);pdf.rect(x,yy-3.4,3.8,3.8);pdf.text(lim(`${i+1}. ${N[i]}`).slice(0,48),x+5.5,yy)}
+        i0+=n;y+=fl*6.5;if(i0<N.length){pdf.addPage();y=M+4}}
+      y+=1;pdf.setDrawColor(200);pdf.line(M,y,W-M,y);y+=6});
   }
   if(esPortera()){await vistaPDF(pdf,'','📋 Planilla para camareros',true);return}
   await guardarPDF(pdf,`Reservas ${rvL().n} ${dia}.pdf`);
@@ -3461,7 +3468,7 @@ function subscribe(){
 }
 try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')}catch(e){}
 // Versión de la app: si se publica una nueva, aparece el aviso para actualizar
-const APP_V='2026.12.04za';
+const APP_V='2026.12.04zb';
 async function chequearVersion(){
   try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const APP_V='([^']+)'/);
     if(m&&m[1]!==APP_V&&!document.querySelector('#nuevaV')){const d=document.createElement('button');d.id='nuevaV';d.dataset.act='recargar';d.innerHTML='✨ Hay una versión nueva de la app · <b>Actualizar</b>';document.body.appendChild(d)}}catch(e){}
