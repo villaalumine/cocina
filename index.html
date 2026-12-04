@@ -1100,7 +1100,8 @@ async function rrAccion(a,b,id){
       if(d.id)await updateDoc(doc(db,'rrpp',d.id),o);else await addDoc(collection(db,'rrpp'),{...o,orden:(S.rrpp||[]).reduce((m,x)=>Math.max(m,num(x.orden)),0)+1,creado:Date.now()});
       S.rrD=null;render(true);toast('Guardado.')}catch(er){console.error(er);alert(errMsg(er))}finally{b.disabled=false;b.textContent=t}return}
 }
-const canGift=()=>S.owner||['Administración','Encargado/a'].includes(me()?.rol);
+// Gift card: dueño, administración, encargados y quien tenga el permiso especial (giftOk) en su perfil, ej. Leo Lucente
+const canGift=()=>S.owner||['Administración','Encargado/a'].includes(me()?.rol)||me()?.giftOk===true;
 // [clave, nombre, texto en la tarjeta, precio por persona, precio por persona con transferencia/tarjeta]
 const GC_OPC=[['almStd','Almuerzo standard','ALMUERZO STANDARD',35000],['almPrem','Almuerzo premium','ALMUERZO PREMIUM',45000],['clasico','Desayuno clásico','DESAYUNO CLÁSICO',0],['buffet','Desayuno buffet','DESAYUNO BUFFET',25000,27500],['merienda','Merienda 1+1','MERIENDA "1+1"',34000,0,2]];
 const GC_VIEJAS=[['almuerzo','Almuerzo','ALMUERZO',0]];
@@ -3454,7 +3455,7 @@ function subscribe(){
 }
 try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')}catch(e){}
 // Versión de la app: si se publica una nueva, aparece el aviso para actualizar
-const APP_V='2026.12.04w';
+const APP_V='2026.12.04x';
 async function chequearVersion(){
   try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const APP_V='([^']+)'/);
     if(m&&m[1]!==APP_V&&!document.querySelector('#nuevaV')){const d=document.createElement('button');d.id='nuevaV';d.dataset.act='recargar';d.innerHTML='✨ Hay una versión nueva de la app · <b>Actualizar</b>';document.body.appendChild(d)}}catch(e){}
