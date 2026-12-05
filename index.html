@@ -2487,8 +2487,7 @@ function ensureRRHH(){if(rhSub||!canRRHH())return;S.posts=S.posts||null;
 function vRRHH(){ensureRRHH();const head=`<div class="head"><div><h2>🧑‍🍳 Búsqueda de personal</h2><p class="sub">Las postulaciones del formulario llegan acá al instante.</p></div></div>`;
   if(!canRRHH())return head+'<p class="empty">No tenés acceso.</p>';
   const lnk=rhLink(),P=S.posts;
-  const box=`<div class="panel rh-link"><b>Link para Instagram</b><p class="meta" style="margin:4px 0 8px">Ponelo en la bio, una historia o una publicación. Quien lo toca ve el formulario.</p><div class="rh-url">${esc(lnk)}</div>
-    <div class="row" style="gap:8px;margin-top:8px"><button style="flex:1" data-act="rhCopiar">Copiar link</button><a class="btn" style="flex:1;text-align:center;margin:0" href="${esc(lnk)}" target="_blank" rel="noopener">Ver formulario</a></div></div>`;
+  const box=`<div class="row" style="gap:8px;margin:0 0 12px"><button style="flex:1" data-act="rhCopiar">Copiar link</button><a class="btn" style="flex:1;text-align:center;margin:0" href="${esc(lnk)}" target="_blank" rel="noopener">Ver formulario</a></div>`;
   if(!P)return head+box+`<p class="empty">${S.postErr?esc(S.postErr):'Cargando…'}</p>`;
   const f=S.rhFil||'nuevo',pu=S.rhPuesto||'',puestos=[...new Set(P.flatMap(x=>x.puestos||[]))].sort((a,b)=>a.localeCompare(b,'es'));
   const n=k=>P.filter(x=>(x.estado||'nuevo')===k).length;
@@ -3817,7 +3816,7 @@ function subscribe(){
 }
 try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')}catch(e){}
 // Versión de la app: si se publica una nueva, aparece el aviso para actualizar
-const APP_V='2026.12.05zc';
+const APP_V='2026.12.05zd';
 async function chequearVersion(){
   try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const APP_V='([^']+)'/);
     if(m&&m[1]!==APP_V&&!document.querySelector('#nuevaV')){const d=document.createElement('button');d.id='nuevaV';d.dataset.act='recargar';d.innerHTML='✨ Hay una versión nueva de la app · <b>Actualizar</b>';document.body.appendChild(d)}}catch(e){}
