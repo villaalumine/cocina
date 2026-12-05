@@ -1466,7 +1466,10 @@ function rvEvHTML(dia){const jc=esJefeCoc(),E=rvEventos(dia).filter(e=>!rvEvJunt
 function rvResumenData(dia){
   const A0=rvActivas(rvLista('resto',dia)).sort(rvOrd),EV=rvEvRes(dia),A=[...EV.map(evComoRes),...A0];
   const cnt=(r,k)=>k?(rvMC(r)[k]||0):rvSinMenu(r);
-  const grupos=[...rvMenusRes(A),['','Sin menú elegido']].map(([k,t])=>{const L=A.filter(r=>cnt(r,k)>0);return {k,t,L,pers:L.reduce((s,r)=>s+cnt(r,k),0),diet:RV_DIET.map(([dk,i,dt])=>[i,dt,L.filter(r=>k&&rvSolo(r)).reduce((s,r)=>s+num(r[dk]),0)]).filter(x=>x[2]),su:k==='sushi'?RV_SUSHI.map(([sk,st])=>[st,L.reduce((s,r)=>s+num(r[sk]),0)]).filter(x=>x[1]):[]}}).filter(g=>g.L.length);
+  const mk=(k,t,L)=>({k,t,L,pers:L.reduce((s,r)=>s+cnt(r,k),0),diet:RV_DIET.map(([dk,i,dt])=>[i,dt,L.filter(r=>k&&rvSolo(r)).reduce((s,r)=>s+num(r[dk]),0)]).filter(x=>x[2]),su:k==='sushi'?RV_SUSHI.map(([sk,st])=>[st,L.reduce((s,r)=>s+num(r[sk]),0)]).filter(x=>x[1]):[]});
+  // Un grupo por menú; si ese menú también se sirve en un salón (Chiquita, Falucho), se separa por lugar
+  const grupos=[...rvMenusRes(A),['','Sin menú elegido']].flatMap(([k,t])=>{const L=A.filter(r=>cnt(r,k)>0);if(!L.length)return [];if(!L.some(r=>r.salon))return [mk(k,t,L)];
+    const G={};L.forEach(r=>{const l=r.salon||rvL().n;(G[l]=G[l]||[]).push(r)});return Object.keys(G).sort((a,b)=>(a!==rvL().n)-(b!==rvL().n)).map(l=>mk(k,`${t} ${l}`,G[l]))});
   return {A:A0,AR:A,grupos,EV,pers:A.reduce((s,r)=>s+num(r.personas),0)};
 }
 // Salones de eventos (aparte del restaurante): Chiquita y Salón Falucho
@@ -3737,7 +3740,7 @@ function subscribe(){
 }
 try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')}catch(e){}
 // Versión de la app: si se publica una nueva, aparece el aviso para actualizar
-const APP_V='2026.12.05p';
+const APP_V='2026.12.05q';
 async function chequearVersion(){
   try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const APP_V='([^']+)'/);
     if(m&&m[1]!==APP_V&&!document.querySelector('#nuevaV')){const d=document.createElement('button');d.id='nuevaV';d.dataset.act='recargar';d.innerHTML='✨ Hay una versión nueva de la app · <b>Actualizar</b>';document.body.appendChild(d)}}catch(e){}
