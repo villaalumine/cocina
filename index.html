@@ -233,6 +233,7 @@ body[data-sec=villa] .top .out,body[data-sec=mara] .top .out{color:inherit;borde
 a.rc-b,.rc-b,button.rc-b{font:600 13px Barlow,sans-serif;height:40px;min-height:40px;max-height:40px;margin:0;align-self:stretch}.rc-b.ok{background:#eef7f1;border-color:#b5dbc0;color:#1f7a3a}.rc-b.parc{background:#fdf6e6;border-color:#ecd39a;color:#8a5a00}.rc-b.rc-lleg.ok{background:#1f7a3a;border-color:#1f7a3a;color:#fff}.rc-b.rc-mas{font-size:20px;line-height:1;color:#6b7280}.rc-b:disabled{opacity:.45}
 .rc-mas-g{display:grid;gap:10px;margin:12px 0}.rc-mas-b{display:grid;gap:8px}.rc-mas-b .btn{text-align:center}
 .rv-fil{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 12px}.rv-fb{font:600 13px Barlow,sans-serif;padding:7px 11px;min-height:0;height:auto;border-radius:999px;border:1px solid #ddd5c8;background:#fff;color:#374151;margin:0}.rv-fb b{margin-left:3px}.rv-fb.on{background:#1f2937;border-color:#1f2937;color:#fff}.rv-fb-conf b,.rv-fb-sena b,.rv-fb-sena_conf b{color:#a16207}.rv-fb-listo b,.rv-fb-llego b{color:#1f7a3a}.rv-fb.on b{color:#fff}
+.rh-link{border:1px solid #d9c7b0;background:#fbf7f1}.rh-url{font:600 14px ui-monospace,monospace;background:#fff;border:1px solid #e4ddd1;border-radius:8px;padding:8px 10px;word-break:break-all}.rh-card{margin-bottom:10px}.rh-nuevo{border-left:4px solid #e5532d}.rh-txt{margin:6px 0;font-size:14px;color:#374151;white-space:pre-wrap}.rh-nota{background:#fff7e6;padding:6px 8px;border-radius:8px}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
 <header class="top"><button class="brand" id="brand" data-act="inicio" aria-label="Volver al inicio"><span class="back" hidden>‹</span><img id="brandImg" alt="" hidden><span id="brandTxt" style="display:inline-flex;align-items:center;gap:8px;white-space:nowrap"><img src="icon.png?v=4" alt="" style="width:30px;height:30px;border-radius:8px;flex:none;display:block">Aluma Gestión</span></button><div class="sp"></div><span class="who" id="who"></span><button class="av" id="perfilBtn" data-act="perfil" aria-label="Mi perfil" hidden style="width:40px;height:40px;font-size:17px"></button><select id="localSel" aria-label="Local"></select><a class="out sop" id="soporte" hidden target="_blank" rel="noopener" aria-label="Soporte por WhatsApp">Soporte</a><button class="out" id="salir" hidden>Salir</button></header>
 <nav class="tabs" id="tabs" hidden><a href="#panel" data-v="panel">Panel</a><a href="#pedir" data-v="pedir">Pedir</a><a href="#solicitudes" data-v="solicitudes">Solicitudes<span class="tabn" id="solN" hidden></span></a><a href="#pedidos" data-v="pedidos">Pedidos</a><a href="#stock" data-v="stock">Stock</a><a href="#catalogo" data-v="catalogo">Catálogo</a><a href="#equipo" data-v="equipo" id="tabEquipo" hidden>Equipo</a></nav>
@@ -370,7 +371,8 @@ function accesos(nPend){
   const MVB=['movs','📥','Movimientos',(()=>{if(!canMovs())return '';ensureMovs();const n=(S.movs||[]).filter(m=>!m.revisado).length;return n?`${n} para revisar`:'Pagos, señas y cambios'})()];
   const CJB=['cajas','💰','Cajas diarias','Villa y Mara'];
   if(esPortera())return `<div class="accesos">${[RB,EB].map(([v,i,t,n])=>`<a class="acc2" href="#${v}"><span class="ai">${i}</span><b>${t}</b>${n?`<small>${n}</small>`:''}</a>`).join('')}</div>`;
-  const B=[...(canMovs()?[MVB]:[]),...(canCajaVer()&&(!esAdm()||soloVer())?[CJB]:[]),...(canRes()?[RB]:[]),...(canEv()?[EB]:[]),...(canPresup()?[PB]:[]),...(canGift()?[GB]:[]),...(canRRPP()?[RPB]:[]),...(canCons()&&(!S.owner||esAdm())?[['consumos','🥂','Consumos de socios',(()=>{ensureCons();const n=(S.cons||[]).filter(x=>!x.estado||x.estado==='pendiente').length;return n?`${n} para revisar`:'Tickets por socio'})()]]:[]),...(canStaff()?[['staff','img:rrpp/staff-day-logo.jpg','Staff Day','Lista de invitados']]:[]),...(soloVer()?[]:[['ped','📦','Pedidos',nPend?`${nPend} por recibir`:''],L<=2?['avisos','🔔','Solicitudes',nav?`${nav} pendiente${nav>1?'s':''}`:'Todo al día']:['solicitudes','📥','Solicitudes',ns?`${ns} pendiente${ns>1?'s':''}`:'']]),
+  const RHB=['rrhh','🧑‍🍳','Búsqueda de personal',(()=>{if(!canRRHH())return '';ensureRRHH();const n=(S.posts||[]).filter(x=>(x.estado||'nuevo')==='nuevo').length;return n?`${n} nueva${n===1?'':'s'}`:'Postulaciones'})()];
+  const B=[...(canRRHH()?[RHB]:[]),...(canMovs()?[MVB]:[]),...(canCajaVer()&&(!esAdm()||soloVer())?[CJB]:[]),...(canRes()?[RB]:[]),...(canEv()?[EB]:[]),...(canPresup()?[PB]:[]),...(canGift()?[GB]:[]),...(canRRPP()?[RPB]:[]),...(canCons()&&(!S.owner||esAdm())?[['consumos','🥂','Consumos de socios',(()=>{ensureCons();const n=(S.cons||[]).filter(x=>!x.estado||x.estado==='pendiente').length;return n?`${n} para revisar`:'Tickets por socio'})()]]:[]),...(canStaff()?[['staff','img:rrpp/staff-day-logo.jpg','Staff Day','Lista de invitados']]:[]),...(soloVer()?[]:[['ped','📦','Pedidos',nPend?`${nPend} por recibir`:''],L<=2?['avisos','🔔','Solicitudes',nav?`${nav} pendiente${nav>1?'s':''}`:'Todo al día']:['solicitudes','📥','Solicitudes',ns?`${ns} pendiente${ns>1?'s':''}`:'']]),
     ...(esAdm()&&!soloVer()?[['admin','🏢','Administración','']]:soloVer()?[]:L<=3?[['stock','📊','Stock',''],['catalogo','📒','Catálogo','']]:[]),...(canMant()?[MB]:[]),...(S.owner?[['equipo','👥','Equipo','']]:[])];
   return `<div class="accesos">${B.map(([v,i,t,n])=>String(i).startsWith('img:')?`<a class="acc2 acc-img" href="#${v}"><img src="${i.slice(4)}" alt="${esc(t)}"><b>${t}</b>${n?`<small>${n}</small>`:''}</a>`:`<a class="acc2" href="#${v}"><span class="ai">${i}</span><b>${t}</b>${n?`<small>${n}</small>`:''}</a>`).join('')}</div>`;
 }
@@ -2473,6 +2475,46 @@ function cjTotHTML(d){const k=cjCalc(d),L=d.local;
   ${k.cons?`<div class="cj-l"><span>Consumos de socios <small class="meta">(no suman)</small></span><b>${money(k.cons)}</b></div>`:''}
   ${k.difEft!=null?`<div class="cj-l"><span>Diferencia efectivo${cjSisNuevo(d)?' <small class="meta">(efectivo + transferencias + Pagos 24 + salidas + a cobrar − preticket)</small>':''}</span>${cjDifTxt(k.difEft)}</div>`:''}${k.difTarj!=null?`<div class="cj-l"><span>Diferencia crédito y débito${cjSisNuevo(d)?' <small class="meta">(Clover + BBVA − factura B − factura A)</small>':''}</span>${cjDifTxt(k.difTarj)}</div>`:''}
   <div class="cj-l"><span>Diferencia total${cjSisNuevo(d)?' <small class="meta">(total de la caja − facturación según sistema)</small>':''}</span>${cjSisNuevo(d)&&k.dif==null?'<span class="meta">falta la facturación según sistema</span>':cjDifTxt(k.dif)}</div>${num(d.cubiertos)?`<div class="cj-l"><span>Por persona</span><b>${money(Math.round(k.ing/num(d.cubiertos)))}</b></div>`:''}</div>`}
+// ===== Búsqueda de personal: postulaciones que llegan desde el formulario público (postulate/) =====
+const canRRHH=()=>S.owner;
+const RH_EST=[['nuevo','Nuevas'],['entrevista','Para entrevistar'],['contratado','Contratadas'],['descartado','Descartadas']];
+const rhLink=()=>location.origin+location.pathname.replace(/index\.html$/,'').replace(/\/?$/,'/')+'postulate/';
+let rhSub=null;
+function ensureRRHH(){if(rhSub||!canRRHH())return;S.posts=S.posts||null;
+  rhSub=onSnapshot(query(collection(db,'postulaciones'),orderBy('t','desc'),limit(500)),q=>{S.posts=q.docs.map(d=>({id:d.id,...d.data()}));render()},e=>{console.warn('postulaciones',e);S.posts=[];S.postErr=errMsg(e);render()});
+  S.subs.push(()=>{rhSub&&rhSub();rhSub=null})}
+function vRRHH(){ensureRRHH();const head=`<div class="head"><div><h2>🧑‍🍳 Búsqueda de personal</h2><p class="sub">Las postulaciones del formulario llegan acá al instante.</p></div></div>`;
+  if(!canRRHH())return head+'<p class="empty">No tenés acceso.</p>';
+  const lnk=rhLink(),P=S.posts;
+  const box=`<div class="panel rh-link"><b>Link para Instagram</b><p class="meta" style="margin:4px 0 8px">Ponelo en la bio, una historia o una publicación. Quien lo toca ve el formulario.</p><div class="rh-url">${esc(lnk)}</div>
+    <div class="row" style="gap:8px;margin-top:8px"><button style="flex:1" data-act="rhCopiar">Copiar link</button><a class="btn" style="flex:1;text-align:center;margin:0" href="${esc(lnk)}" target="_blank" rel="noopener">Ver formulario</a></div></div>`;
+  if(!P)return head+box+`<p class="empty">${S.postErr?esc(S.postErr):'Cargando…'}</p>`;
+  const f=S.rhFil||'nuevo',pu=S.rhPuesto||'',puestos=[...new Set(P.flatMap(x=>x.puestos||[]))].sort((a,b)=>a.localeCompare(b,'es'));
+  const n=k=>P.filter(x=>(x.estado||'nuevo')===k).length;
+  const L=P.filter(x=>(f==='todas'||(x.estado||'nuevo')===f)&&(!pu||(x.puestos||[]).includes(pu)));
+  const fil=`<div class="rv-fil">${[...RH_EST,['todas','Todas']].map(([k,t])=>`<button class="rv-fb${f===k?' on':''}" data-act="rhFil" data-id="${k}">${t} <b>${k==='todas'?P.length:n(k)}</b></button>`).join('')}</div>
+    ${puestos.length?`<label style="display:block;margin:0 0 12px">Puesto<select data-rhpuesto><option value="">Todos los puestos</option>${puestos.map(x=>`<option ${pu===x?'selected':''}>${esc(x)}</option>`).join('')}</select></label>`:''}`;
+  const card=x=>{const tel=telWA(x.tel),est=x.estado||'nuevo',nom=String(x.nombre||'').trim(),msg=`Hola ${nom.split(' ')[0]}! Te escribimos de Villa Aluminé / Mara Social Club por tu postulación${(x.puestos||[]).length?' para '+x.puestos.join(', ').toLowerCase():''}. ¿Podés charlar un momento?`;
+    return `<div class="panel rh-card${est==='nuevo'?' rh-nuevo':''}"><div class="rc-h"><span class="rc-n">${esc(nom)}</span><span class="rc-p">${x.edad?esc(x.edad)+' años':''}</span></div>
+    <span class="rc-l">${esc((x.puestos||[]).join(' · '))}</span>
+    <span class="rc-l rc-m">${[x.zona?esc(x.zona):'',x.tel?esc(x.tel):'',x.ig?esc(x.ig):'',x.email?esc(x.email):''].filter(Boolean).join(' · ')}</span>
+    ${(x.turnos||[]).length||(x.dias||[]).length?`<span class="rc-l">🕑 ${esc([...(x.turnos||[]),(x.dias||[]).join(' ')].filter(Boolean).join(' · '))}</span>`:''}
+    ${x.exp?`<p class="rh-txt"><b>Experiencia:</b> ${esc(x.exp)}</p>`:''}${x.coment?`<p class="rh-txt">${esc(x.coment)}</p>`:''}${x.nota?`<p class="rh-txt rh-nota">📝 ${esc(x.nota)}</p>`:''}
+    <small class="meta">Llegó ${esc(fecha(x.t))} ${esc(hora(x.t))}${x.estPor?` · ${esc((RH_EST.find(e=>e[0]===est)||['',''])[1].toLowerCase())} por ${esc(nameOf(x.estPor))}`:''}</small>
+    <div class="rc-acts" style="grid-template-columns:repeat(4,minmax(0,1fr));padding:10px 0 0">${tel?`<a class="rc-b ok" href="https://wa.me/${tel}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">WhatsApp</a>`:'<span></span>'}
+      ${x.foto?`<button class="rc-b" data-act="rhArch" data-id="${x.id}_foto">Foto</button>`:'<span></span>'}${x.cv?`<button class="rc-b" data-act="rhArch" data-id="${x.id}_cv">CV</button>`:'<span></span>'}<button class="rc-b" data-act="rhNota" data-id="${x.id}">Nota</button></div>
+    <div class="rv-fil" style="margin:8px 0 0">${RH_EST.map(([k,t])=>`<button class="rv-fb${est===k?' on':''}" data-act="rhEst" data-id="${x.id}" data-e="${k}">${t.replace(/s$/,'').replace('Nueva','Nueva').replace('Para entrevistar','Entrevistar')}</button>`).join('')}<button class="rv-fb" data-act="rhBorrar" data-id="${x.id}" style="color:#b42318">Borrar</button></div></div>`};
+  return head+box+fil+(L.length?L.map(card).join(''):'<p class="empty">No hay postulaciones acá.</p>')}
+async function rhAccion(a,b,id){
+  if(a==='rhCopiar'){try{await navigator.clipboard.writeText(rhLink());toast('Link copiado. Pegalo en Instagram.')}catch(e){prompt('Copiá el link:',rhLink())}return}
+  if(a==='rhFil'){S.rhFil=id;render(true);return}
+  if(a==='rhArch'){const s=await getDoc(doc(db,'postArch',id));if(!s.exists()){alert('No encontré el archivo.');return}const x=s.data();
+    $('#sheet').innerHTML=`<div class="sheet" data-act="closeSheet"><div><h3>${x.k==='cv'?'📄 CV':'📷 Foto'}</h3>${archVista(x.data,x.nombre,x.k==='cv'?'CV':'Foto')}<button style="width:100%;margin-top:12px" data-act="closeSheet">Cerrar</button></div></div>`;return}
+  const x=(S.posts||[]).find(p=>p.id===id);if(!x)return;
+  if(a==='rhEst'){const e=b.dataset.e;await updateDoc(doc(db,'postulaciones',id),{estado:e,estPor:S.uid,estT:Date.now()});Object.assign(x,{estado:e,estPor:S.uid});render(true);toast((RH_EST.find(r=>r[0]===e)||['',''])[1]);return}
+  if(a==='rhNota'){const t=prompt(`Nota sobre ${x.nombre}:`,x.nota||'');if(t===null)return;await updateDoc(doc(db,'postulaciones',id),{nota:t.trim()});return}
+  if(a==='rhBorrar'){if(!confirm(`¿Borrar la postulación de ${x.nombre}? No se puede recuperar.`))return;await deleteDoc(doc(db,'postulaciones',id));['foto','cv'].forEach(k=>deleteDoc(doc(db,'postArch',id+'_'+k)).catch(()=>{}));toast('Postulación borrada.');return}
+}
 // ===== Caja chica de cada local: solo encargados (y dueño / Administración) =====
 const CH_MIN=50000;
 const chSaldo=c=>num(c?.inicial)+(c?.movs||[]).reduce((a,x)=>a+(x.tipo==='repo'?num(x.m):-num(x.m)),0);
@@ -3325,12 +3367,12 @@ function render(force){
   $('#chatBtn').hidden=!sec||!CHAT_ON;if(sec&&CHAT_ON){(sec==='todos'?['villa','mara']:[sec]).forEach(ensureChat);updChatBadge()}
   if(!inApp){$('#tabs').hidden=true;$('#main').innerHTML=vAcceso();return}
   if(!sec){$('#main').innerHTML=(S.note?`<p class="note">${esc(S.note)}</p>`:'')+vInicio();return}
-  const L=lvl();const views=esRRPP()?['panel','rrpp']:esPortera()?['panel','reservas','eventos']:esRecep()?['panel','reservas','rrpp',...(canGift()?['gift']:[])]:esMant()?['panel','mant']:[...(canRes()?['reservas']:[]),'panel',...(canRec()?['recetario']:[]),...(canMant()?['mant']:[]),...(soloVer()?[]:['pedir','ped']),...(soloVer()?[]:[...(lvl()<=2?['avisos']:[]),'solicitudes','pedidos']),...(L<=3?['stock','catalogo']:[]),...(canCajaVer()?['cajas']:[]),...(S.owner?['equipo','copia','movs']:[]),...(esAdm()&&!soloVer()?['admin','cartas','ventas']:[]),...(canPresup()?['presup','pe','eventos']:canEv()?['eventos']:[]),...(canGift()?['gift']:[]),...(canRRPP()?['rrpp']:[]),...(canStaff()?['staff']:[]),...(canCons()?['consumos']:[])];
+  const L=lvl();const views=esRRPP()?['panel','rrpp']:esPortera()?['panel','reservas','eventos']:esRecep()?['panel','reservas','rrpp',...(canGift()?['gift']:[])]:esMant()?['panel','mant']:[...(canRes()?['reservas']:[]),'panel',...(canRec()?['recetario']:[]),...(canMant()?['mant']:[]),...(soloVer()?[]:['pedir','ped']),...(soloVer()?[]:[...(lvl()<=2?['avisos']:[]),'solicitudes','pedidos']),...(L<=3?['stock','catalogo']:[]),...(canCajaVer()?['cajas']:[]),...(S.owner?['equipo','copia','movs']:[]),...(esAdm()&&!soloVer()?['admin','cartas','ventas']:[]),...(canPresup()?['presup','pe','eventos']:canEv()?['eventos']:[]),...(canGift()?['gift']:[]),...(canRRPP()?['rrpp']:[]),...(canStaff()?['staff']:[]),...(canCons()?['consumos']:[]),...(canRRHH()?['rrhh']:[])];
   document.querySelectorAll('#tabs a').forEach(x=>x.hidden=!views.includes(x.dataset.v));
   let v=location.hash.slice(1),pid=null;if(!CHAT_ON&&(v==='chat'||v.startsWith('chat-'))){history.replaceState(null,'','#panel');v='panel'}if(v==='chat'){S.view='chat';document.querySelectorAll('#tabs a').forEach(x=>x.classList.remove('on'));$('#chatBtn').hidden=true;$('#main').innerHTML=volverBtn()+(S.note?`<p class="note">${esc(S.note)}</p>`:'')+vChat();return}if(v.startsWith('p-')){pid=v.slice(2);v='pedidos'}if(!views.includes(v))v='panel';
   {const n=solsPend(S.local).length,b=$('#solN');b.hidden=!n||!canSend();b.textContent=n>9?'9+':n}
   S.view=v;document.querySelectorAll('#tabs a').forEach(x=>x.classList.toggle('on',x.dataset.v===v));
-  const html=pid?vPedido(pid):{panel:vPanel,recetario:vRecetario,mant:vMant,pedir:vPedir,solicitudes:vSolicitudes,pedidos:vPedidos,stock:vStock,catalogo:vCatalogo,equipo:vEquipo,copia:vCopia,admin:vAdmin,consumos:vConsumos,ped:vPed,presup:vPresup,pe:vPe,staff:vStaff,eventos:vEventos,gift:vGift,rrpp:vRrpp,movs:vMovs,cajas:vCajas,avisos:vAvisos,cartas:vCartas,ventas:vVentas,reservas:vReservas}[v]();
+  const html=pid?vPedido(pid):{panel:vPanel,recetario:vRecetario,mant:vMant,pedir:vPedir,solicitudes:vSolicitudes,pedidos:vPedidos,stock:vStock,catalogo:vCatalogo,equipo:vEquipo,copia:vCopia,admin:vAdmin,consumos:vConsumos,rrhh:vRRHH,ped:vPed,presup:vPresup,pe:vPe,staff:vStaff,eventos:vEventos,gift:vGift,rrpp:vRrpp,movs:vMovs,cajas:vCajas,avisos:vAvisos,cartas:vCartas,ventas:vVentas,reservas:vReservas}[v]();
   $('#main').innerHTML=(v!=='panel'&&!pid?volverBtn():'')+(S.note?`<p class="note">${esc(S.note)}</p>`:'')+html;
   if(resSoloVer()&&(v==='reservas'||v==='eventos')){const mn=$('#main');mn.querySelectorAll('[data-act]').forEach(x=>{if(roBloq(x.dataset.act))x.style.display='none'});mn.querySelectorAll('[data-rvmesain],[data-rvsect],[data-rvfing],[data-rvpagofile]').forEach(x=>{x.disabled=true});mn.querySelectorAll('.rv-mesa-in').forEach(x=>x.style.display='none');
     const h=mn.querySelector('.head')||mn.firstElementChild;if(h&&!mn.querySelector('.ro-aviso'))h.insertAdjacentHTML('afterend','<p class="ro-aviso">👀 Solo para mirar: podés ver todo, pero no cargar ni modificar.</p>')}
@@ -3453,7 +3495,8 @@ document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest
 // Los botones de sumar/restar (+ / −) y de agregar renglones sí se pueden tocar seguido.
 const TOQUE_LIBRE=/^(rvFil|rvLlego|rvIng|rvFpForma|rvFpDel|rvFpAdd|rvMC|rvDiet|gcPers|cajaSocQ|cajaDia|mpZoom|mpTam|mpAdd|addExtra|addPr|addPv|cItem|cSeccion|cajaLstAdd|evAdicAdd|peItAdd|peItDel|recAddIng|recRtoAdd|recRtoDel|mencionar|closeSheet|gcObsAdd|peObsAdd|sdAdd)$/;
 let ultToque={k:'',t:0};
-document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;if(TOQUE_LIBRE.test(a))return;
+document.addEventListener('click',e=>{const b0=e.target.closest&&e.target.closest('[data-act]');if(b0&&/^rh[A-Z]/.test(b0.dataset.act)){e.preventDefault?.();rhAccion(b0.dataset.act,b0,b0.dataset.id).catch(er=>{console.error(er);alert(er.message||errMsg(er))});}});
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;if(TOQUE_LIBRE.test(a)||/^rh[A-Z]/.test(a))return;
   const ds=b.dataset,k=[a,ds.id,ds.e,ds.k,ds.v,ds.i,ds.n].join('|'),t=Date.now();
   if(ultToque.k===k&&t-ultToque.t<1500){e.preventDefault();e.stopImmediatePropagation();return}ultToque={k,t}},true);
 document.addEventListener('click',e=>{if(!resSoloVer())return;const b=e.target.closest&&e.target.closest('[data-act]');if(b&&roBloq(b.dataset.act)){e.preventDefault();e.stopImmediatePropagation();toast('Solo podés mirar: no podés cargar ni modificar.')}},true);
@@ -3721,6 +3764,7 @@ document.addEventListener('change',e=>{
   if(t.matches('select[data-festado]')){S.fEstado=t.value;t.blur();render(true)}
   if(t.matches('input[data-fdia]')){S.fDia=t.value;S.pVer=true;S.pOpen=null;t.blur();render(true)}
   if(t.matches('input[data-rrimg]')&&t.files?.[0]&&S.rrD){const f=t.files[0];t.value='';const box=$('#rrImgBox');if(box)box.insertAdjacentHTML('afterbegin','<p class="meta">Cargando imagen…</p>');comprimirGrande(f).then(u=>{S.rrD.img=u;render(true)}).catch(e=>{console.error(e);alert('No se pudo leer la imagen.')});return}
+  if(t.matches('select[data-rhpuesto]')){S.rhPuesto=t.value;render(true);return}
   if(t.matches('input[data-rvfpfile]')&&t.files?.[0]){S.rvFpFile=t.files[0];const lb=t.closest('label');if(lb&&lb.childNodes[0])lb.childNodes[0].textContent='📎 '+(S.rvFpFile.name||'comprobante')+' ';t.value='';return}
   if(t.matches('input[data-cjfoto]')&&t.files?.[0]&&S.cajaD){const f=t.files[0],k=t.dataset.cjfoto;t.value='';cjFotoSubir(k,f).catch(er=>{console.error(er);alert(er.message||errMsg(er))});return}
   if(t.matches('input[data-chfoto]')&&t.files?.[0]){S.chFile=t.files[0];const lb=t.closest('label');if(lb&&lb.childNodes[0])lb.childNodes[0].textContent='📎 '+(S.chFile.name||'ticket');t.value='';return}
@@ -3772,7 +3816,7 @@ function subscribe(){
 }
 try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')}catch(e){}
 // Versión de la app: si se publica una nueva, aparece el aviso para actualizar
-const APP_V='2026.12.05za2';
+const APP_V='2026.12.05zb';
 async function chequearVersion(){
   try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const APP_V='([^']+)'/);
     if(m&&m[1]!==APP_V&&!document.querySelector('#nuevaV')){const d=document.createElement('button');d.id='nuevaV';d.dataset.act='recargar';d.innerHTML='✨ Hay una versión nueva de la app · <b>Actualizar</b>';document.body.appendChild(d)}}catch(e){}

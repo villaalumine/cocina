@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><script>if(location.protocol==="http:"&&/alumapp\.com\.ar$/.test(location.hostname))location.replace("https:"+location.href.slice(5))</script>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Trabajá con nosotros · Villa Aluminé · Mara Social Club</title>
+<meta name="description" content="Sumate al equipo de Villa Aluminé y Mara Social Club. Completá el formulario y te contactamos.">
+<meta property="og:title" content="Trabajá con nosotros · Villa Aluminé · Mara Social Club">
+<meta property="og:description" content="Completá el formulario y te contactamos.">
+<style>
+:root{--ink:#1d1a16;--muted:#6b6459;--line:#e4ddd1;--bg:#f6f2ea;--card:#fff;--acc:#a17a57;--acc2:#24303f}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.top{background:var(--acc2);color:#fff;padding:22px 18px 26px;text-align:center}
+.top .logos{display:flex;justify-content:center;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:14px}
+.top .logos img{height:16px;width:auto;opacity:.95}.top .logos span{opacity:.5}
+.top h1{margin:0;font-size:26px;letter-spacing:.2px}.top p{margin:8px auto 0;max-width:460px;color:#d8dde5;font-size:15px}
+.wrap{max-width:560px;margin:-14px auto 40px;padding:0 14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:14px}
+.card h2{font-size:17px;margin:0 0 12px}
+label{display:block;font-size:14px;font-weight:600;margin:0 0 12px}
+label small{font-weight:400;color:var(--muted)}
+input,select,textarea{display:block;width:100%;margin-top:6px;font:16px system-ui,sans-serif;padding:12px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink)}
+textarea{min-height:92px;resize:vertical}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 4px}
+.chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:9px 13px;font:600 14px system-ui,sans-serif;color:var(--ink);cursor:pointer}
+.chip.on{background:var(--acc2);border-color:var(--acc2);color:#fff}
+.grp{font-size:12px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted);margin:10px 0 2px}
+.up{display:flex;align-items:center;gap:10px;border:1px dashed var(--acc);background:#fbf7f1;border-radius:12px;padding:12px;font-weight:600;color:#7a5a3c;cursor:pointer;margin-top:6px}
+.up input{display:none}.up small{font-weight:400;color:var(--muted)}
+.btn{display:block;width:100%;border:0;border-radius:12px;padding:15px;font:700 17px system-ui,sans-serif;background:#e5532d;color:#fff;cursor:pointer}
+.btn:disabled{opacity:.6}
+.err{color:#b42318;font-size:14px;margin:8px 0 0;min-height:18px}
+.ok{text-align:center;padding:40px 18px}.ok h2{font-size:22px;margin:0 0 8px}.ok p{color:var(--muted)}
+.legal{font-size:12px;color:var(--muted);text-align:center;margin-top:12px}
+</style></head>
+<body>
+<div class="top"><div class="logos"><img src="../logo-villa-blanco.png" alt="Villa Aluminé"><span>·</span><img src="../logo-mara.png" alt="Mara Social Club"></div>
+<h1>Trabajá con nosotros</h1><p>Estamos sumando gente al equipo de Villa Aluminé y Mara Social Club. Completá tus datos y te contactamos.</p></div>
+<div class="wrap" id="app">
+<form id="f" novalidate>
+<div class="card"><h2>Tus datos</h2>
+<label>Nombre y apellido<input name="nombre" autocomplete="name" maxlength="80" required></label>
+<div class="row2"><label>Edad<input name="edad" inputmode="numeric" maxlength="2" required></label><label>Barrio / zona<input name="zona" maxlength="60" placeholder="Ej: Centro"></label></div>
+<label>Celular (WhatsApp)<input name="tel" type="tel" inputmode="tel" autocomplete="tel" maxlength="30" placeholder="Ej: 223 555 1234" required></label>
+<label>Instagram <small>(opcional)</small><input name="ig" maxlength="40" placeholder="@usuario"></label>
+<label>Email <small>(opcional)</small><input name="email" type="email" autocomplete="email" maxlength="80"></label>
+</div>
+<div class="card"><h2>¿Para qué puesto te postulás? <small style="font-weight:400;color:var(--muted)">(podés elegir varios)</small></h2><div id="puestos"></div></div>
+<div class="card"><h2>Disponibilidad</h2>
+<div class="grp">Turno</div><div class="chips" id="turnos"></div>
+<div class="grp">Días</div><div class="chips" id="dias"></div>
+</div>
+<div class="card"><h2>Experiencia</h2>
+<label>¿Dónde trabajaste y cuánto tiempo? <small>(si no tenés experiencia, contanos igual)</small><textarea name="exp" maxlength="1500" placeholder="Ej: 2 años de camarero en …"></textarea></label>
+<label>¿Algo más que quieras contarnos? <small>(opcional)</small><textarea name="coment" maxlength="800"></textarea></label>
+</div>
+<div class="card"><h2>Foto y CV <small style="font-weight:400;color:var(--muted)">(opcionales)</small></h2>
+<label class="up"><span>📷</span><span id="fotoL">Subir una foto tuya</span><input type="file" id="foto" accept="image/*"></label>
+<label class="up"><span>📄</span><span id="cvL">Subir CV <small>(PDF o foto)</small></span><input type="file" id="cv" accept="application/pdf,image/*"></label>
+</div>
+<button class="btn" id="enviar" type="submit">Enviar postulación</button>
+<p class="err" id="err"></p>
+<p class="legal">Tus datos solo los ve el equipo de administración para esta búsqueda.</p>
+</form>
+</div>
+<script type="module">
+import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+import {getFirestore,doc,setDoc,collection} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+const app=initializeApp({apiKey:"AIzaSyAZnrlg52IRYs8FJ3SGIu9hBekbiwdkQ2Y",authDomain:"cocina-villa-alumine.firebaseapp.com",projectId:"cocina-villa-alumine",storageBucket:"cocina-villa-alumine.firebasestorage.app",messagingSenderId:"198736704033",appId:"1:198736704033:web:091d9e26862d441779e960"});
+const db=getFirestore(app);
+const PUESTOS=[['Cocina',['Cocinero/a','Ayudante de cocina','Bachero/a']],['Salón',['Camarero/a','Runner','Recepción']],['Barra',['Bartender','Barback']],['Otros',['Seguridad','Limpieza','Administración','RRPP']]];
+const TURNOS=['Día (Villa Aluminé)','Noche (Mara)','Cualquiera'],DIAS=['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'];
+const sel={puestos:new Set(),turnos:new Set(),dias:new Set()};const $=q=>document.querySelector(q);
+const chips=(el,arr,k)=>{el.innerHTML=arr.map(x=>`<button type="button" class="chip" data-k="${k}" data-v="${x}">${x}</button>`).join('')};
+$('#puestos').innerHTML=PUESTOS.map(([g,L])=>`<div class="grp">${g}</div><div class="chips">${L.map(x=>`<button type="button" class="chip" data-k="puestos" data-v="${x}">${x}</button>`).join('')}</div>`).join('');
+chips($('#turnos'),TURNOS,'turnos');chips($('#dias'),DIAS,'dias');
+document.addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;const s=sel[b.dataset.k],v=b.dataset.v;s.has(v)?s.delete(v):s.add(v);b.classList.toggle('on',s.has(v))});
+let foto=null,cv=null;
+$('#foto').addEventListener('change',e=>{foto=e.target.files[0]||null;$('#fotoL').textContent=foto?'✓ '+foto.name:'Subir una foto tuya'});
+$('#cv').addEventListener('change',e=>{cv=e.target.files[0]||null;$('#cvL').textContent=cv?'✓ '+cv.name:'Subir CV (PDF o foto)'});
+async function aData(file,max=1300){if(!file)return null;
+  if(file.type==='application/pdf'){if(file.size>650000)throw new Error('El CV en PDF es muy pesado (máximo 650 KB). Probá subir una foto del CV.');
+    return {data:await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=no;r.readAsDataURL(file)}),tipo:'pdf',nombre:file.name.slice(0,80)}}
+  const img=await createImageBitmap(file),k=Math.min(1,max/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);
+  c.getContext('2d').drawImage(img,0,0,c.width,c.height);let q=.75,data=c.toDataURL('image/jpeg',q);while(data.length>600000&&q>.3){q-=.1;data=c.toDataURL('image/jpeg',q)}return {data,tipo:'img',nombre:(file.name||'foto').slice(0,80)}}
+$('#f').addEventListener('submit',async e=>{e.preventDefault();const f=e.target,v=k=>String(f[k].value||'').trim(),err=$('#err');err.textContent='';
+  if(v('nombre').length<3)return err.textContent='Poné tu nombre y apellido.';
+  const edad=parseInt(v('edad'),10);if(!(edad>=16&&edad<=80))return err.textContent='Poné tu edad.';
+  if(v('tel').replace(/\D/g,'').length<8)return err.textContent='Poné tu celular con característica.';
+  if(!sel.puestos.size)return err.textContent='Elegí al menos un puesto.';
+  const b=$('#enviar');b.disabled=true;b.textContent='Enviando…';
+  try{const id=doc(collection(db,'postulaciones')).id,now=Date.now();const F=await aData(foto,900),C=await aData(cv,1600);
+    await setDoc(doc(db,'postulaciones',id),{nombre:v('nombre').slice(0,80),edad,tel:v('tel').slice(0,30),zona:v('zona').slice(0,60),ig:v('ig').slice(0,40),email:v('email').slice(0,80),
+      puestos:[...sel.puestos],turnos:[...sel.turnos],dias:[...sel.dias],exp:v('exp').slice(0,1500),coment:v('coment').slice(0,800),foto:!!F,cv:!!C,estado:'nuevo',t:now});
+    if(F)await setDoc(doc(db,'postArch',id+'_foto'),{pid:id,k:'foto',...F,t:now});
+    if(C)await setDoc(doc(db,'postArch',id+'_cv'),{pid:id,k:'cv',...C,t:now});
+    $('#app').innerHTML=`<div class="card ok"><h2>¡Gracias, ${v('nombre').split(' ')[0]}!</h2><p>Recibimos tu postulación. Si tu perfil encaja con lo que buscamos, te escribimos por WhatsApp.</p></div>`;scrollTo(0,0)}
+  catch(x){console.error(x);err.textContent=x.message&&/pesado/.test(x.message)?x.message:'No se pudo enviar. Revisá tu conexión y probá de nuevo.';b.disabled=false;b.textContent='Enviar postulación'}});
+</script>
+</body></html>
