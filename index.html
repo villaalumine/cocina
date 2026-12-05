@@ -1706,7 +1706,7 @@ async function rvAccion(a,b,id){
         const ch={pagos:P,...(vip?{pagoOk:true,pagoOkT:r.pagoOkT||t,pagoOkPor:r.pagoOkPor||S.uid,pagoForma:r.pagoForma||S.rvForma}:{senaOk:true,senaOkT:r.senaOkT||t,senaOkPor:r.senaOkPor||S.uid,senaForma:r.senaForma||S.rvForma}),...(file&&!r.comp?{comp:{t,por:S.uid,tipo:'img',cid}}:{}),editado:t,editadoPor:S.uid};
         await updateDoc(doc(db,'reservas',id),ch);Object.assign(r,ch);
         movLog({origen:vip?'vip':'reserva',cat:rvCat(r),col:'reservas',ref:id,cid,nombre:r.nombre||'',monto:m,forma:S.rvForma,comp:!!file,local:r.local||'mara',detalle:`${P.length>1?'Pago '+P.length+' · ':''}Reserva ${rvDiaTxt(r.fecha)}${r.hora?' '+rvHora(r.hora)+' hs':''} · ${r.personas||'?'} pers.`});
-        S.rvPagoFile=null;S.rvForma=null;toast(`Pago de ${money(m)} guardado.`);rvPagosSheet(id)}
+        S.rvPagoFile=null;S.rvForma=null;$('#sheet').innerHTML='';render(true);toast(`Pago de ${money(m)} guardado.`)}
       catch(er){console.error(er);alert(er.code?errMsg(er):(er.message||'No se pudo guardar.'));b.disabled=false;b.textContent='✓ Guardar pago'}return}
     if(a==='rvPagoQuitar'){const r=S.res.find(x=>x.id===id),P=rvPagos(r);if(!P.length)return;const u=P[P.length-1];
       if(!confirm(`¿Quitar el último pago de ${money(u.m)} (${u.forma||'sin forma'})?`))return;
@@ -3677,7 +3677,7 @@ function subscribe(){
 }
 try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')}catch(e){}
 // Versión de la app: si se publica una nueva, aparece el aviso para actualizar
-const APP_V='2026.12.05c';
+const APP_V='2026.12.05d';
 async function chequearVersion(){
   try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const APP_V='([^']+)'/);
     if(m&&m[1]!==APP_V&&!document.querySelector('#nuevaV')){const d=document.createElement('button');d.id='nuevaV';d.dataset.act='recargar';d.innerHTML='✨ Hay una versión nueva de la app · <b>Actualizar</b>';document.body.appendChild(d)}}catch(e){}
