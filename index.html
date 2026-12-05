@@ -1520,7 +1520,7 @@ function vRvLista(){
 function vRvResumen(){
   const dia=rvDia(),{A,grupos,pers,EV}=rvResumenData(dia);
   return `<div class="head"><div><h2>Resumen de reservas · ${esc(rvL().n)}</h2><p class="sub" style="text-transform:capitalize">${esc(rvDiaTxt(dia))} · ${A.length} reserva${A.length===1?'':'s'}${EV.length?` · ${EV.length} evento${EV.length===1?'':'s'}`:''} · ${pers} personas</p></div></div>
-  ${rvEvHTML(dia)}
+  
   ${grupos.length?grupos.map(g=>`<div class="panel rs-card"><h3><span>${esc(g.t)}</span><b>${g.pers} <small>pers.</small></b></h3>${g.su.length?`<p class="rs-dl" style="color:inherit">${g.su.map(([t,n])=>`${t}: <b>${n}</b>`).join(' · ')}</p>`:''}${(g.k==='finger'||g.k==='fingerInv')?(()=>{const T={};g.L.forEach(r=>{const t=r.fingerTipo||'Sin definir';T[t]=(T[t]||0)+(rvMC(r)[g.k]||0)});return Object.keys(T).some(t=>t!=='Sin definir')?`<p class="rs-dl" style="color:inherit">${Object.entries(T).map(([t,n])=>`${esc(t)}: <b>${n}</b>`).join(' · ')}</p>`:''})():''}${g.diet.length?`<p class="rs-dl">${g.diet.map(([i,t,n])=>`${n} ${t.toLowerCase().replace('tacc','TACC')}`).join(' · ')}</p>`:''}
     ${g.L.map(r=>{const c=g.k?(rvMC(r)[g.k]||0):rvSinMenu(r);return `<div class="rs-r"><span>${r.hora?`<b>${esc(rvHora(r.hora))}</b> · `:''}${esc(r.nombre)} · ${c===num(r.personas)?esc(r.personas):`${c} de ${esc(r.personas)}`}${(g.k==='finger'||g.k==='fingerInv')&&r.fingerTipo?` · <b>${esc(r.fingerTipo.toLowerCase())}</b>`:''}</span>${rvDietTxt(r)?`<small class="rv-diet">${rvDietTxt(r)}</small>`:''}${r.nota?`<small class="rv-nota"><b>Nota:</b> ${esc(r.nota)}</small>`:''}</div>`}).join('')}</div>`).join(''):'<p class="empty">No hay reservas del restaurante para este día.</p>'}
   ${A.length||rvEventos(dia).length?`<div class="rv-sh" style="margin-bottom:20px"><a class="btn wa" href="https://wa.me/?text=${encodeURIComponent(rvResumenTxt(dia))}" target="_blank" rel="noopener" data-act="rvShare">Compartir por WhatsApp</a><button data-act="rvCopiarRes">Copiar texto</button></div>`:''}`;
@@ -3740,7 +3740,7 @@ function subscribe(){
 }
 try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')}catch(e){}
 // Versión de la app: si se publica una nueva, aparece el aviso para actualizar
-const APP_V='2026.12.05q';
+const APP_V='2026.12.05r';
 async function chequearVersion(){
   try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const APP_V='([^']+)'/);
     if(m&&m[1]!==APP_V&&!document.querySelector('#nuevaV')){const d=document.createElement('button');d.id='nuevaV';d.dataset.act='recargar';d.innerHTML='✨ Hay una versión nueva de la app · <b>Actualizar</b>';document.body.appendChild(d)}}catch(e){}
