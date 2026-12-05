@@ -1523,7 +1523,7 @@ function rvCocinaTxt(dia){const {A,AR,grupos}=rvResumenData(dia),L=[rvFechaMsg(d
   // Mesas agrupadas por cantidad de personas y lo que comen (sin nombres, horas ni número de mesa)
   const G={};Rm.forEach(r=>{const men=String(r.ev?(r.menuLbl||'sin menú'):rvMenuStr(r)||'sin menú').toLowerCase(),ft=r.fingerTipo&&r.fingerTipo!=='Evento'&&/finger/.test(men)?' '+r.fingerTipo.toLowerCase():'',k=`${num(r.personas)} pax · ${men}${ft}${rvSushiTxt(r)?' ('+rvSushiTxt(r)+')':''}${rvDietTxt(r)?' · '+rvDietTxt(r):''}`;
     (G[k]=G[k]||{n:0,p:num(r.personas)}).n++});
-  L.push('',`*Mesas · ${Rm.length}*`);let nm=0;Object.entries(G).sort((a,b)=>a[1].p-b[1].p||a[0].localeCompare(b[0])).forEach(([k,v])=>{for(let i=0;i<v.n;i++)L.push(`${++nm}/ ${k}`)});
+  L.push('',`*Mesas · ${Rm.length}*`);Object.entries(G).sort((a,b)=>a[1].p-b[1].p||a[0].localeCompare(b[0])).forEach(([k,v])=>{for(let i=0;i<v.n;i++)L.push(k)});
   if(Sal.length){L.push('','*Salones*');Sal.sort((a,b)=>hk(a).localeCompare(hk(b))).forEach(r=>L.push(`${r.salon}: ${String(r.nombre||'').replace(/\s*\(evento.*\)$/,'').trim()} · ${num(r.personas)} pax · ${String(r.menuLbl||'sin menú').toLowerCase()}${r.hora?' · '+horaIni(r.hora):''}${r.nota?' · Nota: '+String(r.nota).trim():''}`))}
   L.push('',`*Total del día · ${ps([...Rm,...Sal])} personas*`);return L.join('\n')}
 function rvResumenTxt(dia){
@@ -3772,7 +3772,7 @@ function subscribe(){
 }
 try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')}catch(e){}
 // Versión de la app: si se publica una nueva, aparece el aviso para actualizar
-const APP_V='2026.12.05w';
+const APP_V='2026.12.05x';
 async function chequearVersion(){
   try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const APP_V='([^']+)'/);
     if(m&&m[1]!==APP_V&&!document.querySelector('#nuevaV')){const d=document.createElement('button');d.id='nuevaV';d.dataset.act='recargar';d.innerHTML='✨ Hay una versión nueva de la app · <b>Actualizar</b>';document.body.appendChild(d)}}catch(e){}
