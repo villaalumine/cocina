@@ -709,7 +709,8 @@ const RV_AN={msgSena:'Hola {nombre}! Te escribimos de Villa Aluminé por tu rese
   msgConf:'¡Hola {nombre}! Tu reserva para la *cena de Año Nuevo* quedó confirmada: {detalle}, jueves 31 de diciembre.\n\nMás cerca de la fecha te pasamos el resto de la información de la noche. Si se suma alguien más, avisanos y lo agregamos sin problema.\n\n'+AN_TENER+'\n\nCualquier duda, estamos en contacto. ¡Te esperamos!'};
 const RV_CFG0={sena:'',msgSena:'Hola {nombre}! Te escribimos de Mara Social Club por tu reserva del {fecha} a las {hora} para {personas} personas. Para dejarla confirmada te falta abonar la seña de {seña}.\n\nPodés transferir a:\nALIAS: SOCIALCLUBMARA.MDP\nCVU: 0000229700000002110372\n\nCuando la hagas mandanos el comprobante por acá. ¡Gracias!',
   msgConf:'Te confirmo la mesa:\n\nDía: {fecha}\nHora: {hora}\nPersonas: {personas}\n\n¿Nos confirmás que vienen? Respondé este mensaje y listo.\n\n*A tener en cuenta:*\n• A las 00:00 hs abre el boliche y se levantan las mesas y livings. Por eso te recomendamos llegar puntual a las {hora} para disfrutar la cena tranquilos.\n• No se admiten menores de 18 años en la cena.\n• Dress code: canchero-elegante. No se permiten capuchas, gorros, ropa deportiva, bermudas, ojotas ni disfraces.\n• Falucho 32, esquina La Costa (Cabo Corrientes). Ingreso por las escalinatas de La Costa.\n\n¡Te esperamos! ',
-  msgVip:'Hola {nombre}! Te escribimos de Mara Social Club para reconfirmar tu mesa del {fecha} para {personas} personas, con {consumo} de consumo. ¿Nos confirmás que vienen? ¡Te esperamos!'};
+  msgVip:'Hola {nombre}! Te escribimos de Mara Social Club para reconfirmar tu mesa del {fecha} para {personas} personas, con {consumo} de consumo. ¿Nos confirmás que vienen? ¡Te esperamos!',
+  msgVipOk:"Buenas!!\nTe escribimos desde Mara Social Club\n\nTu mesa para el boliche está confirmada!!!\n\nTené en cuenta estos requisitos:\n• Ingreso solo para mayores de 24 años y menores de 40 años.\n• No se permite ropa deportiva, capuchas, gorras, bermudas ni disfraces.\n\nTe pedimos llegar entre 00:30 y 01:00 hs. En la entrada buscá a nuestras recepcionistas: van a tener tu lista y vas a ingresar de forma rápida y ordenada.\n\nRecordá llegar en ese horario para evitar colas, ya que si hay más mesas por entrar puede haber espera.\n\nDirección: Falucho 32 (casi La Costa). También podés encontrarnos en Google Maps como Mara.\n\n¡Te esperamos!"};
 let rvSub=null;
 function ensureRes(){
   if(rvSub||!canRes())return;
@@ -729,7 +730,7 @@ const rvFechaMsg=f=>{const [y,m,d]=f.split('-').map(Number),x=new Date(y,m-1,d),
 const rvLista=(tipo,f)=>(S.res||[]).filter(r=>r.id!=='_cfg'&&r.tipo===tipo&&r.fecha===f&&(r.local||'mara')===rvLoc());
 const rvActivas=L=>L.filter(r=>r.estado!=='cancelada');
 const rvPend=r=>r.estado!=='cancelada'&&((r.tipo==='resto'&&num(r.sena)>0&&!r.senaOk)||(r.tipo==='vip'&&!r.pagoOk)||!r.conf);
-function rvMsg(r,k){const c=(r.local||'mara')==='villa'?{...rvCfg(),...RV_VILLA,...(r.tipo==='an'?RV_AN:{})}:rvCfg();let t=k==='sena'?c.msgSena:r.tipo==='vip'?c.msgVip:c.msgConf;
+function rvMsg(r,k){const c=(r.local||'mara')==='villa'?{...rvCfg(),...RV_VILLA,...(r.tipo==='an'?RV_AN:{})}:rvCfg();let t=k==='sena'?c.msgSena:k==='vipOk'?(c.msgVipOk||RV_CFG0.msgVipOk):r.tipo==='vip'?c.msgVip:c.msgConf;
   if(k!=='sena'&&(r.local||'mara')==='mara'&&num(r.sena)>0&&!r.senaOk)t=t.replace(/\s*$/,'')+'\n\n*Recordá que te falta abonar la seña de {seña}.* Podés transferir a:\nALIAS: SOCIALCLUBMARA.MDP\nCVU: 0000229700000002110372\nCuando la hagas mandanos el comprobante por acá.';
   const v={saldoTxt:r.tipo==='an'&&anSaldo(r)>0?`, así que después de la seña te quedaría abonar ${money(anSaldo(r))}`:'',saldo:r.tipo==='an'?money(anSaldo(r)):'',nombre:(r.nombre||'').split(' ')[0],fecha:rvFechaMsg(r.fecha),hora:r.hora?rvHora(r.hora)+' hs':'',personas:r.personas||'',seña:num(r.sena)?money(r.sena):'',sena:num(r.sena)?money(r.sena):'',consumo:num(r.consumo)?money(r.consumo):'',precio:num(r.precio)?money(r.precio):'',datos:c.sena||'',total:r.tipo==='an'?money(anTotal(r)):'',detalle:r.tipo==='an'?(()=>{const a=num(r.adultos)||(num(r.men413)||num(r.men03)?0:num(r.personas)),m=num(r.men413)+num(r.men03);return `${a} adulto${a===1?'':'s'}${m?` y ${m} menor${m===1?'':'es'}`:''}`})():(r.personas+' personas')};
   return t.replace(/\{(\w+|seña)\}/g,(m,x)=>v[x]??m).replace(/ a las  para/,' para').replace(/\n\n\n+/g,'\n\n').trim()}
@@ -744,9 +745,9 @@ function rvCard(r){
     if(conSena||np||r.tipo==='an')ch.push(`<button class="rv-ch ${okP?'ok':'pe'}" data-act="rvSena" data-id="${r.id}">${okP?'✓ ':''}${np>1||(ob&&pg&&pg<ob)?`Pagado ${money(pg)}${ob&&pg<ob?' · falta '+money(ob-pg):''}`:vip?(okP?'Pagada':'Pago')+(num(r.precio)?' '+money(r.precio):''):num(r.sena)?'Seña '+money(r.sena):'Pagos'}</button>`);
     else ch.push(`<button class="rv-ch" data-act="rvSena" data-id="${r.id}">+ Pago</button>`)}
     if(!r.conf&&tel)ch.push(`<a class="rv-ch wa" href="${esc(rvWA(r,'conf'))}" target="_blank" rel="noopener" data-act="rvMsg" data-id="${r.id}" data-k="confPedida">${r.tipo==='an'?'Enviar confirmación':'Reconfirmar'}</a>`);
-    ch.push(`<button class="rv-ch ${r.conf?'ok':'pe'}" data-act="rvTog" data-id="${r.id}" data-k="conf">${r.conf?'✓ Confirmado':'Confirmado'}</button>`);
+    ch.push(vip&&!r.conf&&tel?`<a class="rv-ch pe" href="${esc(rvWA(r,'vipOk'))}" target="_blank" rel="noopener" data-act="rvConfWA" data-id="${r.id}">Confirmado</a>`:`<button class="rv-ch ${r.conf?'ok':'pe'}" data-act="rvTog" data-id="${r.id}" data-k="conf">${r.conf?'✓ Confirmado':'Confirmado'}</button>`);
     ch.push(`<button class="rv-ch del" data-act="rvAnular" data-id="${r.id}">Anular</button>`);
-    ch.push(`<label class="rv-ch rv-mesa${r.sectorV?' ok':''}">Sector <select data-rvsect="${r.id}" aria-label="Sector de ${esc(r.nombre||'')}"><option value="">–</option>${[...new Set([...rvSects(r.local),...(r.sectorV?[r.sectorV]:[])])].map(x=>`<option ${r.sectorV===x?'selected':''}>${esc(x)}</option>`).join('')}</select></label>`);
+    ch.push(`<label class="rv-ch rv-mesa${r.sectorV?' ok':''}">Sector <select data-rvsect="${r.id}" aria-label="Sector de ${esc(r.nombre||'')}"><option value="">–</option>${[...new Set([...(vip?RV_SECT_VIP:rvSects(r.local)),...(r.sectorV?[r.sectorV]:[])])].map(x=>`<option ${r.sectorV===x?'selected':''}>${esc(x)}</option>`).join('')}</select></label>`);
     if(rvEsFinger(r))ch.push(`<label class="rv-ch rv-mesa${r.fingerTipo?' ok':''}">Finger <select data-rvfing="${r.id}" aria-label="Tipo de finger food de ${esc(r.nombre||'')}"><option value="">–</option>${FINGER_TIPOS.map(x=>`<option ${r.fingerTipo===x?'selected':''}>${x}</option>`).join('')}</select></label>`);
     ch.push(`<span class="rv-ch rv-mesa${r.mesa?' ok':''}">Mesa <input data-rvmesain="${r.id}" value="${esc(r.mesa||'')}" inputmode="numeric" maxlength="6" placeholder="–" aria-label="Número de mesa de ${esc(r.nombre||'')}" style="width:4.2em;text-align:center"><button type="button" class="rv-mesa-ok" data-act="rvMesaOk" data-id="${r.id}" aria-label="Confirmar mesa">✓</button></span>`);
     const nN=rvNombres(r).length,lstB=`<button class="rv-ch${nN?' ok':''}" data-act="rvLstRes" data-id="${r.id}" ${nN||canListas()?'':'disabled'}>👥 ${nN?'Ver lista ('+nN+')':canListas()?'Cargar lista':'Ver lista'}</button>`;ch.push(lstB);
@@ -1489,6 +1490,7 @@ function vReservas(){
     <label>Pedir seña (restaurante)<textarea data-rvc="msgSena" rows="5">${esc(c.msgSena)}</textarea></label>
     <label>Reconfirmar (restaurante)<textarea data-rvc="msgConf" rows="4">${esc(c.msgConf)}</textarea></label>
     <label>Reconfirmar (mesas boliche)<textarea data-rvc="msgVip" rows="4">${esc(c.msgVip)}</textarea></label>
+    <label>Mesa confirmada (mesas boliche · botón Confirmado)<textarea data-rvc="msgVipOk" rows="10">${esc(c.msgVipOk||RV_CFG0.msgVipOk)}</textarea></label>
     <div class="row" style="margin-top:10px"><button class="pri" data-act="rvCfgGuardar">Guardar</button><button data-act="rvCfgCerrar">Cancelar</button></div></div>`}
   if(S.rvD)return head+rvForm();
   if(S.rvRes)return vRvResumen();
@@ -1677,6 +1679,7 @@ async function rvAccion(a,b,id){
     if(a==='rvCancelar'||a==='rvReactivar'){{const r=S.res.find(x=>x.id===S.rvId);if(r)mvCambio({cat:rvCat(r),col:'reservas',ref:S.rvId,local:r.local,nombre:r.nombre,detalle:a==='rvCancelar'?'Marcó la reserva como cancelada':'Reactivó la reserva'})}await updateDoc(doc(db,'reservas',S.rvId),{estado:a==='rvCancelar'?'cancelada':'activa',...(a==='rvReactivar'?{reactivadaPor:S.uid,reactivadaT:Date.now()}:{}),editado:Date.now(),editadoPor:S.uid});S.rvD=null;S.rvId=null;toast(a==='rvCancelar'?'Marcada como cancelada.':'Reserva reactivada.');render(true);return}
     if(a==='rvBorrar'){if(!confirm('¿Eliminar esta reserva? Se borra para todos.'))return;await deleteDoc(doc(db,'reservas',S.rvId));deleteDoc(doc(db,'reservas','c_'+S.rvId)).catch(()=>{});S.rvD=null;S.rvId=null;toast('Reserva borrada.');render(true);return}
     if(a==='rvTog'){const r=S.res.find(x=>x.id===id),k=b.dataset.k;await updateDoc(doc(db,'reservas',id),{[k]:!r[k],[k+'T']:Date.now(),[k+'Por']:S.uid});mvCambio({cat:rvCat(r),col:'reservas',ref:id,local:r.local,nombre:r.nombre,detalle:k==='conf'?(r[k]?'Desmarcó «confirmada»':'Marcó la reserva como confirmada'):`${r[k]?'Desmarcó':'Marcó'} ${k}`});return}
+    if(a==='rvConfWA'){const r=S.res.find(x=>x.id===id);if(!r||r.conf)return;const t=Date.now();await updateDoc(doc(db,'reservas',id),{conf:true,confT:t,confPor:S.uid,confMsg:t});mvCambio({cat:rvCat(r),col:'reservas',ref:id,local:r.local,nombre:r.nombre,detalle:'Confirmó la mesa y le mandó el mensaje por WhatsApp'});return}
     if(a==='rvMsg'){updateDoc(doc(db,'reservas',id),{[b.dataset.k]:Date.now()}).catch(()=>{});return}
     if(a==='rvMesaOk'){const inp=document.querySelector(`[data-rvmesain="${id}"]`),v=String(inp?.value||'').trim();inp?.blur();
       {const r=S.res.find(x=>x.id===id);if(r&&String(r.mesa||'')!==v)mvCambio({cat:rvCat(r),col:'reservas',ref:id,local:r.local,nombre:r.nombre,detalle:`Mesa: ${r.mesa||'—'} → ${v||'—'}`})}
@@ -3468,7 +3471,7 @@ document.addEventListener('click',e=>{
   if(a==='evOpLista'){const e=evBusca(id);if(e)evOpLista(e);return}
   if(a==='evOpListaWA'){const e=evBusca(id);if(!e)return;const t=evListaTxt(e);marcarVolver();(navigator.share?navigator.share({text:t}).catch(()=>{}):Promise.resolve(abrirWA('https://wa.me/?text='+encodeURIComponent(t))));return}
   if(a==='evVer'){const e=evDrive().find(x=>x.id===id)||(S.res||[]).find(x=>x.id===id);if(e)$('#sheet').innerHTML=`<div class="sheet" data-act="closeSheet"><div><h3>${esc(e.cliente)}</h3><p class="meta">${esc(fEv(e.fecha))} · ${esc(e.sector)}${e.hora?' · '+esc(e.hora)+' hs':''}${e.invitados?' · '+esc(e.invitados)+' invitados':''}</p>${e.tel?`<p>Tel: ${esc(e.tel)}</p>`:''}${e.nota?`<p>${esc(e.nota)}</p>`:''}${String(e.obs||'').trim()?`<p class="pe-obs">📝 ${esc(e.obs)}</p>`:''}${(e.adicOn||[]).length?`<p class="rv-lbl">Adicionales</p><ul style="margin:0 0 8px;padding-left:18px">${e.adicOn.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}${String(e.lista||'').trim()?(()=>{const L=String(e.lista).split('\n').map(x=>x.trim()).filter(Boolean);return `<p class="rv-lbl">Lista de invitados (${L.length})</p><ol class="ev-lista">${L.map(n=>`<li>${esc(n)}</li>`).join('')}</ol>`})():''}<p class="meta">${e.drive?'Viene de la planilla de eventos de Drive (se actualiza sola).':'Evento presupuestado desde la app.'}</p><button style="width:100%" data-act="closeSheet">Cerrar</button></div></div>`;return}
-  if(/^rv[A-Z]/.test(a)){if(a==='rvShare')return;if(a==='rvMsg'){setTimeout(()=>{if(b.closest('#sheet'))$('#sheet').innerHTML='';rvAccion(a,b,id)},400);return}e.preventDefault?.();rvAccion(a,b,id);return}
+  if(/^rv[A-Z]/.test(a)){if(a==='rvShare')return;if(a==='rvMsg'||a==='rvConfWA'){setTimeout(()=>{if(b.closest('#sheet'))$('#sheet').innerHTML='';rvAccion(a,b,id)},400);return}e.preventDefault?.();rvAccion(a,b,id);return}
   if(a==='calM'){S.calM=id;render(true);return}
   if(a==='calPerd'){S.calPerd=!S.calPerd;render(true);return}
   if(a==='cartaEd'){S.cartaEd=!S.cartaEd;S.cItem=null;render(true);return}
@@ -3678,7 +3681,7 @@ function subscribe(){
 }
 try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')}catch(e){}
 // Versión de la app: si se publica una nueva, aparece el aviso para actualizar
-const APP_V='2026.12.05g';
+const APP_V='2026.12.05h';
 async function chequearVersion(){
   try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const APP_V='([^']+)'/);
     if(m&&m[1]!==APP_V&&!document.querySelector('#nuevaV')){const d=document.createElement('button');d.id='nuevaV';d.dataset.act='recargar';d.innerHTML='✨ Hay una versión nueva de la app · <b>Actualizar</b>';document.body.appendChild(d)}}catch(e){}
