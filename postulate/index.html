@@ -67,7 +67,7 @@ import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase
 import {getFirestore,doc,setDoc,collection} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 const app=initializeApp({apiKey:"AIzaSyAZnrlg52IRYs8FJ3SGIu9hBekbiwdkQ2Y",authDomain:"cocina-villa-alumine.firebaseapp.com",projectId:"cocina-villa-alumine",storageBucket:"cocina-villa-alumine.firebasestorage.app",messagingSenderId:"198736704033",appId:"1:198736704033:web:091d9e26862d441779e960"});
 const db=getFirestore(app);
-const PUESTOS=[['Cocina',['Cocinero/a','Ayudante de cocina','Bachero/a']],['Salón',['Camarero/a','Runner','Recepción']],['Barra',['Bartender','Barback']],['Otros',['Seguridad','Limpieza','Administración','RRPP']]];
+const PUESTOS=[['Cocina',['Jefe/a de cocina','Cocinero/a','Ayudante de cocina','Bachero/a']],['Salón',['Camarero/a','Runner','Recepción','Cajero/a']],['Barra',['Bartender','Barista']],['Otros',['Seguridad','Limpieza','Administración','RRPP']]];
 const TURNOS=['Día (Villa Aluminé)','Noche (Mara)','Cualquiera'],DIAS=['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'];
 const sel={puestos:new Set(),turnos:new Set(),dias:new Set()};const $=q=>document.querySelector(q);
 const chips=(el,arr,k)=>{el.innerHTML=arr.map(x=>`<button type="button" class="chip" data-k="${k}" data-v="${x}">${x}</button>`).join('')};
