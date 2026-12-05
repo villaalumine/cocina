@@ -1507,11 +1507,17 @@ const rvRef=n=>{const p=String(n||'').trim().split(/\s+/).filter(Boolean);if(!p.
 const rvVipInfo=r=>[num(r.precio)?`valor ${money(num(r.precio))}`:'',num(r.consumo)?`consumo ${money(num(r.consumo))}`:'',rvVipPago(r),r.de?rvRef(r.de):'',r.tel?'tel '+String(r.tel).trim():'',r.nota?String(r.nota).trim():''].filter(Boolean).join(' · ');
 const rvVipTit=r=>`Mesa ${String(r.mesa||'').trim()||'s/n'} · ${String(r.nombre||'').trim()}`;
 // Resumen de mesas boliche para WhatsApp (formato pedido por Cochi)
-function rvVipTxt(dia){const A=rvActivas(rvLista('vip',dia)).sort(rvVipOrd);
-  const L=[rvFechaMsg(dia),'','*Mesas boliche*',`${A.length} mesa${A.length===1?'':'s'}`,''];
-  A.forEach((r,i)=>{const pr=num(r.precio),N=rvNombres(r).length,P=num(r.personas),lista=!N||(P&&N<P)?'falta lista':'lista completa';
-    L.push(`${i+1}/ Mesa ${String(r.mesa||'').trim()||'s/n'}: ${tituloCase(String(r.nombre||'').trim())} · ${P||'?'} pax · valor ${money(pr)} - consumo ${money(num(r.consumo))} · ${rvVipPago(r)} · ${lista}${r.de?' – '+rvRef(r.de):''}`)});
-  L.push('',`*Total mesas: ${A.length}*`);
+// Resumen de mesas boliche para WhatsApp, formato corto pedido por Cochi (montos en miles)
+function rvVipTxt(dia){const A=rvActivas(rvLista('vip',dia)).sort(rvVipOrd),[y,m,d]=dia.split('-').map(Number);
+  const dn=new Date(y,m-1,d).toLocaleDateString('es-AR',{weekday:'long'}),mil=v=>'$'+Math.round(num(v)/1000).toLocaleString('es-AR');
+  const ref=n=>{const p=String(n||'').trim().split(/\s+/).filter(Boolean);return /reservas/i.test(n)?String(n).trim():p.length>1?`${p[0][0].toUpperCase()}. ${p.slice(1).join(' ')}`:p[0]||''};
+  const L=[`*${dn[0].toUpperCase()+dn.slice(1)} ${d}-${m}*`];
+  A.forEach(r=>{const pr=num(r.precio),co=num(r.consumo),pg=rvPagado(r),N=rvNombres(r).length,P=num(r.personas),mesa=String(r.mesa||'').trim();
+    L.push('',`*Mesa${mesa?' '+mesa:''}*`,`${String(r.nombre||'').trim()}${P?' x '+P:''}`);
+    if(pr||co)L.push(`${mil(pr)} con ${mil(co)}`);
+    if(pr&&pg>=pr||(!pr&&r.pagoOk))L.push('*YA PAGÓ*');else if(pr&&pg>0)L.push(`*SEÑÓ ${mil(pg)} · TIENE QUE ABONAR ${mil(pr-pg)}*`);else if(pr)L.push('*FALTA PAGO*');
+    if(!N||(P&&N<P))L.push('*Falta lista*');
+    if(r.de)L.push(`Ref. ${ref(r.de)}`)});
   return L.join('\n')}
 // Resumen para la cocina (jefe de cocina): cantidades por menú, restricciones y detalle de cada mesa
 function rvCocinaTxt(dia){const {A,AR,grupos}=rvResumenData(dia),L=[rvFechaMsg(dia),''],ps=X=>X.reduce((s,r)=>s+num(r.personas),0),hk=r=>rvHK({hora:(String(r.hora||'').match(/\d{1,2}(:\d{2})?/)||[''])[0]});
@@ -3816,7 +3822,7 @@ function subscribe(){
 }
 try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')}catch(e){}
 // Versión de la app: si se publica una nueva, aparece el aviso para actualizar
-const APP_V='2026.12.05zd';
+const APP_V='2026.12.05ze';
 async function chequearVersion(){
   try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const APP_V='([^']+)'/);
     if(m&&m[1]!==APP_V&&!document.querySelector('#nuevaV')){const d=document.createElement('button');d.id='nuevaV';d.dataset.act='recargar';d.innerHTML='✨ Hay una versión nueva de la app · <b>Actualizar</b>';document.body.appendChild(d)}}catch(e){}
