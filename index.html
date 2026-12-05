@@ -667,7 +667,7 @@ const canListas=()=>S.owner||['Administración','Encargado/a','Recepción','Port
 // Gerentes y jefe/a de cocina: ven reservas y eventos, pero no cargan ni modifican
 const esJefeCoc=()=>!S.owner&&me()?.rol==='Jefe/a de cocina';
 const resSoloVer=()=>!S.owner&&['Gerente','Jefe/a de cocina','Portera'].includes(me()?.rol);
-const RO_OK=/^(rvIng|rvListaEd|rvListaOk|evListaEd|evListaOk|rvCamareros|rvCerrar|rvCompCerrar|rvComps|rvCopiarInfo|rvCopiarRes|rvDia|rvListaPDF|rvListaPDF1|rvLoc|rvLocSalir|rvLstRes|rvResumen|rvShare|rvTipo|rvVer|rvVerC|rvVerLista|mpAbrir|mpZoom|mpCompartir|calDia|calM|calPerd|evOpLista|evOpListaWA|evOpObs|evOpPDF|evVer|evListaCopiar|evListaWA)$/;
+const RO_OK=/^(rvIng|rvListaEd|rvListaOk|evListaEd|evListaOk|rvCamareros|rvCerrar|rvCompCerrar|rvComps|rvCopiarInfo|rvCopiarRes|rvCopiarVip|rvDia|rvListaPDF|rvListaPDF1|rvLoc|rvLocSalir|rvLstRes|rvResumen|rvShare|rvTipo|rvVer|rvVerC|rvVerLista|mpAbrir|mpZoom|mpCompartir|calDia|calM|calPerd|evOpLista|evOpListaWA|evOpObs|evOpPDF|evVer|evListaCopiar|evListaWA)$/;
 const roBloq=a=>(/^(rv|mp|ev|cal)[A-Z]/.test(a)&&!RO_OK.test(a))||(esPortera()&&/^(mpCompartir|rvListaPDF|rvListaPDF1|evOpListaWA|rvShare|rvCopiarRes|rvCopiarInfo)$/.test(a));
 const canRes=()=>S.owner||RES_ROLES.includes(me()?.rol);
 const canResEd=()=>S.owner||['Administración','Encargado/a','Recepción'].includes(me()?.rol);
@@ -1413,6 +1413,14 @@ function rvMenusTxt(L,A){rvGruposDe(A).sort((a,b)=>(!a.k)-(!b.k)||b.pers-a.pers)
   if(g.su.length)x+=` (${g.su.map(([t,n])=>`${n} ${t.toLowerCase()}`).join(' · ')})`;L.push(x)})}
 const tituloCase=t=>String(t||'').trim().toLowerCase().replace(/(^|\s)\S/g,c=>c.toUpperCase());
 const horaIni=h=>{const m=String(h||'').match(/(\d{1,2})(?:[:.](\d{2}))?/);return m?`${m[1]}${m[2]&&m[2]!=='00'?':'+m[2]:''} hs`:''};
+// Resumen de mesas boliche para WhatsApp (formato pedido por Cochi)
+function rvVipTxt(dia){const A=rvActivas(rvLista('vip',dia)).sort((a,b)=>(num(a.mesa)||999)-(num(b.mesa)||999)||String(a.nombre).localeCompare(String(b.nombre),'es'));
+  const L=[rvFechaMsg(dia),'','*Mesas boliche*',`${A.length} mesa${A.length===1?'':'s'}`,''];
+  A.forEach(r=>{const pr=num(r.precio),pg=rvPagado(r),N=rvNombres(r).length,P=num(r.personas);
+    const pago=pr&&pg>=pr||(!pr&&r.pagoOk)?'pagada':pg>0&&pr?`falta pago ${money(pr-pg)}`:'falta pago';
+    const lista=!N?'falta lista':P&&N<P?`lista ${N}/${P}`:'lista completa';
+    L.push(`Mesa ${String(r.mesa||'').trim()||'s/n'}: ${tituloCase(String(r.nombre||'').trim())} · ${P||'?'} pax · valor ${money(pr)} - consumo ${money(num(r.consumo))} · ${pago} · ${lista}${r.de?' – referente '+String(r.de).trim():''}`)});
+  return L.join('\n')}
 function rvResumenTxt(dia){
   const f=rvFechaMsg(dia),A=rvActivas(rvLista('resto',dia)).sort(rvOrd),EVc=rvEvRes(dia),EVr=EVc.filter(e=>!evEsSalon(e));
   const AR=[...EVr.map(evComoRes),...A],ps=X=>X.reduce((s,r)=>s+num(r.personas),0),L=[f,''];
@@ -1483,6 +1491,7 @@ function vReservas(){
   <div class="rv-res"><span><b>${A.length}</b> ${T==='vip'?'mesa'+(A.length===1?'':'s'):'reserva'+(A.length===1?'':'s')}</span>${EV.length?`<span><b>${EV.length}</b> evento${EV.length===1?'':'s'}</span>`:''}<span><b>${pers}</b> personas</span>${pend?`<span class="rv-pend"><b>${pend}</b> por confirmar</span>`:A.length?'<span class="rv-allok">Todo confirmado ✓</span>':''}${T==='vip'&&tot&&canResCfg()?`<span>Mesas <b>${money(tot)}</b> · ganancia <b>${money(gan)}</b></span>`:''}</div>
   ${rvEvHTML(dia)}
   ${menus||diets?`<button class="rv-cocina" data-act="rvResumen"><h4>Resumen de reservas <small>(personas) · tocá para ver el detalle ›</small></h4>${menus?`<div class="rs-g">${menus}</div>`:''}${diets?`<div class="rs-d">${diets}</div>`:''}${(()=>{const nt=AR.filter(r=>String(r.nota||'').trim());return nt.length?`<div class="rs-d rv-nota" style="margin-top:6px"><b>Notas:</b> ${nt.map(r=>`${esc(r.nombre.split(' ')[0])}: ${esc(String(r.nota).trim())}`).join(' · ')}</div>`:''})()}</button>`:''}
+  ${T==='vip'&&rvActivas(rvLista('vip',dia)).length&&!esPortera()?`<div class="rv-sh" style="margin-bottom:12px"><a class="btn wa" href="https://wa.me/?text=${encodeURIComponent(rvVipTxt(dia))}" target="_blank" rel="noopener" data-act="rvShare">Resumen mesas por WhatsApp</a><button data-act="rvCopiarVip">Copiar texto</button></div>`:''}
   ${esJefeCoc()?`<button class="rv-exp pri" data-act="mpAbrir">🗺️ Ver plano del salón</button>`:`${T==='resto'&&(rvActivas(rvLista('resto',dia)).length||rvEventos(dia).length)?`<button class="rv-exp pri" data-act="rvCamareros">Planilla para camareros (PDF)</button>`:''}${T==='resto'&&(canResEd()||esPortera())?`<button class="rv-exp" data-act="mpAbrir">Plano de mesas</button>`:''}${rvActivas([...rvLista('resto',dia),...rvLista('vip',dia),...rvLista('an',dia)]).length||(T==='resto'&&rvEvListas(dia).length)?`<button class="rv-exp" data-act="rvVerLista">Ver lista de ingreso</button>`:''}`}
   ${esJefeCoc()?'':`${EV.map(rvEvCard).join('')}${L.length?L.map(rvCard).join(''):EV.length?'':`<p class="empty">No hay ${T==='vip'?'mesas vendidas':'reservas'}${T==='an'?' para Año Nuevo todavía':' para este día'}.</p>`}`}
   ${dia<hoy?'':`<button class="rv-add" data-act="rvNueva" ${canResEd()?'':'hidden'}>+ Agregar ${T==='vip'?'mesa':'reserva'} para ${esc(rvDiaTxt(dia).toLowerCase())}</button>`}`;
@@ -1650,6 +1659,7 @@ async function rvAccion(a,b,id){
     if(a==='rvVerLista'){S.rvVL=true;render(true);scrollTo(0,0);return}
     if(a==='rvResumen'){S.rvRes=true;render(true);scrollTo(0,0);return}
     if(a==='rvCopiarInfo'){try{await navigator.clipboard.writeText(anInfoMsg());toast('Mensaje copiado. Pegalo en el chat del cliente.')}catch(x){toast('No se pudo copiar.')}return}
+    if(a==='rvCopiarVip'){try{await navigator.clipboard.writeText(rvVipTxt(rvDia()));toast('Resumen de mesas copiado.')}catch(x){toast('No se pudo copiar.')}return}
     if(a==='rvCopiarRes'){try{await navigator.clipboard.writeText(rvResumenTxt(rvDia()));toast('Resumen copiado.')}catch(x){toast('No se pudo copiar.')}return}
     if(a==='rvSena'){rvPagosSheet(id);return}
     if(a==='rvSenaViejo'){const r=S.res.find(x=>x.id===id),vip=r.tipo==='vip',k=vip?'pagoOk':'senaOk',ok=!!r[k],tel=telWA(r.tel);
@@ -3638,7 +3648,7 @@ function subscribe(){
 }
 try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')}catch(e){}
 // Versión de la app: si se publica una nueva, aparece el aviso para actualizar
-const APP_V='2026.12.04zk';
+const APP_V='2026.12.05a';
 async function chequearVersion(){
   try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const APP_V='([^']+)'/);
     if(m&&m[1]!==APP_V&&!document.querySelector('#nuevaV')){const d=document.createElement('button');d.id='nuevaV';d.dataset.act='recargar';d.innerHTML='✨ Hay una versión nueva de la app · <b>Actualizar</b>';document.body.appendChild(d)}}catch(e){}
