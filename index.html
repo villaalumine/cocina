@@ -744,7 +744,7 @@ function rvCard(r){
     {const pg=rvPagado(r),ob=rvObjetivo(r),np=rvPagos(r).length;
     if(conSena||np||r.tipo==='an')ch.push(`<button class="rv-ch ${okP?'ok':'pe'}" data-act="rvSena" data-id="${r.id}">${okP?'✓ ':''}${np>1||(ob&&pg&&pg<ob)?`Pagado ${money(pg)}${ob&&pg<ob?' · falta '+money(ob-pg):''}`:vip?(okP?'Pagada':'Pago')+(num(r.precio)?' '+money(r.precio):''):num(r.sena)?'Seña '+money(r.sena):'Pagos'}</button>`);
     else ch.push(`<button class="rv-ch" data-act="rvSena" data-id="${r.id}">+ Pago</button>`)}
-    if(!r.conf&&tel)ch.push(`<a class="rv-ch wa" href="${esc(rvWA(r,'conf'))}" target="_blank" rel="noopener" data-act="rvMsg" data-id="${r.id}" data-k="confPedida">${r.tipo==='an'?'Enviar confirmación':'Reconfirmar'}</a>`);
+    if(!r.conf&&tel&&!vip)ch.push(`<a class="rv-ch wa" href="${esc(rvWA(r,'conf'))}" target="_blank" rel="noopener" data-act="rvMsg" data-id="${r.id}" data-k="confPedida">${r.tipo==='an'?'Enviar confirmación':'Reconfirmar'}</a>`);
     ch.push(vip&&!r.conf&&tel?`<a class="rv-ch pe" href="${esc(rvWA(r,'vipOk'))}" target="_blank" rel="noopener" data-act="rvConfWA" data-id="${r.id}">Confirmado</a>`:`<button class="rv-ch ${r.conf?'ok':'pe'}" data-act="rvTog" data-id="${r.id}" data-k="conf">${r.conf?'✓ Confirmado':'Confirmado'}</button>`);
     ch.push(`<button class="rv-ch del" data-act="rvAnular" data-id="${r.id}">Anular</button>`);
     ch.push(`<label class="rv-ch rv-mesa${r.sectorV?' ok':''}">Sector <select data-rvsect="${r.id}" aria-label="Sector de ${esc(r.nombre||'')}"><option value="">–</option>${[...new Set([...(vip?RV_SECT_VIP:rvSects(r.local)),...(r.sectorV?[r.sectorV]:[])])].map(x=>`<option ${r.sectorV===x?'selected':''}>${esc(x)}</option>`).join('')}</select></label>`);
@@ -3681,7 +3681,7 @@ function subscribe(){
 }
 try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')}catch(e){}
 // Versión de la app: si se publica una nueva, aparece el aviso para actualizar
-const APP_V='2026.12.05h';
+const APP_V='2026.12.05i';
 async function chequearVersion(){
   try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const APP_V='([^']+)'/);
     if(m&&m[1]!==APP_V&&!document.querySelector('#nuevaV')){const d=document.createElement('button');d.id='nuevaV';d.dataset.act='recargar';d.innerHTML='✨ Hay una versión nueva de la app · <b>Actualizar</b>';document.body.appendChild(d)}}catch(e){}
