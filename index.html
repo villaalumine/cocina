@@ -1432,16 +1432,15 @@ const tituloCase=t=>String(t||'').trim().toLowerCase().replace(/(^|\s)\S/g,c=>c.
 const horaIni=h=>{const m=String(h||'').match(/(\d{1,2})(?:[:.](\d{2}))?/);return m?`${m[1]}${m[2]&&m[2]!=='00'?':'+m[2]:''} hs`:''};
 // Mesas boliche: orden por número de mesa y datos de la mesa
 const rvVipOrd=(a,b)=>(num(a.mesa)||999)-(num(b.mesa)||999)||String(a.nombre||'').localeCompare(String(b.nombre||''),'es');
-const rvVipPago=r=>{const pr=num(r.precio),pg=rvPagado(r);return pr&&pg>=pr||(!pr&&r.pagoOk)?'pagada':pg>0&&pr?`falta pago ${money(pr-pg)}`:'falta pago'};
-const rvVipInfo=r=>[num(r.precio)?`valor ${money(num(r.precio))}`:'',num(r.consumo)?`consumo ${money(num(r.consumo))}`:'',rvVipPago(r),r.de?'referente '+String(r.de).trim():'',r.tel?'tel '+String(r.tel).trim():'',r.nota?String(r.nota).trim():''].filter(Boolean).join(' · ');
+const rvVipPago=r=>{const pr=num(r.precio),pg=rvPagado(r);return pr&&pg>=pr||(!pr&&r.pagoOk)?'pagada':pg>0&&pr?`seña ${money(pg)} · falta ${money(pr-pg)}`:'falta pago'};
+const rvRef=n=>{const p=String(n||'').trim().split(/\s+/).filter(Boolean);if(!p.length)return '';const ab={'matías':'Mati','matias':'Mati'};p[0]=ab[p[0].toLowerCase()]||p[0];return 'ref '+p.join(' ')};
+const rvVipInfo=r=>[num(r.precio)?`valor ${money(num(r.precio))}`:'',num(r.consumo)?`consumo ${money(num(r.consumo))}`:'',rvVipPago(r),r.de?rvRef(r.de):'',r.tel?'tel '+String(r.tel).trim():'',r.nota?String(r.nota).trim():''].filter(Boolean).join(' · ');
 const rvVipTit=r=>`Mesa ${String(r.mesa||'').trim()||'s/n'} · ${String(r.nombre||'').trim()}`;
 // Resumen de mesas boliche para WhatsApp (formato pedido por Cochi)
 function rvVipTxt(dia){const A=rvActivas(rvLista('vip',dia)).sort(rvVipOrd);
   const L=[rvFechaMsg(dia),'','*Mesas boliche*',`${A.length} mesa${A.length===1?'':'s'}`,''];
-  A.forEach(r=>{const pr=num(r.precio),pg=rvPagado(r),N=rvNombres(r).length,P=num(r.personas);
-    const pago=pr&&pg>=pr||(!pr&&r.pagoOk)?'pagada':pg>0&&pr?`falta pago ${money(pr-pg)}`:'falta pago';
-    const lista=!N?'falta lista':P&&N<P?`lista ${N}/${P}`:'lista completa';
-    L.push(`Mesa ${String(r.mesa||'').trim()||'s/n'}: ${tituloCase(String(r.nombre||'').trim())} · ${P||'?'} pax · valor ${money(pr)} - consumo ${money(num(r.consumo))} · ${pago} · ${lista}${r.de?' – referente '+String(r.de).trim():''}`)});
+  A.forEach(r=>{const pr=num(r.precio),N=rvNombres(r).length,P=num(r.personas),lista=!N||(P&&N<P)?'falta lista':'lista completa';
+    L.push(`Mesa ${String(r.mesa||'').trim()||'s/n'}: ${tituloCase(String(r.nombre||'').trim())} · ${P||'?'} pax · valor ${money(pr)} - consumo ${money(num(r.consumo))} · ${rvVipPago(r)} · ${lista}${r.de?' – '+rvRef(r.de):''}`)});
   return L.join('\n')}
 function rvResumenTxt(dia){
   const f=rvFechaMsg(dia),A=rvActivas(rvLista('resto',dia)).sort(rvOrd),EVc=rvEvRes(dia),EVr=EVc.filter(e=>!evEsSalon(e));
@@ -3677,7 +3676,7 @@ function subscribe(){
 }
 try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')}catch(e){}
 // Versión de la app: si se publica una nueva, aparece el aviso para actualizar
-const APP_V='2026.12.05d';
+const APP_V='2026.12.05e';
 async function chequearVersion(){
   try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const APP_V='([^']+)'/);
     if(m&&m[1]!==APP_V&&!document.querySelector('#nuevaV')){const d=document.createElement('button');d.id='nuevaV';d.dataset.act='recargar';d.innerHTML='✨ Hay una versión nueva de la app · <b>Actualizar</b>';document.body.appendChild(d)}}catch(e){}
