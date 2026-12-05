@@ -45,10 +45,6 @@ textarea{min-height:92px;resize:vertical}
 <label>Email <small>(opcional)</small><input name="email" type="email" autocomplete="email" maxlength="80"></label>
 </div>
 <div class="card"><h2>¿Para qué puesto te postulás? <small style="font-weight:400;color:var(--muted)">(podés elegir varios)</small></h2><div id="puestos"></div></div>
-<div class="card"><h2>Disponibilidad</h2>
-<div class="grp">Turno</div><div class="chips" id="turnos"></div>
-<div class="grp">Días</div><div class="chips" id="dias"></div>
-</div>
 <div class="card"><h2>Experiencia</h2>
 <label>¿Dónde trabajaste y cuánto tiempo? <small>(si no tenés experiencia, contanos igual)</small><textarea name="exp" maxlength="1500" placeholder="Ej: 2 años de camarero en …"></textarea></label>
 <label>¿Algo más que quieras contarnos? <small>(opcional)</small><textarea name="coment" maxlength="800"></textarea></label>
@@ -72,7 +68,7 @@ const TURNOS=['Día (Villa Aluminé)','Noche (Mara)','Cualquiera'],DIAS=['Lun','
 const sel={puestos:new Set(),turnos:new Set(),dias:new Set()};const $=q=>document.querySelector(q);
 const chips=(el,arr,k)=>{el.innerHTML=arr.map(x=>`<button type="button" class="chip" data-k="${k}" data-v="${x}">${x}</button>`).join('')};
 $('#puestos').innerHTML=PUESTOS.map(([g,L])=>`<div class="grp">${g}</div><div class="chips">${L.map(x=>`<button type="button" class="chip" data-k="puestos" data-v="${x}">${x}</button>`).join('')}</div>`).join('');
-chips($('#turnos'),TURNOS,'turnos');chips($('#dias'),DIAS,'dias');
+
 document.addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;const s=sel[b.dataset.k],v=b.dataset.v;s.has(v)?s.delete(v):s.add(v);b.classList.toggle('on',s.has(v))});
 let foto=null,cv=null;
 $('#foto').addEventListener('change',e=>{foto=e.target.files[0]||null;$('#fotoL').textContent=foto?'✓ '+foto.name:'Subir una foto tuya'});
