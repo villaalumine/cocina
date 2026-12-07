@@ -1742,14 +1742,14 @@ function rvPagosSheet(id){const r=S.res.find(x=>x.id===id);if(!r)return;const vi
   S.rvForma=null;S.rvPagoFile=null;
   $('#sheet').innerHTML=`<div class="sheet" data-act="closeSheet"><div><h3>${vip?'Pagos de la mesa':'Seña y pagos'} · ${esc(r.nombre)}</h3>
   <p class="meta">${obj?`${vip?'Mesa':r.tipo==='an'?'Total':'Seña'}: <b>${money(obj)}</b> · `:''}Pagado: <b>${money(pag)}</b>${obj?` · ${falta?`Falta: <b style="color:#b42318">${money(falta)}</b>`:'<b style="color:#1f7a3a">Completo ✓</b>'}`:''}</p>
-  ${P.length?`<div class="rv-pagos">${P.map((x,i)=>`<div class="rv-pago"><span><b>${money(x.m)}</b> · ${esc(x.forma||'Sin forma')}${x.t?' · '+esc(fecha(x.t)):''}${x.por?' · '+esc(nameOf(x.por)):''}</span><span class="row" style="gap:10px">${x.comp?`<button class="linkbtn" data-act="rvVerC" data-id="${id}" data-c="${esc(x.cid||'')}">📎 Ver</button>`:'<small class="meta">sin comp.</small>'}<button class="linkbtn" data-act="rvRecibo" data-id="${id}" data-i="${i}">🧾 Recibo</button></span></div>`).join('')}</div>`:'<p class="meta">Todavía no se registró ningún pago.</p>'}
+  ${P.length?`<div class="rv-pagos">${P.map((x,i)=>`<div class="rv-pago"><span><b>${money(x.m)}</b> · ${esc(x.forma||'Sin forma')}${x.t?' · '+esc(fecha(x.t)):''}${x.por?' · '+esc(nameOf(x.por)):''}</span><span class="row" style="gap:10px">${x.comp?`<button class="linkbtn" data-act="rvVerC" data-id="${id}" data-c="${esc(x.cid||'')}">📎 Ver</button>`:'<small class="meta">sin comp.</small>'}<button class="linkbtn" data-act="rvRecibo" data-id="${id}" data-i="${i}">🧾 Recibo</button><button class="linkbtn" style="color:#b42318" data-act="rvPagoQuitar" data-id="${id}" data-i="${i}" aria-label="Quitar este pago">✕ Quitar</button></span></div>`).join('')}</div>`:'<p class="meta">Todavía no se registró ningún pago.</p>'}
   ${!P.length&&!vip&&tel&&num(r.sena)?`<a class="btn wa" style="display:block;text-align:center;margin:8px 0" href="${esc(rvWA(r,'sena'))}" target="_blank" rel="noopener" data-act="rvMsg" data-id="${id}" data-k="senaPedida">Pedir seña por WhatsApp</a>`:''}
   <div class="rv-pago-new"><p class="rv-lbl" style="margin-top:6px">+ Agregar ${P.length?'otro ':''}pago</p>
   <label>Monto<input id="rvPagoM" inputmode="numeric" data-money value="${falta?esc(fmtPesos(falta)):''}" placeholder="$"></label>
   <p class="rv-lbl">¿Cómo pagó?</p><div class="rv-chs">${MV_FORMAS.map(f=>`<button class="rv-ch" data-act="rvForma" data-id="${f}">${f}</button>`).join('')}</div>
   <div id="rvPagoBox" style="margin-top:8px"><label class="btn" style="cursor:pointer">📎 Adjuntar comprobante (opcional) <small class="drop-h">foto, PDF o Excel · podés arrastrarlo acá</small><input type="file" accept="image/*,application/pdf,.pdf,.xlsx,.xls,.csv,.doc,.docx,.txt" data-rvpagofile hidden></label></div>
   <button class="pri" style="width:100%;margin-top:12px" data-act="rvPagoOk" data-id="${id}">✓ Guardar pago</button></div>
-  <div class="rv-sh" style="margin-top:10px">${P.length?`<button data-act="rvPagoQuitar" data-id="${id}" style="color:#b42318">Quitar el último pago</button>`:''}<button data-act="closeSheet">Cerrar</button></div></div></div>`}
+  <div class="rv-sh" style="margin-top:10px"><button data-act="closeSheet">Cerrar</button></div></div></div>`}
 async function rvComprobante(file,id,r0,forma){
   const r=r0||S.res.find(x=>x.id===id);if(!r)return;let data='',tipo='img',nombre='';
   try{
@@ -1867,11 +1867,11 @@ async function rvAccion(a,b,id){
         movLog({origen:vip?'vip':'reserva',cat:rvCat(r),col:'reservas',ref:id,cid,nombre:r.nombre||'',monto:m,forma:S.rvForma,comp:!!file,local:r.local||'mara',detalle:`${P.length>1?'Pago '+P.length+' · ':''}Reserva ${rvDiaTxt(r.fecha)}${r.hora?' '+rvHora(r.hora)+' hs':''} · ${r.personas||'?'} pers.`});
         S.rvPagoFile=null;S.rvForma=null;$('#sheet').innerHTML='';render(true);toast(`Pago de ${money(m)} guardado.`)}
       catch(er){console.error(er);alert(er.code?errMsg(er):(er.message||'No se pudo guardar.'));b.disabled=false;b.textContent='✓ Guardar pago'}return}
-    if(a==='rvPagoQuitar'){const r=S.res.find(x=>x.id===id),P=rvPagos(r);if(!P.length)return;const u=P[P.length-1];
-      if(!confirm(`¿Quitar el último pago de ${money(u.m)} (${u.forma||'sin forma'})?`))return;
-      const L=P.slice(0,-1).map(({viejo,...x})=>x),vip=r.tipo==='vip',k=vip?'pagoOk':'senaOk',ch={pagos:L,...(L.length?{}:{[k]:false}),editado:Date.now(),editadoPor:S.uid};
+    if(a==='rvPagoQuitar'){const r=S.res.find(x=>x.id===id),P=rvPagos(r);if(!P.length)return;const qi=b.dataset.i!=null?+b.dataset.i:P.length-1,u=P[qi];if(!u)return;
+      if(!confirm(`¿Quitar el pago de ${money(u.m)} (${u.forma||'sin forma'}${u.t?' · '+fecha(u.t):''})?`))return;
+      const L=P.filter((_,j)=>j!==qi).map(({viejo,...x})=>x),vip=r.tipo==='vip',k=vip?'pagoOk':'senaOk',ch={pagos:L,...(L.length?{}:{[k]:false}),editado:Date.now(),editadoPor:S.uid};
       await updateDoc(doc(db,'reservas',id),ch);Object.assign(r,ch);
-      movLog({origen:vip?'vip':'reserva',cat:rvCat(r),col:'reservas',ref:id,nombre:r.nombre||'',monto:num(u.m),forma:u.forma||'',comp:false,anulado:true,local:r.local||'mara',detalle:`Se quitó un pago · Reserva ${rvDiaTxt(r.fecha)}`});
+      movLog({origen:vip?'vip':'reserva',cat:rvCat(r),col:'reservas',ref:id,nombre:r.nombre||'',monto:num(u.m),forma:u.forma||'',comp:false,anulado:true,local:r.local||'mara',detalle:`Se quitó un pago de ${money(u.m)} (${u.forma||'sin forma'}) · Reserva ${rvDiaTxt(r.fecha)}`});
       toast('Pago quitado.');rvPagosSheet(id);return}
     if(a==='rvForma'){S.rvForma=id;document.querySelectorAll('[data-act=rvForma]').forEach(x=>{x.classList.toggle('ok',x===b);x.setAttribute('aria-pressed',x===b)});return}
     if(a==='rvTogC'){const r=S.res.find(x=>x.id===id),k=b.dataset.k,v=!r[k],vip=k==='pagoOk';
@@ -3880,7 +3880,7 @@ function subscribe(){
 }
 try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')}catch(e){}
 // Versión de la app: si se publica una nueva, aparece el aviso para actualizar
-const APP_V='2026.12.07h';
+const APP_V='2026.12.07i';
 async function chequearVersion(){
   try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const APP_V='([^']+)'/);
     if(m&&m[1]!==APP_V&&!document.querySelector('#nuevaV')){const d=document.createElement('button');d.id='nuevaV';d.dataset.act='recargar';d.innerHTML='✨ Hay una versión nueva de la app · <b>Actualizar</b>';document.body.appendChild(d)}}catch(e){}
