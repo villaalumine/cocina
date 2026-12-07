@@ -763,9 +763,9 @@ function rvCard(r){
   }
   const t1=vip?(r.mesa?`Mesa ${esc(r.mesa)}`:'Mesa –'):an?'':r.hora?esc(rvHora(r.hora)):'';
   const lugar=[!vip&&rvMenuStr(r)?esc(rvMenuFull(r)):'',r.sectorV?esc(r.sectorV):'',!vip&&r.mesa?`Mesa ${esc(r.mesa)}`:''].filter(Boolean).join(' · ');
-  const plata=vip?[num(r.precio)?`Valor ${money(r.precio)}`:'',num(r.consumo)?`consumo ${money(r.consumo)}`:'',pg&&ob&&pg<ob?`seña ${money(pg)} · <b class="rc-falta">falta ${money(ob-pg)}</b>`:pg&&ob&&pg>=ob?'pagada':''].filter(Boolean).join(' · ')
+  const plata=vip?[num(r.precio)?`Valor ${money(r.precio)}`:'',num(r.consumo)?`consumo ${money(r.consumo)}`:'',pg&&ob&&pg<ob?`seña ${money(pg)} · <b class="rc-falta">falta ${money(ob-pg)}</b>`:pg&&ob&&pg>=ob?'pagada':pg&&!ob?`pagó ${money(pg)}`:''].filter(Boolean).join(' · ')
     :an?[num(r.precioPP)?`${num(r.adultos)||p} adultos${num(r.men413)?` · ${num(r.men413)} de 4-13`:''}${num(r.men03)?` · ${num(r.men03)} de 0-3`:''} · total ${money(anTotal({...r,adultos:num(r.adultos)||(num(r.men413)||num(r.men03)?0:p)}))}`:'',(()=>{const pg=rvPagado(r),tt=anTot2(r),f=Math.max(0,tt-pg);return [num(r.sena)?`seña ${money(r.sena)}`:'',pg?`pagado ${money(pg)}`:'',tt?(f>0?`<b class="rc-falta">falta ${money(f)}</b>`:'<b style="color:#1f7a3a">pagado completo ✓</b>'):''].filter(Boolean).join(' · ')})()].filter(Boolean).join(' · ')
-    :num(r.sena)?`Seña ${money(r.sena)}${okP?' · pagada':pg?` · pagó ${money(pg)}`:''}`:'';
+    :num(r.sena)?`Seña ${money(r.sena)}${okP?' · pagada':pg?` · pagó ${money(pg)}${pg<num(r.sena)?` · <b class="rc-falta">falta ${money(num(r.sena)-pg)}</b>`:''}`:''}`:pg?`pagó ${money(pg)}`:'';
   const datos=[r.tel?esc(r.tel):'',r.de?`pasó ${esc(rvRef(r.de).replace(/^ref /,''))}`:'',nN?`${nN}${p?'/'+p:''} nombres`:p?'sin nombres':''].filter(Boolean).join(' · ');
   const falta=can||r.llego?[]:[vip?(!r.pagoOk?'pago':''):(num(r.sena)>0&&!r.senaOk?'seña':''),!r.conf?'confirmar':''].filter(Boolean);
   const est=can?'<span class="rc-est rc-e-can">Anulada</span>':r.llego?`<span class="rc-est rc-e-ok">Llegó ${r.llegoT?new Date(r.llegoT).toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit',hour12:false}):''}</span>`:falta.length?`<span class="rc-est rc-e-pe">Falta ${falta.join(' y ')}</span>`:'<span class="rc-est rc-e-ok">Todo listo</span>';
@@ -3880,7 +3880,7 @@ function subscribe(){
 }
 try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')}catch(e){}
 // Versión de la app: si se publica una nueva, aparece el aviso para actualizar
-const APP_V='2026.12.07g';
+const APP_V='2026.12.07h';
 async function chequearVersion(){
   try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const APP_V='([^']+)'/);
     if(m&&m[1]!==APP_V&&!document.querySelector('#nuevaV')){const d=document.createElement('button');d.id='nuevaV';d.dataset.act='recargar';d.innerHTML='✨ Hay una versión nueva de la app · <b>Actualizar</b>';document.body.appendChild(d)}}catch(e){}
