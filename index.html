@@ -1705,7 +1705,7 @@ async function reciboX({local,quien,dni,x,tot,detalle,obs,guardarNro}){
   if(!nro){nro=await reciboNro(local);if(nro&&guardarNro)try{await guardarNro(nro)}catch(e){console.warn(e)}}
   const nroTxt=nro?`${mara?'0002':'0001'}-${String(nro).padStart(8,'0')}`:'';
   // Logo y datos de la empresa
-  try{const im=await new Promise((ok,no)=>{const m=new Image();m.onload=()=>ok(m);m.onerror=no;m.src=mara?'logo-mara.png':'logo-villa-negro.png'});const h=7,w=h*im.width/im.height;pdf.addImage(im,'PNG',M,12,Math.min(w,70),Math.min(w,70)===w?h:70*im.height/im.width)}catch(e){pdf.setFont('helvetica','bold');pdf.setFontSize(14);pdf.text(mara?'Mara Social Club':'Villa Aluminé',M,18)}
+  try{const im=await new Promise((ok,no)=>{const m=new Image();m.onload=()=>ok(m);m.onerror=no;m.src=mara?'logo-mara.png':'logo-villa-negro.png'});const c=document.createElement('canvas');c.width=700;c.height=Math.round(700*im.height/im.width);c.getContext('2d').drawImage(im,0,0,c.width,c.height);const h=7,w=h*im.width/im.height,ww=Math.min(w,70);pdf.addImage(c.toDataURL('image/png'),'PNG',M,12,ww,ww*im.height/im.width,undefined,'FAST')}catch(e){pdf.setFont('helvetica','bold');pdf.setFontSize(14);pdf.text(mara?'Mara Social Club':'Villa Aluminé',M,18)}
   pdf.setFont('helvetica','normal');pdf.setFontSize(8.5);pdf.setTextColor(60);
   pdf.text(mara?'Mara Social Club':'Villa Aluminé',M,25);pdf.text('Domicilio: Falucho 32 · Mar del Plata',M,29);pdf.text('WhatsApp: +54 9 223 663-6502',M,33);pdf.setTextColor(0);
   // Cuadro X
@@ -3878,7 +3878,7 @@ function subscribe(){
 }
 try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')}catch(e){}
 // Versión de la app: si se publica una nueva, aparece el aviso para actualizar
-const APP_V='2026.12.07c';
+const APP_V='2026.12.07d';
 async function chequearVersion(){
   try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const APP_V='([^']+)'/);
     if(m&&m[1]!==APP_V&&!document.querySelector('#nuevaV')){const d=document.createElement('button');d.id='nuevaV';d.dataset.act='recargar';d.innerHTML='✨ Hay una versión nueva de la app · <b>Actualizar</b>';document.body.appendChild(d)}}catch(e){}
