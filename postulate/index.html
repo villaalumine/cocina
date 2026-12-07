@@ -40,6 +40,7 @@ textarea{min-height:92px;resize:vertical}
 <div class="card"><h2>Tus datos</h2>
 <label>Nombre y apellido<input name="nombre" autocomplete="name" maxlength="80" required></label>
 <div class="row2"><label>Edad<input name="edad" inputmode="numeric" maxlength="2" required></label><label>Barrio / zona<input name="zona" maxlength="60" placeholder="Ej: Centro"></label></div>
+<label>DNI<input name="dni" inputmode="numeric" maxlength="12" placeholder="Sin puntos" required></label>
 <label>Celular (WhatsApp)<input name="tel" type="tel" inputmode="tel" autocomplete="tel" maxlength="30" placeholder="Ej: 223 555 1234" required></label>
 <label>Instagram <small>(opcional)</small><input name="ig" maxlength="40" placeholder="@usuario"></label>
 <label>Email <small>(opcional)</small><input name="email" type="email" autocomplete="email" maxlength="80"></label>
@@ -81,11 +82,12 @@ async function aData(file,max=1300){if(!file)return null;
 $('#f').addEventListener('submit',async e=>{e.preventDefault();const f=e.target,v=k=>String(f[k].value||'').trim(),err=$('#err');err.textContent='';
   if(v('nombre').length<3)return err.textContent='Poné tu nombre y apellido.';
   const edad=parseInt(v('edad'),10);if(!(edad>=16&&edad<=80))return err.textContent='Poné tu edad.';
+  const dni=v('dni').replace(/\D/g,'');if(dni.length<7||dni.length>8)return err.textContent='Poné tu DNI (sin puntos).';
   if(v('tel').replace(/\D/g,'').length<8)return err.textContent='Poné tu celular con característica.';
   if(!sel.puestos.size)return err.textContent='Elegí al menos un puesto.';
   const b=$('#enviar');b.disabled=true;b.textContent='Enviando…';
   try{const id=doc(collection(db,'postulaciones')).id,now=Date.now();const F=await aData(foto,900),C=await aData(cv,1600);
-    await setDoc(doc(db,'postulaciones',id),{nombre:v('nombre').slice(0,80),edad,tel:v('tel').slice(0,30),zona:v('zona').slice(0,60),ig:v('ig').slice(0,40),email:v('email').slice(0,80),
+    await setDoc(doc(db,'postulaciones',id),{nombre:v('nombre').slice(0,80),edad,dni,tel:v('tel').slice(0,30),zona:v('zona').slice(0,60),ig:v('ig').slice(0,40),email:v('email').slice(0,80),
       puestos:[...sel.puestos],turnos:[...sel.turnos],dias:[...sel.dias],exp:v('exp').slice(0,1500),coment:v('coment').slice(0,800),foto:!!F,cv:!!C,estado:'nuevo',t:now});
     if(F)await setDoc(doc(db,'postArch',id+'_foto'),{pid:id,k:'foto',...F,t:now});
     if(C)await setDoc(doc(db,'postArch',id+'_cv'),{pid:id,k:'cv',...C,t:now});

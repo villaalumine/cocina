@@ -2557,7 +2557,7 @@ function vRRHH(){ensureRRHH();const head=`<div class="head"><div><h2>🧑‍🍳
   const card=x=>{const tel=telWA(x.tel),est=x.estado||'nuevo',nom=String(x.nombre||'').trim(),msg=`Hola ${nom.split(' ')[0]}! Te escribimos de Villa Aluminé / Mara Social Club por tu postulación${(x.puestos||[]).length?' para '+x.puestos.join(', ').toLowerCase():''}. ¿Podés charlar un momento?`;
     return `<div class="panel rh-card${est==='nuevo'?' rh-nuevo':''}"><div class="rc-h"><span class="rc-n">${esc(nom)}</span><span class="rc-p">${x.edad?esc(x.edad)+' años':''}</span></div>
     <span class="rc-l">${esc((x.puestos||[]).join(' · '))}</span>
-    <span class="rc-l rc-m">${[x.zona?esc(x.zona):'',x.tel?esc(x.tel):'',x.ig?esc(x.ig):'',x.email?esc(x.email):''].filter(Boolean).join(' · ')}</span>
+    <span class="rc-l rc-m">${[x.dni?'DNI '+esc(String(x.dni).replace(/\B(?=(\d{3})+(?!\d))/g,'.')):'',x.zona?esc(x.zona):'',x.tel?esc(x.tel):'',x.ig?esc(x.ig):'',x.email?esc(x.email):''].filter(Boolean).join(' · ')}</span>
     ${(x.turnos||[]).length||(x.dias||[]).length?`<span class="rc-l">🕑 ${esc([...(x.turnos||[]),(x.dias||[]).join(' ')].filter(Boolean).join(' · '))}</span>`:''}
     ${x.exp?`<p class="rh-txt"><b>Experiencia:</b> ${esc(x.exp)}</p>`:''}${x.coment?`<p class="rh-txt">${esc(x.coment)}</p>`:''}${x.nota?`<p class="rh-txt rh-nota">📝 ${esc(x.nota)}</p>`:''}
     <small class="meta">Llegó ${esc(fecha(x.t))} ${esc(hora(x.t))}${x.estPor?` · ${esc((RH_EST.find(e=>e[0]===est)||['',''])[1].toLowerCase())} por ${esc(nameOf(x.estPor))}`:''}</small>
@@ -3878,7 +3878,7 @@ function subscribe(){
 }
 try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')}catch(e){}
 // Versión de la app: si se publica una nueva, aparece el aviso para actualizar
-const APP_V='2026.12.07d';
+const APP_V='2026.12.07e';
 async function chequearVersion(){
   try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const APP_V='([^']+)'/);
     if(m&&m[1]!==APP_V&&!document.querySelector('#nuevaV')){const d=document.createElement('button');d.id='nuevaV';d.dataset.act='recargar';d.innerHTML='✨ Hay una versión nueva de la app · <b>Actualizar</b>';document.body.appendChild(d)}}catch(e){}
