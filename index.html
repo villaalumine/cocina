@@ -360,9 +360,9 @@ function accesos(nPend){
   const L=lvl(),ns=solsPend(listLoc()).length,room=workLocal(),nc=(S.chat[room]||[]).filter(m=>m.uid!==S.uid&&m.t>lastRead(room)).length;
   ensureMant();const nm=mantDe(listLoc()).filter(x=>x.estado!=='hecho').length,nmat=mantDe(listLoc()).filter(x=>matAct(x)?.estado==='pedido'||(matAct(x)&&canComprar())).length,MB=['mant','🔧','Mantenimiento',[nm?`${nm} por hacer`:'',nmat&&canComprar()?`🛒 ${nmat} materiales`:''].filter(Boolean).join(' · ')];
   const RB=['reservas','📖','Reservas',(()=>{if(!canRes())return '';ensureRes();const h=dayKey(Date.now()),n=(S.res||[]).filter(r=>r.fecha===h&&r.estado!=='cancelada'&&r.tipo!=='evento');return n.length?`Hoy: ${n.length} · ${n.reduce((s,r)=>s+num(r.personas),0)} pers.`:''})()];
-  const GB=['gift','🎁','Gift Card',(()=>{if(!canGift())return '';ensureGift();const n=(S.gifts||[]).filter(g=>gcEstado(g)==='espera').length;return n?`${n} en espera de pago`:'Vender y controlar'})()],RPB=['rrpp','🎟️','RRPP','Menús para mandar'];
+  const GB=['gift','🎁','Gift Card',(()=>{if(!canGiftVer())return '';ensureGift();const n=(S.gifts||[]).filter(g=>gcEstado(g)==='espera').length;return n?`${n} en espera de pago`:'Vender y controlar'})()],RPB=['rrpp','🎟️','RRPP','Menús para mandar'];
   if(esRRPP())return `<div class="accesos">${[RPB].map(([v,i,t,n])=>`<a class="acc2" href="#${v}"><span class="ai">${i}</span><b>${t}</b>${n?`<small>${n}</small>`:''}</a>`).join('')}</div>`;
-  if(esRecep())return `<div class="accesos">${[RB,RPB,...(canGift()?[GB]:[])].map(([v,i,t,n])=>`<a class="acc2" href="#${v}"><span class="ai">${i}</span><b>${t}</b>${n?`<small>${n}</small>`:''}</a>`).join('')}</div>`;
+  if(esRecep())return `<div class="accesos">${[RB,RPB,...(canGiftVer()?[GB]:[])].map(([v,i,t,n])=>`<a class="acc2" href="#${v}"><span class="ai">${i}</span><b>${t}</b>${n?`<small>${n}</small>`:''}</a>`).join('')}</div>`;
   if(esMant())return `<div class="accesos">${[MB].map(([v,i,t,n])=>`<a class="acc2" href="#${v}"><span class="ai">${i}</span><b>${t}</b>${n?`<small>${n}</small>`:''}</a>`).join('')}</div>`;
   const nav=L<=2?avisosData().reduce((a,g)=>a+g.rows.reduce((b,r)=>b+(r[4]?0:r[1]),0),0):0;
   const EB=['eventos','📅','Eventos',(()=>{const h=dayKey(Date.now()),n=[...(S.presup||[]).filter(p=>p.fecha===h&&p.estado==='confirmado'),...evDrive().filter(r=>r.fecha===h)].length;return n?`Hoy: ${n} evento${n===1?'':'s'}`:'Calendario'})()];
@@ -1176,6 +1176,9 @@ async function rrAccion(a,b,id){
 }
 // Gift card: dueño, administración, encargados y quien tenga el permiso especial (giftOk) en su perfil, ej. Leo Lucente
 const canGift=()=>S.owner||['Administración','Encargado/a'].includes(me()?.rol)||me()?.giftOk===true;
+// Solo mirar gift cards (ej. Abril, recepción): ve todo pero no carga, cobra, marca ni anula
+const canGiftVer=()=>canGift()||me()?.giftVer===true,gcSoloVer=()=>!canGift()&&me()?.giftVer===true;
+const GC_VER_OK=/^(gcF|gcVer|gcExcel|gcBajar|gcComps|gcRecibo|gcPagos)$/;
 // [clave, nombre, texto en la tarjeta, precio por persona, precio por persona con transferencia/tarjeta]
 const GC_OPC=[['almStd','Almuerzo standard','ALMUERZO STANDARD',35000],['almPrem','Almuerzo premium','ALMUERZO PREMIUM',45000],['clasico','Desayuno clásico','DESAYUNO CLÁSICO',0],['buffet','Desayuno buffet','DESAYUNO BUFFET',25000,27500],['merienda','Merienda 1+1','MERIENDA "1+1"',34000,0,2]];
 const GC_VIEJAS=[['almuerzo','Almuerzo','ALMUERZO',0]];
@@ -1208,7 +1211,7 @@ const gcPagoTxt=g=>{const pr=gcTotal(g),P=gcPagos(g),pa=P.reduce((a,x)=>a+num(x.
 const gcFechaLarga=f=>{const [y,m,d]=f.split('-').map(Number);return `${d} de ${new Date(y,m-1,d).toLocaleDateString('es-AR',{month:'long'})} de ${y}`};
 const gcCodigo=n=>{const i=Math.floor((n-1)/9999);return String.fromCharCode(65+Math.floor(i/26)%26)+String.fromCharCode(65+i%26)+String(((n-1)%9999)+1).padStart(4,'0')};
 let gcSub=null;
-function ensureGift(){if(gcSub||!canGift())return;gcSub=onSnapshot(collection(db,'giftcards'),q=>{S.gifts=q.docs.filter(d=>d.id!=='_seq').map(d=>({id:d.id,...d.data()}));render()},e=>{console.warn('gift',e);S.gifts=[];render()});S.subs.push(()=>{gcSub&&gcSub();gcSub=null})}
+function ensureGift(){if(gcSub||!canGiftVer())return;gcSub=onSnapshot(collection(db,'giftcards'),q=>{S.gifts=q.docs.filter(d=>d.id!=='_seq').map(d=>({id:d.id,...d.data()}));render()},e=>{console.warn('gift',e);S.gifts=[];render()});S.subs.push(()=>{gcSub&&gcSub();gcSub=null})}
 async function gcFondo(){if(S.gcFondo)return S.gcFondo;const d=await getDoc(doc(db,'presupPub','_giftFondo'));if(!d.exists())throw new Error('Falta el fondo de la gift card.');
   const img=new Image();await new Promise((ok,no)=>{img.onload=ok;img.onerror=no;img.src=d.data().img});S.gcFondo=img;return img}
 // Arma la tarjeta igual al diseño de Canva: fondo + datos escritos encima
@@ -3373,13 +3376,14 @@ function render(force){
   $('#chatBtn').hidden=!sec||!CHAT_ON;if(sec&&CHAT_ON){(sec==='todos'?['villa','mara']:[sec]).forEach(ensureChat);updChatBadge()}
   if(!inApp){$('#tabs').hidden=true;$('#main').innerHTML=vAcceso();return}
   if(!sec){$('#main').innerHTML=(S.note?`<p class="note">${esc(S.note)}</p>`:'')+vInicio();return}
-  const L=lvl();const views=esRRPP()?['panel','rrpp']:esPortera()?['panel','reservas','eventos']:esRecep()?['panel','reservas','rrpp',...(canGift()?['gift']:[])]:esMant()?['panel','mant']:[...(canRes()?['reservas']:[]),'panel',...(canRec()?['recetario']:[]),...(canMant()?['mant']:[]),...(soloVer()?[]:['pedir','ped']),...(soloVer()?[]:[...(lvl()<=2?['avisos']:[]),'solicitudes','pedidos']),...(L<=3?['stock','catalogo']:[]),...(canCajaVer()?['cajas']:[]),...(S.owner?['equipo','copia','movs']:[]),...(esAdm()&&!soloVer()?['admin','cartas','ventas']:[]),...(canPresup()?['presup','pe','eventos']:canEv()?['eventos']:[]),...(canGift()?['gift']:[]),...(canRRPP()?['rrpp']:[]),...(canStaff()?['staff']:[]),...(canCons()?['consumos']:[]),...(canRRHH()?['rrhh']:[])];
+  const L=lvl();const views=esRRPP()?['panel','rrpp']:esPortera()?['panel','reservas','eventos']:esRecep()?['panel','reservas','rrpp',...(canGiftVer()?['gift']:[])]:esMant()?['panel','mant']:[...(canRes()?['reservas']:[]),'panel',...(canRec()?['recetario']:[]),...(canMant()?['mant']:[]),...(soloVer()?[]:['pedir','ped']),...(soloVer()?[]:[...(lvl()<=2?['avisos']:[]),'solicitudes','pedidos']),...(L<=3?['stock','catalogo']:[]),...(canCajaVer()?['cajas']:[]),...(S.owner?['equipo','copia','movs']:[]),...(esAdm()&&!soloVer()?['admin','cartas','ventas']:[]),...(canPresup()?['presup','pe','eventos']:canEv()?['eventos']:[]),...(canGift()?['gift']:[]),...(canRRPP()?['rrpp']:[]),...(canStaff()?['staff']:[]),...(canCons()?['consumos']:[]),...(canRRHH()?['rrhh']:[])];
   document.querySelectorAll('#tabs a').forEach(x=>x.hidden=!views.includes(x.dataset.v));
   let v=location.hash.slice(1),pid=null;if(!CHAT_ON&&(v==='chat'||v.startsWith('chat-'))){history.replaceState(null,'','#panel');v='panel'}if(v==='chat'){S.view='chat';document.querySelectorAll('#tabs a').forEach(x=>x.classList.remove('on'));$('#chatBtn').hidden=true;$('#main').innerHTML=volverBtn()+(S.note?`<p class="note">${esc(S.note)}</p>`:'')+vChat();return}if(v.startsWith('p-')){pid=v.slice(2);v='pedidos'}if(!views.includes(v))v='panel';
   {const n=solsPend(S.local).length,b=$('#solN');b.hidden=!n||!canSend();b.textContent=n>9?'9+':n}
   S.view=v;document.querySelectorAll('#tabs a').forEach(x=>x.classList.toggle('on',x.dataset.v===v));
   const html=pid?vPedido(pid):{panel:vPanel,recetario:vRecetario,mant:vMant,pedir:vPedir,solicitudes:vSolicitudes,pedidos:vPedidos,stock:vStock,catalogo:vCatalogo,equipo:vEquipo,copia:vCopia,admin:vAdmin,consumos:vConsumos,rrhh:vRRHH,ped:vPed,presup:vPresup,pe:vPe,staff:vStaff,eventos:vEventos,gift:vGift,rrpp:vRrpp,movs:vMovs,cajas:vCajas,avisos:vAvisos,cartas:vCartas,ventas:vVentas,reservas:vReservas}[v]();
   $('#main').innerHTML=(v!=='panel'&&!pid?volverBtn():'')+(S.note?`<p class="note">${esc(S.note)}</p>`:'')+html;
+  if(gcSoloVer()&&v==='gift'){$('#main').querySelectorAll('[data-act^="gc"]').forEach(x=>{if(!GC_VER_OK.test(x.dataset.act))x.style.display='none'})}
   if(resSoloVer()&&(v==='reservas'||v==='eventos')){const mn=$('#main');mn.querySelectorAll('[data-act]').forEach(x=>{if(roBloq(x.dataset.act))x.style.display='none'});mn.querySelectorAll('[data-rvmesain],[data-rvsect],[data-rvfing],[data-rvpagofile]').forEach(x=>{x.disabled=true});mn.querySelectorAll('.rv-mesa-in').forEach(x=>x.style.display='none');
     const h=mn.querySelector('.head')||mn.firstElementChild;if(h&&!mn.querySelector('.ro-aviso'))h.insertAdjacentHTML('afterend','<p class="ro-aviso">👀 Solo para mirar: podés ver todo, pero no cargar ni modificar.</p>')}
 }
@@ -3505,6 +3509,7 @@ document.addEventListener('click',e=>{const b0=e.target.closest&&e.target.closes
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;if(TOQUE_LIBRE.test(a)||/^rh[A-Z]/.test(a))return;
   const ds=b.dataset,k=[a,ds.id,ds.e,ds.k,ds.v,ds.i,ds.n].join('|'),t=Date.now();
   if(ultToque.k===k&&t-ultToque.t<1500){e.preventDefault();e.stopImmediatePropagation();return}ultToque={k,t}},true);
+document.addEventListener('click',e=>{if(!gcSoloVer())return;const b=e.target.closest&&e.target.closest('[data-act]');if(b&&/^gc[A-Z]/.test(b.dataset.act)&&!GC_VER_OK.test(b.dataset.act)){e.preventDefault();e.stopImmediatePropagation();toast('Gift cards: solo podés mirar.')}},true);
 document.addEventListener('click',e=>{if(!resSoloVer())return;const b=e.target.closest&&e.target.closest('[data-act]');if(b&&roBloq(b.dataset.act)){e.preventDefault();e.stopImmediatePropagation();toast('Solo podés mirar: no podés cargar ni modificar.')}},true);
 document.addEventListener('submit',e=>{const f=e.target,t=Date.now();if(f.dataset.form!=='chat'&&f._t&&t-f._t<900){e.preventDefault();e.stopImmediatePropagation();return}f._t=t},true);
 document.addEventListener('click',e=>{
@@ -3822,7 +3827,7 @@ function subscribe(){
 }
 try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')}catch(e){}
 // Versión de la app: si se publica una nueva, aparece el aviso para actualizar
-const APP_V='2026.12.05ze';
+const APP_V='2026.12.07a';
 async function chequearVersion(){
   try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const APP_V='([^']+)'/);
     if(m&&m[1]!==APP_V&&!document.querySelector('#nuevaV')){const d=document.createElement('button');d.id='nuevaV';d.dataset.act='recargar';d.innerHTML='✨ Hay una versión nueva de la app · <b>Actualizar</b>';document.body.appendChild(d)}}catch(e){}
