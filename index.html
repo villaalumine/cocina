@@ -897,7 +897,26 @@ async function rvListaPDF(dia,soloId,soloV){
 }
 // ======== PLANO DE MESAS ========
 // Estructura fija del lugar (paredes, barras y nombres de sectores). Las mesas se arman cada noche encima.
-const PL_W=1280,PL_H=720;
+const PL_W0=1280,PL_H0=720,PLV_W=900,PLV_H=1600;
+const mpVip=()=>S.rvTipo==='vip';
+// Plano de las mesas boliche de Mara (vertical): paredes, DJ, barra, acceso y baños
+const PLV_FONDO=`<defs><radialGradient id="pvA" cx="0" cy="0" r="1"><stop offset="0" stop-color="#7a1a8c" stop-opacity=".9"/><stop offset="1" stop-color="#7a1a8c" stop-opacity="0"/></radialGradient></defs>
+<rect width="900" height="1600" fill="#0b0710"/><circle cx="900" cy="0" r="420" fill="url(#pvA)"/><circle cx="0" cy="1000" r="380" fill="url(#pvA)" opacity=".7"/><circle cx="900" cy="900" r="300" fill="url(#pvA)" opacity=".6"/><circle cx="900" cy="1600" r="480" fill="url(#pvA)"/>
+<text x="80" y="132" font-family="Georgia,serif" font-weight="700" font-size="66" fill="#f3ead8" letter-spacing="2">MARA</text><text x="80" y="174" font-family="Georgia,serif" font-weight="700" font-size="30" fill="#c9a46a" letter-spacing="2">SOCIAL.CLUB</text><rect x="80" y="202" width="68" height="6" fill="#e0a92b"/>
+<g fill="none" stroke="#f3ead8" stroke-width="4" stroke-linecap="round">
+<path d="M190 218C252 250 278 300 268 352C260 410 252 470 290 540C312 610 240 686 150 688"/>
+<path d="M498 280V497H706V1233H500V1408"/><path d="M488 1195H511M500 1195V1233"/><path d="M262 1245V1408"/>
+<rect x="593" y="200" width="220" height="54" rx="27" stroke-width="3"/></g>
+<path d="M290 540C312 610 252 684 183 690C196 622 236 572 290 540Z" fill="#3b2419" stroke="#f3ead8" stroke-width="3"/>
+<text x="238" y="628" transform="rotate(-55 238 628)" text-anchor="middle" font-family="Barlow,Arial,sans-serif" font-size="30" fill="#f3ead8">DJ</text>
+<rect x="153" y="772" width="115" height="418" fill="#2a1912" stroke="#f3ead8" stroke-width="3"/><text x="220" y="981" transform="rotate(90 220 981)" text-anchor="middle" font-family="Barlow,Arial,sans-serif" font-size="30" letter-spacing="10" fill="#f3ead8">BARRA</text>
+<line x1="493" y1="688" x2="493" y2="1047" stroke="#d21ad8" stroke-width="5"/>
+<text x="703" y="237" text-anchor="middle" font-family="Barlow,Arial,sans-serif" font-size="26" letter-spacing="8" fill="#f3ead8">ACCESO</text>
+<path d="M566 216L538 244M538 222V244H560" fill="none" stroke="#e0a92b" stroke-width="4"/>
+<text x="388" y="1318" text-anchor="middle" font-family="Barlow,Arial,sans-serif" font-size="26" letter-spacing="6" fill="#f3ead8">BAÑOS</text>
+<text x="70" y="1468" font-family="monospace" font-size="20" letter-spacing="4" fill="#f3ead8" opacity=".8">// FLOOR_PLAN</text>`;
+const PLV_BASE=()=>[[181,493],[181,379],[447,460],[651,563],[651,686],[652,1068],[652,1176]].map(([x,y],i)=>({id:'v'+(i+1),n:String(i+1),f:'cuad',x,y,w:76,h:76}));
+const plW=()=>mpVip()?PLV_W:PL_W0,plH=()=>mpVip()?PLV_H:PL_H0;
 const PL_FONDO=`<g stroke="#2b2b2b" stroke-width="14" fill="none" stroke-linecap="square">
 <path d="M14 160H183M378 160H514M710 160H776V265"/><path d="M958 203V80H1110V258M848 203H1190M998 215V258"/>
 <path d="M14 433H300L388 530"/><path d="M475 565V450H745V565"/><path d="M845 568V410H1130V538M995 400V352H1100V410M1160 410H1250"/></g>
@@ -924,20 +943,21 @@ const PL_BASE=()=>{const M=[];let n=1;const add=(f,x,y,w,h)=>M.push({id:'m'+n,n:
   [[499,398],[586,398],[670,398]].forEach(([x,y])=>add('redonda',x,y,50,50));add('redonda',420,478,64,64);
   [[846,372],[884,372]].forEach(([x,y])=>add('redonda',x,y,30,30));add('redonda',915,232,46,40);add('redonda',1158,244,50,46);add('redonda',1217,238,52,46);add('redonda',1252,315,34,70);
   return M};
-const mpId=(loc,dia)=>`pl_${loc}_${dia}`;
+const mpId=(loc,dia)=>mpVip()?`pl_vip_${dia}`:`pl_${loc}_${dia}`;
+const mpBaseId=()=>mpVip()?'pl_vip_base':`pl_${rvLoc()}_base`;
 let mpSub=null,mpSubId='';
 function mpEnsure(dia){const id=mpId(rvLoc(),dia);if(mpSubId===id)return;mpSub&&mpSub();mpSubId=id;S.plano=undefined;
   mpSub=onSnapshot(doc(db,'reservas',id),d=>{if(S.mpDrag)return;const nd=d.exists()?d.data():null;if(nd&&S.plano&&num(nd.t)<num(S.mpLocalT))return;S.plano=nd;render()},e=>{console.warn('plano',e);S.plano=null;render()})}
 function mpCerrarSub(){mpSub&&mpSub();mpSub=null;mpSubId=''}
 let mpT=null;
 function mpGuardar(now){const dia=rvDia(),id=mpId(rvLoc(),dia),M=S.plano?.mesas||[];clearTimeout(mpT);const lt=S.mpLocalT=Date.now();if(S.plano)S.plano.t=lt;
-  const go=()=>setDoc(doc(db,'reservas',id),{tipo:'plano',fecha:'0000',dia,local:rvLoc(),mesas:JSON.parse(JSON.stringify(S.plano?.mesas||M)),t:lt,por:S.uid}).catch(e=>{S.note=errMsg(e);render(true)});
+  const go=()=>setDoc(doc(db,'reservas',id),{tipo:'plano',fecha:'0000',dia,local:mpVip()?'vip':rvLoc(),mesas:JSON.parse(JSON.stringify(S.plano?.mesas||M)),t:lt,por:S.uid}).catch(e=>{S.note=errMsg(e);render(true)});
   if(now)return go();mpT=setTimeout(go,500)}
-const mpRes=(dia)=>rvActivas(rvLista('resto',dia));
+const mpRes=(dia)=>rvActivas(rvLista(mpVip()?'vip':'resto',dia));
 const mpDeMesa=(n,dia)=>mpRes(dia).filter(r=>String(r.mesa||'')===String(n));
 function mpMesaSVG(m,dia){const R=mpDeMesa(m.n,dia),occ=R.length,pers=R.reduce((s,r)=>s+num(r.personas),0),sel=S.mpSel===m.id;
   const sillon=m.f==='living'||m.f==='medialuna';
-  const fill=occ?(R.every(r=>r.conf)?'#1f7a3a':'#c58a17'):sillon?'#5b4a7a':'#f4efe6',ink=occ||sillon?'#fff':'#17130f';
+  const fill=occ?(R.every(r=>r.conf)?'#1f7a3a':'#c58a17'):sillon?'#5b4a7a':mpVip()?'#1c1424':'#f4efe6',ink=occ||sillon||mpVip()?'#fff':'#17130f';
   const st=`stroke="${sel?'#2f6fd6':'#17130f'}" stroke-width="${sel?6:2.5}"`;
   // Living: dibujo de un sillón (respaldo, apoyabrazos y almohadones)
   // Sillón medialuna: respaldo curvo (arco) con el asiento por dentro
@@ -961,12 +981,12 @@ function mpMesaSVG(m,dia){const R=mpDeMesa(m.n,dia),occ=R.length,pers=R.reduce((
   const sh=m.f==='redonda'?`<ellipse cx="${m.x}" cy="${m.y}" rx="${m.w/2}" ry="${m.h/2}"`:`<rect x="${m.x-m.w/2}" y="${m.y-m.h/2}" width="${m.w}" height="${m.h}" rx="6"`;
   const fs=Math.max(15,Math.min(30,Math.min(m.w,m.h)*.55));
   const nom=occ?R.map(r=>String(r.nombre||'').split(' ')[0]).join(' / '):m.etq||'';
-  return `<g class="pl-m" data-plm="${m.id}" transform="rotate(${m.r||0} ${m.x} ${m.y})">${sh} fill="${fill}" stroke="${sel?'#2f6fd6':'#17130f'}" stroke-width="${sel?6:2.5}"/>
+  return `<g class="pl-m" data-plm="${m.id}" transform="rotate(${m.r||0} ${m.x} ${m.y})">${sh} fill="${fill}" stroke="${sel?'#2f6fd6':mpVip()?'#f3ead8':'#17130f'}" stroke-width="${sel?6:mpVip()?3:2.5}"/>
   <text x="${m.x}" y="${m.y+fs*.36}" text-anchor="middle" font-size="${fs}" font-weight="700" fill="${ink}" font-family="Barlow,Arial,sans-serif">${esc(m.n)}</text>
-  ${nom||m.cap?`<text x="${m.x}" y="${m.y+m.h/2+19}" text-anchor="middle" font-size="17" font-weight="700" fill="#17130f" font-family="Barlow,Arial,sans-serif" paint-order="stroke" stroke="#fff" stroke-width="4">${esc((nom?nom+(occ?' · '+pers:''):'')||(m.cap?m.cap+' pers.':''))}</text>`:''}</g>`}
-function mpSVG(dia,exp){const M=S.plano?.mesas||[];return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${PL_W} ${PL_H}" ${exp?`width="${PL_W*2}" height="${PL_H*2}"`:`id="mpSvg" style="width:${100*(S.mpZoom||1)}%;display:block;touch-action:${S.mpMover?'none':'pan-x pan-y'}"`}><rect width="${PL_W}" height="${PL_H}" fill="#fff"/>${PL_FONDO}${M.map(m=>mpMesaSVG(m,dia)).join('')}</svg>`}
+  ${nom||m.cap?`<text x="${m.x}" y="${m.y+m.h/2+19}" text-anchor="middle" font-size="17" font-weight="700" fill="${mpVip()?'#fff':'#17130f'}" font-family="Barlow,Arial,sans-serif" paint-order="stroke" stroke="${mpVip()?'#0b0710':'#fff'}" stroke-width="4">${esc((nom?nom+(occ?' · '+pers:''):'')||(m.cap?m.cap+' pers.':''))}</text>`:''}</g>`}
+function mpSVG(dia,exp){const M=S.plano?.mesas||[],W=plW(),H=plH(),v=mpVip();return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" ${exp?`width="${W*(v?1:2)}" height="${H*(v?1:2)}"`:`id="mpSvg" style="width:${(v?Math.min(100,46000/Math.max(320,innerWidth)):100)*(S.mpZoom||1)}%;margin:0 auto;display:block;touch-action:${S.mpMover?'none':'pan-x pan-y'}"`}>${v?PLV_FONDO:`<rect width="${W}" height="${H}" fill="#fff"/>${PL_FONDO}`}${M.map(m=>mpMesaSVG(m,dia)).join('')}</svg>`}
 function vRvPlano(){const dia=rvDia();mpEnsure(dia);
-  const head=`<div class="head"><div><h2>Plano de mesas · ${esc(rvL().n)}</h2><p class="sub" style="text-transform:capitalize">${esc(rvDiaTxt(dia))}</p></div></div>`;
+  const head=`<div class="head"><div><h2>${mpVip()?'Plano de mesas boliche · Mara':'Plano de mesas · '+esc(rvL().n)}</h2><p class="sub" style="text-transform:capitalize">${esc(rvDiaTxt(dia))}</p></div></div>`;
   if(S.plano===undefined)return head+'<p class="empty">Cargando plano…</p>';
   if(!S.plano)return head+`<div class="panel"><p>Todavía no hay plano para este día.</p><div class="row" style="flex-wrap:wrap;margin-top:10px"><button class="pri" data-act="mpNuevo" data-id="base">Empezar desde el plano base</button><button data-act="mpNuevo" data-id="blanco">Empezar en blanco</button></div></div>`;
   const M=S.plano.mesas||[],R=mpRes(dia),nums=new Set(M.map(m=>String(m.n)));
@@ -975,8 +995,8 @@ function vRvPlano(){const dia=rvDia();mpEnsure(dia);
   return head+`<div class="pl-bar"><button class="${S.mpMover?'pri':''}" data-act="mpMover">${S.mpMover?'✓ Moviendo mesas':'Mover mesas'}</button><button data-act="mpAdd">+ Mesa</button><button data-act="mpZoom" data-id="-1" aria-label="Alejar">−</button><button data-act="mpZoom" data-id="1" aria-label="Acercar">+</button><button data-act="mpCompartir">Compartir imagen</button><button data-act="mpMas">⋯</button></div>
   ${selR?`<p class="note" style="margin:8px 0">Tocá la mesa para sentar a <b>${esc(selR.nombre)}</b> (${esc(selR.personas)} pers.). <button class="linkbtn" data-act="mpAsig" data-id="">Cancelar</button></p>`:S.mpMover?'<p class="meta" style="margin:8px 0">Arrastrá las mesas para moverlas. Cuando termines, tocá "Moviendo mesas" para dejar de mover.</p>':'<p class="meta" style="margin:8px 0">Tocá una mesa para cambiar número, tamaño, forma o la reserva. Tocá una reserva de abajo y después la mesa para sentarla.</p>'}
   <div class="pl-wrap" id="mpWrap">${mpSVG(dia)}</div>
-  <div class="pl-ley"><span><i style="background:#f4efe6"></i>Libre</span><span><i style="background:#c58a17"></i>Reservada</span><span><i style="background:#1f7a3a"></i>Confirmada</span><span><i style="background:#8e7bb3"></i>🛋 Living</span></div>
-  ${sinMesa.length||fuera.length?`<h3 style="margin:14px 0 6px">Reservas sin mesa en el plano (${sinMesa.length+fuera.length})</h3><div class="pl-res">${[...sinMesa,...fuera].sort(rvOrd).map(r=>`<button class="${S.mpAsig===r.id?'pri':''}" data-act="mpAsig" data-id="${r.id}"><b>${esc(r.nombre)}</b><small>${esc(r.personas)} pers.${r.hora?' · '+esc(rvHora(r.hora)):''}${r.mesa?' · mesa '+esc(r.mesa)+' (no está en el plano)':''}</small></button>`).join('')}</div>`:R.length?'<p class="meta" style="margin-top:12px">✓ Todas las reservas tienen mesa.</p>':''}`}
+  <div class="pl-ley"><span><i style="background:${mpVip()?'#1c1424':'#f4efe6'}"></i>Libre</span><span><i style="background:#c58a17"></i>Reservada</span><span><i style="background:#1f7a3a"></i>Confirmada</span>${mpVip()?'':'<span><i style="background:#8e7bb3"></i>🛋 Living</span>'}</div>
+  ${sinMesa.length||fuera.length?`<h3 style="margin:14px 0 6px">${mpVip()?'Mesas vendidas':'Reservas'} sin mesa en el plano (${sinMesa.length+fuera.length})</h3><div class="pl-res">${[...sinMesa,...fuera].sort(rvOrd).map(r=>`<button class="${S.mpAsig===r.id?'pri':''}" data-act="mpAsig" data-id="${r.id}"><b>${esc(r.nombre)}</b><small>${esc(r.personas)} pers.${r.hora?' · '+esc(rvHora(r.hora)):''}${r.mesa?' · mesa '+esc(r.mesa)+' (no está en el plano)':''}</small></button>`).join('')}</div>`:R.length?`<p class="meta" style="margin-top:12px">✓ ${mpVip()?'Todas las mesas vendidas están ubicadas':'Todas las reservas tienen mesa'}.</p>`:''}`}
 function mpMesaSheet(id){const m=(S.plano?.mesas||[]).find(x=>x.id===id);if(!m)return;const sc=$('#sheet .sheet>div')?.scrollTop||0;const dia=rvDia(),R=mpDeMesa(m.n,dia),otras=mpRes(dia).filter(r=>String(r.mesa||'')!==String(m.n));
   $('#sheet').innerHTML=`<div class="sheet" data-act="closeSheet"><div><h3>Mesa ${esc(m.n)}</h3>
   <div class="row" style="gap:10px;flex-wrap:wrap"><label style="flex:1;min-width:110px">Número<input id="mpN" value="${esc(m.n)}" inputmode="numeric"></label><label style="flex:1;min-width:110px">Personas (opcional)<input id="mpCap" value="${esc(m.cap||'')}" inputmode="numeric"></label></div>
@@ -985,33 +1005,33 @@ function mpMesaSheet(id){const m=(S.plano?.mesas||[]).find(x=>x.id===id);if(!m)r
   <div style="background:#fff;border-radius:10px;display:flex;justify-content:center;align-items:center;height:130px;margin:4px 0 8px"><svg viewBox="${m.x-130} ${m.y-65} 260 130" style="height:126px;width:100%">${mpMesaSVG({...m,id:'prev'},rvDia()).replace('class="pl-m" data-plm="prev"','')}</svg></div>
   <div class="rv-chs"><button class="rv-ch" data-act="mpTam" data-id="w-">− ancho</button><button class="rv-ch" data-act="mpTam" data-id="w+">+ ancho</button><button class="rv-ch" data-act="mpTam" data-id="h-">− largo</button><button class="rv-ch" data-act="mpTam" data-id="h+">+ largo</button><button class="rv-ch" data-act="mpTam" data-id="rot">Girar</button></div>
   ${m.f==='living'||m.f==='medialuna'?`<label>Nombre del living / evento<input id="mpEtq" value="${esc(m.etq||'')}" placeholder="Ej: Cumple Sofi"></label>`:''}
-  <label>Sector<select id="mpSec">${rvSects().map(x=>`<option ${(m.sec||mpSectorDe(m.x,m.y))===x?'selected':''}>${esc(x)}</option>`).join('')}</select></label>
+  <label>Sector<select id="mpSec">${mpVip()?`<option value="">–</option>${RV_SECT_VIP.map(x=>`<option ${m.sec===x?'selected':''}>${esc(x)}</option>`).join('')}`:rvSects().map(x=>`<option ${(m.sec||mpSectorDe(m.x,m.y))===x?'selected':''}>${esc(x)}</option>`).join('')}</select></label>
   <label>Reserva en esta mesa</label>${R.length?R.map(r=>`<div class="row" style="justify-content:space-between;margin:4px 0"><span><b>${esc(r.nombre)}</b> · ${esc(r.personas)} pers.${r.hora?' · '+esc(rvHora(r.hora)):''}</span><button class="rv-ch del" data-act="mpQuitar" data-id="${r.id}">Sacar</button></div>`).join(''):'<p class="meta">Libre</p>'}
   ${otras.length?`<select id="mpSentar"><option value="">+ Sentar una reserva acá…</option>${otras.sort(rvOrd).map(r=>`<option value="${r.id}">${esc(r.nombre)} · ${esc(r.personas)} pers.${r.mesa?' (ahora mesa '+esc(r.mesa)+')':''}</option>`).join('')}</select>`:''}
   <div class="row" style="margin-top:14px;flex-wrap:wrap"><button class="pri" data-act="mpMesaOk" data-id="${m.id}">Listo</button><button data-act="mpDup" data-id="${m.id}">Duplicar</button><button class="del" data-act="mpBorrar" data-id="${m.id}">Sacar mesa</button></div></div></div>`;
   S.mpSel=m.id;const bx=$('#sheet .sheet>div');if(bx&&sc)bx.scrollTop=sc}
-async function mpSentar(rid,m){const sec=m.sec||mpSectorDe(m.x,m.y);await updateDoc(doc(db,'reservas',rid),{mesa:String(m.n),sectorV:sec,editado:Date.now(),editadoPor:S.uid});const r=S.res.find(x=>x.id===rid);if(r){r.mesa=String(m.n);r.sectorV=sec}toast(`${(r?.nombre||'').split(' ')[0]} → mesa ${m.n}`)}
+async function mpSentar(rid,m){const sec=m.sec||(mpVip()?(S.res.find(x=>x.id===rid)?.sectorV||''):mpSectorDe(m.x,m.y));await updateDoc(doc(db,'reservas',rid),{mesa:String(m.n),sectorV:sec,editado:Date.now(),editadoPor:S.uid});const r=S.res.find(x=>x.id===rid);if(r){r.mesa=String(m.n);r.sectorV=sec}toast(`${(r?.nombre||'').split(' ')[0]} → mesa ${m.n}`)}
 async function mpCompartir(){const dia=rvDia(),svg=mpSVG(dia,true),img=new Image();
   await new Promise((ok,no)=>{img.onload=ok;img.onerror=no;img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)});
-  const c=document.createElement('canvas');c.width=PL_W*2;c.height=PL_H*2+110;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.fillStyle='#17130f';g.font='bold 52px Arial';g.fillText(`Plano ${rvL().full} · ${rvFechaMsg(dia)}`,30,70);g.drawImage(img,0,110);
-  const blob=await new Promise(ok=>c.toBlob(ok,'image/png')),nom=`Plano ${rvL().n} ${dia}.png`,file=new File([blob],nom,{type:'image/png'});marcarVolver();
+  const v=mpVip(),W=plW()*(v?1:2),H=plH()*(v?1:2);const c=document.createElement('canvas');c.width=W;c.height=H+110;const g=c.getContext('2d');g.fillStyle=v?'#0b0710':'#fff';g.fillRect(0,0,c.width,c.height);g.fillStyle=v?'#f3ead8':'#17130f';g.font=`bold ${v?40:52}px Arial`;g.fillText(`${v?'Mesas boliche Mara':'Plano '+rvL().full} · ${rvFechaMsg(dia)}`,30,70);g.drawImage(img,0,110);
+  const blob=await new Promise(ok=>c.toBlob(ok,'image/png')),nom=`Plano ${mpVip()?'mesas boliche':rvL().n} ${dia}.png`,file=new File([blob],nom,{type:'image/png'});marcarVolver();
   if(esCelu()&&navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:nom});return}catch(e){if(e.name==='AbortError')return}}
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=nom;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000)}
 async function mpAccion(a,b,id){const M=S.plano?.mesas||[],m=M.find(x=>x.id===(['mpForma','mpTam'].includes(a)?S.mpSel:(id||S.mpSel)));
   if(a==='mpAbrir'){S.rvPlano=true;S.mpAsig=null;S.mpSel=null;S.mpMover=false;render(true);scrollTo(0,0);return}
-  if(a==='mpNuevo'){S.plano={mesas:[]};if(id==='base'){const bd=await getDoc(doc(db,'reservas',`pl_${rvLoc()}_base`)).catch(()=>null);S.plano.mesas=bd&&bd.exists()?bd.data().mesas:PL_BASE()}await mpGuardar(true);render(true);return}
+  if(a==='mpNuevo'){S.plano={mesas:[]};if(id==='base'){const bd=await getDoc(doc(db,'reservas',mpBaseId())).catch(()=>null);S.plano.mesas=bd&&bd.exists()?bd.data().mesas:mpVip()?PLV_BASE():PL_BASE()}await mpGuardar(true);render(true);return}
   if(a==='mpMover'){S.mpMover=!S.mpMover;S.mpAsig=null;render(true);return}
   if(a==='mpZoom'){S.mpZoom=Math.max(1,Math.min(4,(S.mpZoom||1)*(+id>0?1.4:1/1.4)));render(true);return}
-  if(a==='mpAdd'){const n=String(Math.max(0,...M.map(x=>num(x.n)))+1),w=$('#mpWrap'),k=PL_W/(w?.scrollWidth||PL_W),cx=w?(w.scrollLeft+w.clientWidth/2)*k:PL_W/2,cy=w?Math.min(PL_H-60,(w.scrollTop+w.clientHeight/2)*k):PL_H/2;
-    const nm={id:'m'+Date.now().toString(36),n,f:'cuad',x:Math.round(cx),y:Math.round(cy),w:56,h:56};M.push(nm);S.plano.mesas=M;mpGuardar(true);render(true);mpMesaSheet(nm.id);return}
+  if(a==='mpAdd'){const n=String(Math.max(0,...M.map(x=>num(x.n)))+1),w=$('#mpWrap'),sv=$('#mpSvg'),k=plW()/(sv?.clientWidth||plW()),cx=mpVip()?plW()/2:w?(w.scrollLeft+w.clientWidth/2)*k:plW()/2,cy=mpVip()?Math.round(plH()*.45):w?Math.min(plH()-60,(w.scrollTop+w.clientHeight/2)*k):plH()/2;
+    const nm={id:'m'+Date.now().toString(36),n,f:'cuad',x:Math.round(cx),y:Math.round(cy),w:mpVip()?76:56,h:mpVip()?76:56};M.push(nm);S.plano.mesas=M;mpGuardar(true);render(true);mpMesaSheet(nm.id);return}
   if(a==='mpCompartir'){const t=b.textContent;b.textContent='Armando imagen…';try{await mpCompartir()}catch(e){console.error(e);toast('No se pudo armar la imagen.')}b.textContent=t;return}
   if(a==='mpMas'){$('#sheet').innerHTML=`<div class="sheet" data-act="closeSheet"><div><h3>Plano de este día</h3>
     <button style="width:100%;margin-top:8px" data-act="mpBase">Guardar este plano como plano base</button><p class="meta">El plano base es el que se usa para empezar los días nuevos.</p>
     <button style="width:100%;margin-top:10px" data-act="mpReset">Volver a empezar desde el plano base</button>
     <button style="width:100%;margin-top:10px" data-act="mpNumerar">Renumerar mesas en orden (de izquierda a derecha)</button>
     <button style="width:100%;margin-top:14px" data-act="closeSheet">Cerrar</button></div></div>`;return}
-  if(a==='mpBase'){await setDoc(doc(db,'reservas',`pl_${rvLoc()}_base`),{tipo:'plano',fecha:'0000',local:rvLoc(),mesas:JSON.parse(JSON.stringify(M)),t:Date.now(),por:S.uid});$('#sheet').innerHTML='';toast('Guardado como plano base.');return}
-  if(a==='mpReset'){if(!confirm('¿Volver a empezar desde el plano base? Se pierden los cambios de este día (las reservas siguen con su número de mesa).'))return;$('#sheet').innerHTML='';const bd=await getDoc(doc(db,'reservas',`pl_${rvLoc()}_base`)).catch(()=>null);S.plano.mesas=bd&&bd.exists()?bd.data().mesas:PL_BASE();await mpGuardar(true);render(true);return}
+  if(a==='mpBase'){await setDoc(doc(db,'reservas',mpBaseId()),{tipo:'plano',fecha:'0000',local:mpVip()?'vip':rvLoc(),mesas:JSON.parse(JSON.stringify(M)),t:Date.now(),por:S.uid});$('#sheet').innerHTML='';toast('Guardado como plano base.');return}
+  if(a==='mpReset'){if(!confirm('¿Volver a empezar desde el plano base? Se pierden los cambios de este día (las reservas siguen con su número de mesa).'))return;$('#sheet').innerHTML='';const bd=await getDoc(doc(db,'reservas',mpBaseId())).catch(()=>null);S.plano.mesas=bd&&bd.exists()?bd.data().mesas:mpVip()?PLV_BASE():PL_BASE();await mpGuardar(true);render(true);return}
   if(a==='mpNumerar'){if(mpRes(rvDia()).some(r=>r.mesa)&&!confirm('Hay reservas con mesa asignada. Si renumerás, las reservas se mueven con su mesa. ¿Seguir?'))return;$('#sheet').innerHTML='';
     const ord=[...M].sort((p,q)=>Math.round(p.y/240)-Math.round(q.y/240)||p.x-q.x),cambio={};ord.forEach((x,i)=>{const nv=String(i+1);if(x.n!==nv)cambio[x.n]=nv;x.n=nv});
     for(const r of mpRes(rvDia()))if(r.mesa&&cambio[r.mesa])await updateDoc(doc(db,'reservas',r.id),{mesa:cambio[r.mesa]});await mpGuardar(true);render(true);return}
@@ -1020,7 +1040,7 @@ async function mpAccion(a,b,id){const M=S.plano?.mesas||[],m=M.find(x=>x.id===([
   if(a==='mpForma'){m.f=id;if(id==='larga'){m.w=Math.max(m.w,120);m.h=Math.min(m.h,50)}if(id==='living'){m.w=Math.max(m.w,160);m.h=Math.max(m.h,110)}if(id==='medialuna'){m.w=Math.max(m.w,180);m.h=Math.max(m.h,100)}mpGuardar();render(true);mpMesaSheet(m.id);return}
   if(a==='mpTam'){if(id==='rot')m.r=((m.r||0)+45)%180;else{const k=id[0],d=id[1]==='+'?20:-20;m[k]=Math.max(24,Math.min(500,m[k]+d))}mpGuardar();render(true);mpMesaSheet(m.id);return}
   if(a==='mpQuitar'){await updateDoc(doc(db,'reservas',id),{mesa:'',editado:Date.now(),editadoPor:S.uid});const r=S.res.find(x=>x.id===id);if(r)r.mesa='';render(true);mpMesaSheet(m.id);return}
-  if(a==='mpDup'){const nm={...m,id:'m'+Date.now().toString(36),n:String(Math.max(0,...M.map(x=>num(x.n)))+1),x:Math.min(PL_W-30,m.x+m.w+16),etq:''};M.push(nm);mpGuardar(true);render(true);mpMesaSheet(nm.id);return}
+  if(a==='mpDup'){const nm={...m,id:'m'+Date.now().toString(36),n:String(Math.max(0,...M.map(x=>num(x.n)))+1),x:Math.min(plW()-30,m.x+m.w+16),etq:''};M.push(nm);mpGuardar(true);render(true);mpMesaSheet(nm.id);return}
   if(a==='mpBorrar'){const R=mpDeMesa(m.n,rvDia());if(!confirm(R.length?`¿Sacar la mesa ${m.n}? ${R.length} reserva(s) quedan sin mesa.`:`¿Sacar la mesa ${m.n}?`))return;for(const r of R)await updateDoc(doc(db,'reservas',r.id),{mesa:''});S.plano.mesas=M.filter(x=>x.id!==m.id);S.mpSel=null;$('#sheet').innerHTML='';mpGuardar(true);render(true);return}
   if(a==='mpMesaOk'){const nv=String($('#mpN')?.value||'').trim()||m.n,cap=String($('#mpCap')?.value||'').trim(),sec=$('#mpSec')?.value||'',etq=$('#mpEtq')?String($('#mpEtq').value).trim():m.etq,sen=$('#mpSentar')?.value;
     if(nv!==m.n&&M.some(x=>x!==m&&x.n===nv)){alert(`Ya hay una mesa ${nv} en el plano. Elegí otro número o sacá la otra mesa.`);return}
@@ -1034,11 +1054,11 @@ document.addEventListener('pointerdown',e=>{const g=e.target.closest?.('[data-pl
   const m=(S.plano?.mesas||[]).find(x=>x.id===g.dataset.plm);if(!m)return;const pt=ev=>{const p=svg.createSVGPoint();p.x=ev.clientX;p.y=ev.clientY;return p.matrixTransform(svg.getScreenCTM().inverse())};
   const p0=pt(e),x0=m.x,y0=m.y;let movio=false;
   if(S.mpMover){e.preventDefault();S.mpDrag=true;g.setPointerCapture?.(e.pointerId)}
-  const c0=[e.clientX,e.clientY];const mv=ev=>{if(Math.abs(ev.clientX-c0[0])+Math.abs(ev.clientY-c0[1])>8)movio=true;if(!S.mpMover||!movio)return;const p=pt(ev),dx=p.x-p0.x,dy=p.y-p0.y;m.x=Math.round(Math.max(10,Math.min(PL_W-10,x0+dx)));m.y=Math.round(Math.max(10,Math.min(PL_H-10,y0+dy)));const el=svg.querySelector(`[data-plm="${m.id}"]`);if(el)el.outerHTML=mpMesaSVG(m,rvDia())};
+  const c0=[e.clientX,e.clientY];const mv=ev=>{if(Math.abs(ev.clientX-c0[0])+Math.abs(ev.clientY-c0[1])>8)movio=true;if(!S.mpMover||!movio)return;const p=pt(ev),dx=p.x-p0.x,dy=p.y-p0.y;m.x=Math.round(Math.max(10,Math.min(plW()-10,x0+dx)));m.y=Math.round(Math.max(10,Math.min(plH()-10,y0+dy)));const el=svg.querySelector(`[data-plm="${m.id}"]`);if(el)el.outerHTML=mpMesaSVG(m,rvDia())};
   const fin=()=>{document.removeEventListener('pointermove',mv);document.removeEventListener('pointerup',up);document.removeEventListener('pointercancel',fin);S.mpDrag=false};
   const up=async ev=>{fin();
     if(movio&&!S.mpMover)return;
-    if(movio){if(!m.sec){const sec=mpSectorDe(m.x,m.y);for(const r of mpDeMesa(m.n,rvDia()))if(r.sectorV!==sec)updateDoc(doc(db,'reservas',r.id),{sectorV:sec}).catch(()=>{})}mpGuardar();render(true);return}
+    if(movio){if(!m.sec&&!mpVip()){const sec=mpSectorDe(m.x,m.y);for(const r of mpDeMesa(m.n,rvDia()))if(r.sectorV!==sec)updateDoc(doc(db,'reservas',r.id),{sectorV:sec}).catch(()=>{})}mpGuardar();render(true);return}
     if(S.mpAsig){const rid=S.mpAsig;S.mpAsig=null;await mpSentar(rid,m).catch(er=>{S.note=errMsg(er)});render(true);return}
     mpMesaSheet(m.id)};
   document.addEventListener('pointermove',mv);document.addEventListener('pointerup',up);document.addEventListener('pointercancel',fin)},{passive:false});
@@ -1627,7 +1647,7 @@ function vReservas(){
   ${T==='vip'?'':rvEvHTML(dia)}
   ${menus||diets?`<button class="rv-cocina" data-act="rvResumen"><h4>Resumen de reservas <small>(personas) · tocá para ver el detalle ›</small></h4>${menus?`<div class="rs-g">${menus}</div>`:''}${diets?`<div class="rs-d">${diets}</div>`:''}${(()=>{const G={};AR.forEach(r=>{const l=r.salon||rvL().n;G[l]=(G[l]||0)+num(r.personas)});const t=Object.values(G).reduce((a,b)=>a+b,0);if(!t)return '';const ls=Object.keys(G).sort((a,b)=>(a!==rvL().n)-(b!==rvL().n));return `<div class="rs-tot">${ls.length>1?`<span class="rs-tot-p">${ls.map(l=>`${esc(l)} <b>${G[l]}</b>`).join(' · ')}</span>`:''}<span>Total <b>${t}</b> personas</span></div>`})()}</button>`:''}
   ${T==='vip'&&rvActivas(rvLista('vip',dia)).length&&!esPortera()?`<div class="rv-sh" style="margin-bottom:12px"><a class="btn wa" href="https://wa.me/?text=${encodeURIComponent(rvVipTxt(dia))}" target="_blank" rel="noopener" data-act="rvShare">Resumen mesas por WhatsApp</a><button data-act="rvCopiarVip">Copiar texto</button></div>`:''}
-  <div class="rv-exps${esJefeCoc()?' rv-exps-col':''}">${esJefeCoc()?`<button class="rv-exp pri" data-act="mpAbrir">🗺️ Ver plano del salón</button><a class="rv-exp btn wa" href="https://wa.me/?text=${encodeURIComponent(rvCocinaTxt(dia))}" target="_blank" rel="noopener" data-act="rvShare">📲 Enviar reservas a cocina</a>`:`${T==='resto'&&(rvActivas(rvLista('resto',dia)).length||rvEventos(dia).length)?`<button class="rv-exp" data-act="rvCamareros">Planilla camareros</button>`:''}${T==='resto'&&(canResEd()||esPortera())?`<button class="rv-exp" data-act="mpAbrir">Plano de mesas</button>`:''}${(T==='vip'?rvActivas(rvLista('vip',dia)).length:rvActivas([...rvLista('resto',dia),...rvLista('an',dia)]).length||(T==='resto'&&rvEvListas(dia).length))?`<button class="rv-exp" data-act="rvVerLista">Lista de ingreso</button>`:''}`}</div>
+  <div class="rv-exps${esJefeCoc()?' rv-exps-col':''}">${esJefeCoc()?`<button class="rv-exp pri" data-act="mpAbrir">🗺️ Ver plano del salón</button><a class="rv-exp btn wa" href="https://wa.me/?text=${encodeURIComponent(rvCocinaTxt(dia))}" target="_blank" rel="noopener" data-act="rvShare">📲 Enviar reservas a cocina</a>`:`${T==='resto'&&(rvActivas(rvLista('resto',dia)).length||rvEventos(dia).length)?`<button class="rv-exp" data-act="rvCamareros">Planilla camareros</button>`:''}${(T==='resto'||T==='vip')&&(canResEd()||esPortera())?`<button class="rv-exp" data-act="mpAbrir">Plano de mesas</button>`:''}${(T==='vip'?rvActivas(rvLista('vip',dia)).length:rvActivas([...rvLista('resto',dia),...rvLista('an',dia)]).length||(T==='resto'&&rvEvListas(dia).length))?`<button class="rv-exp" data-act="rvVerLista">Lista de ingreso</button>`:''}`}</div>
   ${esJefeCoc()||T==='an'?'':rvFiltroBar(rvItemsDia(T,dia,L,EV),EV.filter(e=>!evEsMara(e)))}
   ${esJefeCoc()?'':`${(()=>{const fil0=S.rvFil&&S.rvFil!=='todas'?S.rvFil:'',fil=fil0&&(rvItemsDia(T,dia,L,EV).some(o=>rvFilOk(o,fil0))||fil0==='menu'&&EV.some(e=>rvFaltaMenu({e})))?fil0:'',EVm=EV.filter(evEsMara),EVs=fil==='menu'?EV.filter(e=>!evEsMara(e)&&rvFaltaMenu({e})):fil?[]:EV.filter(e=>!evEsMara(e)),key=x=>x.estado==='cancelada'?2:x.llego?1:0,It=[...EVm.map(e=>({e,x:e})),...L.map(r=>({r,x:r}))].filter(o=>!fil||rvFilOk(o,fil)).sort((a,b)=>key(a.x)-key(b.x)||(a.x.llego&&b.x.llego?(a.x.llegoT||0)-(b.x.llegoT||0):0)||(T==='vip'&&a.r&&b.r?rvVipOrd(a.r,b.r):rvHK({hora:(String(a.x.hora||'').match(/\d{1,2}(:\d{2})?/)||[''])[0]}).localeCompare(rvHK({hora:(String(b.x.hora||'').match(/\d{1,2}(:\d{2})?/)||[''])[0]}))||String(a.x.nombre||a.x.cliente||'').localeCompare(String(b.x.nombre||b.x.cliente||''),'es')));return EVs.map(rvEvCard).join('')+It.map(o=>o.e?rvEvResCard(o.e):rvCard(o.r)).join('')})()}${L.length?'':EV.length?'':`<p class="empty">No hay ${T==='vip'?'mesas vendidas':'reservas'}${T==='an'?' para Año Nuevo todavía':' para este día'}.</p>`}`}
   ${dia<hoy?'':`<button class="rv-add" data-act="rvNueva" ${canResEd()?'':'hidden'}>+ Agregar ${T==='vip'?'mesa':'reserva'} para ${esc(rvDiaTxt(dia).toLowerCase())}</button>`}`;
@@ -3912,7 +3932,7 @@ function subscribe(){
 }
 try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')}catch(e){}
 // Versión de la app: si se publica una nueva, aparece el aviso para actualizar
-const APP_V='2026.12.09g';
+const APP_V='2026.12.09h';
 async function chequearVersion(){
   try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const APP_V='([^']+)'/);
     if(m&&m[1]!==APP_V&&!document.querySelector('#nuevaV')){const d=document.createElement('button');d.id='nuevaV';d.dataset.act='recargar';d.innerHTML='✨ Hay una versión nueva de la app · <b>Actualizar</b>';document.body.appendChild(d)}}catch(e){}
