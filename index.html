@@ -1934,6 +1934,8 @@ const pePrecioPP=p=>p.cobro==='otros'&&num(p.precioOtros)?num(p.precioOtros):num
 const peCalc=p=>{const inv=num(p.invitados),menu=pePrecioPP(p)*inv,ad=evAdicLista(p).filter(a=>a.on).reduce((s,a)=>s+evAdicTotal(p,a),0),neto=menu+ad,iva=p.iva?Math.round(neto*.21):0;return {inv,menu,ad,neto,iva,tot:neto+iva}};
 const peSugerido=p=>{const c=peCalc(p);return c.menu||c.ad?c.tot:0};
 const peTotal=p=>num(p.totalEv)||peSugerido(p);
+const pePgEst=p=>{const pg=pePagado(p),tt=peTotal(p);return !pg?'sinsena':tt&&pg>=tt?'pagado':'senado'};
+const PE_PGF=[['todos','Todos'],['sinsena','Falta la seña'],['senado','Señados (falta el resto)'],['pagado','Pagados total']];
 const pePropSug=p=>{const t=num(p.precioEf)*num(p.invitados);return t?Math.round(t*0.10/100)*100:0};
 function peTools(p){const L=evListaN(p),A=evAdicLista(p).filter(a=>a.on).length,pg=pePagado(p),tot=peTotal(p);
   return `<button data-act="peAbrir" data-id="${p.id}">✏️ Abrir evento</button>${p.pub||p.estado!=='borrador'?`<button data-act="peVerPDF" data-id="${p.id}">📄 PDF enviado</button>`:''}<button class="${String(p.obs||'').trim()?'pe-pg-ok':''}" data-act="peSec" data-id="${p.id}" data-k="obs">📝 Observaciones</button><button data-act="peSec" data-id="${p.id}" data-k="lista">👥 Invitados${L.length?' ('+L.length+')':''}</button><button data-act="peSec" data-id="${p.id}" data-k="adic">➕ Adicionales${A?' ('+A+')':''}</button><button class="${pg?'pe-pg-ok':''}" data-act="peSec" data-id="${p.id}" data-k="pagos">💰 Pagos${pg?` · ${money(pg)}${tot&&pg<tot?' de '+money(tot):tot&&pg>=tot?' ✓':''}`:''}</button>`}
@@ -2016,19 +2018,24 @@ function vPresup(){
   if(S.peElegir)return head+`<div class="panel"><h3 style="margin-top:0">¿Qué tipo de evento?</h3><p class="meta">Elegí la plantilla. Después cambiás lo que haga falta.</p><div class="accesos" style="margin-top:10px">${S.presPl.map(pl=>`<button class="acc2" data-act="peElegir" data-id="${pl.id}"><span class="ai">${pl.marca==='villa'?'☀️':pl.marca==='ambos'?'🎉':'🌙'}</span><b>${esc(pl.nombre)}</b><small style="color:#6b7280">${pl.marca==='villa'?'Villa Aluminé':pl.marca==='ambos'?'Villa + Mara':'Mara'}</small></button>`).join('')}</div><button style="margin-top:12px" data-act="peElegirNo">Cancelar</button></div>`;
   const F=S.peF||'todos',q=(S.peBus||'').trim().toLowerCase(),L=S.presup;
   if(S.peSec&&S.pe)return peSecHTML();
-  if(S.peF&&!['todos','enviado','borrador','confirmado','perdido','cancelado'].includes(S.peF))S.peF=null;const F2=S.peF||'todos',verL=!!S.peF||!!q;
-  const n=k=>k==='todos'?L.length:L.filter(p=>p.estado===k).length;
-  const fil=L.filter(p=>F2==='todos'||p.estado===F2).filter(p=>!q||[p.cliente,p.tel,p.plNombre,p.sector].join(' ').toLowerCase().includes(q))
+  if(S.peF&&!['todos','realizado','enviado','borrador','confirmado','perdido','cancelado'].includes(S.peF))S.peF=null;const F2=S.peF||'todos',verL=!!S.peF||!!q;
+  const hoyK=dayKey(Date.now()),peEst=p=>p.estado==='confirmado'&&p.fecha&&String(p.fecha)<hoyK?'realizado':p.estado;
+  const n=k=>k==='todos'?L.length:L.filter(p=>peEst(p)===k).length;
+  const conPg=F2==='confirmado'||F2==='realizado',PF=conPg?(S.pePg2||'todos'):'todos';
+  const base=L.filter(p=>F2==='todos'||peEst(p)===F2).filter(p=>!q||[p.cliente,p.tel,p.plNombre,p.sector].join(' ').toLowerCase().includes(q));
+  const nPg=k=>k==='todos'?base.length:base.filter(p=>pePgEst(p)===k).length;
+  const fil=base.filter(p=>PF==='todos'||pePgEst(p)===PF)
     .sort((a,b)=>{ // por fecha del evento: próximos primero (del más cercano al más lejano), después los pasados (del más reciente), sin fecha al final
       const h=dayKey(Date.now()),fa=String(a.fecha||''),fb=String(b.fecha||''),ga=!fa?2:fa>=h?0:1,gb=!fb?2:fb>=h?0:1;
       if(ga!==gb)return ga-gb;if(ga===0)return fa.localeCompare(fb)||String(a.hora||'').localeCompare(String(b.hora||''));if(ga===1)return fb.localeCompare(fa);return (b.editado||b.creado||0)-(a.editado||a.creado||0)});
   S.peFil=fil;
-  const chips=[['todos','Todos'],['enviado','En espera'],['borrador','Borradores'],['confirmado','Confirmados'],['perdido','No se hicieron']];
+  const chips=[['todos','Todos'],['realizado','Realizados'],['enviado','En espera'],['borrador','Borradores'],['confirmado','Confirmados'],['perdido','No se hicieron']];
   return head+`<div class="pe-bots">${chips.map(([k,t])=>`<button class="pe-bot ${S.peF===k?'on':''}" aria-pressed="${S.peF===k}" data-act="peF" data-id="${k}"><b>${n(k)}</b><span>${t}</span></button>`).join('')}</div>
   <input type="search" placeholder="Buscar por cliente, teléfono o tipo…" value="${esc(S.peBus||'')}" data-pebus style="margin-bottom:8px">
+  ${conPg?`<div class="rv-fil" style="margin-bottom:8px">${PE_PGF.map(([k,t])=>`<button class="rv-fb ${PF===k?'on':''}" aria-pressed="${PF===k}" data-act="pePgF" data-id="${k}">${t} <b>${nPg(k)}</b></button>`).join('')}</div>`:''}
   ${verL&&fil.length?`<button class="pe-xls" data-act="peExcel">📊 Exportar ${q&&!S.peF?'esta búsqueda':esc((chips.find(c=>c[0]===F2)||[,''])[1].toLowerCase())} a Excel (${fil.length})</button>`:''}
-  ${!verL?'<p class="empty">Tocá un botón para ver los presupuestos.</p>':fil.length?`<div class="panel" style="padding:4px 16px">${fil.map(p=>{const [et,ec]=p.estado==='enviado'&&p.espera?['En espera','b-pendiente']:PE_EST[p.estado]||[p.estado,''];const cl=String(p.cliente||'').trim(),ti=String(p.titulo||'').trim();const nom=ti&&ti.toLowerCase()!==cl.toLowerCase()?ti:(cl||'(sin nombre)');const sub=[ti&&ti.toLowerCase()!==cl.toLowerCase()?cl:'',p.menuTipo||p.plNombre].filter(Boolean).join(' · ');
-    return `<div class="perow"><div class="pe-main"><span class="pe-top"><span class="pe-n">${esc(nom)}</span><span class="badge ${ec}">${et}</span></span>${revAdmTag(p)}${adicNombres(p).length?`<span class="pe-t">➕ ${esc(adicNombres(p).join(' · '))}</span>`:''}${sub?`<span class="pe-t">${esc(sub)}</span>`:''}<span class="pe-m">${fEv(p.fecha)} · ${esc(p.sector||'')}${p.invitados?` · ${esc(p.invitados)} invitados`:''}${p.enviadoT?` · enviado ${diasDesde(p.enviadoT)}`:''}</span></div>${p.estado==='borrador'?`<div class="pe-tools"><button data-act="peAbrir" data-id="${p.id}">✏️ Abrir evento</button></div>`:''}${p.estado==='confirmado'?`<button class="pe-canc-s" data-act="peCancelar" data-id="${p.id}">Cancelar evento</button>`:''}
+  ${!verL?'<p class="empty">Tocá un botón para ver los presupuestos.</p>':fil.length?`<div class="panel" style="padding:4px 16px">${fil.map(p=>{const realiz=peEst(p)==='realizado',[et,ec]=realiz?['Realizado ✓','b-recibido']:p.estado==='enviado'&&p.espera?['En espera','b-pendiente']:PE_EST[p.estado]||[p.estado,''];const cl=String(p.cliente||'').trim(),ti=String(p.titulo||'').trim();const nom=ti&&ti.toLowerCase()!==cl.toLowerCase()?ti:(cl||'(sin nombre)');const sub=[ti&&ti.toLowerCase()!==cl.toLowerCase()?cl:'',p.menuTipo||p.plNombre].filter(Boolean).join(' · ');
+    return `<div class="perow"><div class="pe-main"><span class="pe-top"><span class="pe-n">${esc(nom)}</span><span class="badge ${ec}">${et}</span></span>${revAdmTag(p)}${adicNombres(p).length?`<span class="pe-t">➕ ${esc(adicNombres(p).join(' · '))}</span>`:''}${sub?`<span class="pe-t">${esc(sub)}</span>`:''}${p.estado==='confirmado'?(()=>{const e=pePgEst(p),pg=pePagado(p),tt=peTotal(p);return `<span class="pe-t" style="color:${e==='pagado'?'#1f7a3a':'#b42318'};font-weight:600">${e==='pagado'?'Pagado total ✓':e==='senado'?`Señado ${money(pg)}${tt?' · falta '+money(tt-pg):''}`:'Falta la seña'}</span>`})():''}<span class="pe-m">${fEv(p.fecha)} · ${esc(p.sector||'')}${p.invitados?` · ${esc(p.invitados)} invitados`:''}${p.enviadoT?` · enviado ${diasDesde(p.enviadoT)}`:''}</span></div>${p.estado==='borrador'?`<div class="pe-tools"><button data-act="peAbrir" data-id="${p.id}">✏️ Abrir evento</button></div>`:''}${p.estado==='confirmado'&&!realiz?`<button class="pe-canc-s" data-act="peCancelar" data-id="${p.id}">Cancelar evento</button>`:''}
     ${p.estado==='perdido'&&p.cancT?`<p class="meta" style="margin:4px 0 6px">🚫 Evento cancelado${p.cancT?' el '+esc(fecha(p.cancT)):''}${p.cancMot?` · "${esc(p.cancMot)}"`:''}</p>`:''}${p.estado==='cancelado'?`<p class="meta" style="margin:4px 0 6px">🚫 Cancelado${p.cancT?' el '+esc(fecha(p.cancT)):''}${p.cancMot?` · "${esc(p.cancMot)}"`:''}</p><div class="pe-tools">${peTools(p)}<button data-act="peReactivar" data-id="${p.id}">↩️ Reactivar</button><button data-act="peBorrarL" data-id="${p.id}" style="color:#b42318">🗑 Eliminar</button></div>`:''}
     ${['enviado','confirmado','perdido'].includes(p.estado)?(()=>{const cur=p.estado==='confirmado'?'confirmado':p.estado==='perdido'?'perdido':p.espera?'espera':'';return `${p.estado==='confirmado'?'':`<div class="pe-seg">${[['confirmado','Confirmado'],['espera','En espera'],['perdido','No se hizo']].map(([k,t])=>`<button class="pe-e pe-${k} ${cur===k?'on':''}" aria-pressed="${cur===k}" data-act="peMarca" data-id="${p.id}" data-e="${k}">${cur===k?'✓ ':''}${t}</button>`).join('')}</div>`}${p.estado!=='perdido'||p.cancT||pePagos(p).length?`<div class="pe-tools">${peTools(p)}</div>`:`<div class="pe-tools"><button data-act="peAbrir" data-id="${p.id}">✏️ Abrir evento</button></div>`}${p.estado==='enviado'&&aSeguir(p)?`<div class="pe-seg"><button class="pri" data-act="peSeguir" data-id="${p.id}">💬 Escribirle para seguimiento</button></div>`:''}`})():''}</div>`}).join('')}</div>`:`<p class="empty">${L.length?'No hay presupuestos con este filtro.':'Todavía no armaste ningún presupuesto. Tocá «+ Nuevo presupuesto».'}</p>`}
   ${S.owner||canPresup()?`<details style="margin-top:16px"><summary class="meta" style="cursor:pointer">Plantillas (${S.presPl.length})</summary><div class="panel" style="margin-top:8px">${S.presPl.map(pl=>`<button class="crow" data-act="plAbrir" data-id="${pl.id}"><span><b>${esc(pl.nombre)}</b><small>${pl.marca==='villa'?'Villa Aluminé':pl.marca==='ambos'?'Villa + Mara':'Mara'} · propina ${money(pl.propina||0)}</small></span><span class="cpre">Editar ›</span></button>`).join('')}</div></details>`:''}`;
@@ -2136,7 +2143,7 @@ async function peWA(b){
 }
 function cargarXLSX(){return window.XLSX?Promise.resolve(window.XLSX):new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';sc.onload=()=>ok(window.XLSX);sc.onerror=()=>no(new Error('No se pudo cargar el generador de Excel. Revisá internet.'));document.head.appendChild(sc)})}
 async function peExcel(b){const t=b.textContent;b.disabled=true;b.textContent='Armando Excel…';
-  try{const X=await cargarXLSX(),est=p=>p.estado==='enviado'&&p.espera?'En espera':p.estado==='enviado'?'Enviado':(PE_EST[p.estado]||[p.estado])[0].replace(' ✓','');
+  try{const X=await cargarXLSX(),est=p=>p.estado==='confirmado'&&p.fecha&&String(p.fecha)<dayKey(Date.now())?'Realizado':p.estado==='enviado'&&p.espera?'En espera':p.estado==='enviado'?'Enviado':(PE_EST[p.estado]||[p.estado])[0].replace(' ✓','');
     const fecha=f=>{if(!f)return '';const [y,m,d]=String(f).split('-').map(Number);return y?new Date(y,m-1,d):f},dt=t=>t?new Date(t):'';
     const L=[...(S.peFil||S.presup)].sort((a,b)=>String(a.fecha||'9999').localeCompare(String(b.fecha||'9999')));
     const rows=L.map(p=>({'Fecha del evento':fecha(p.fecha),'Horario':p.hora||'','Cliente':String(p.cliente||'').trim(),'Teléfono':String(p.tel||'').trim(),'Evento':String(p.titulo||'').trim(),'Lugar':p.sector||'','Invitados':num(p.invitados)||String(p.invitados||''),'Menú':p.menuTipo||p.plNombre||'','Precio x persona (efectivo)':num(p.precioEf)||'','Precio x persona (otros medios)':num(p.precioOtros)||'','Estado':est(p),'Enviado':dt(p.enviadoT),'Creado':dt(p.creado),'Armó':p.creadoPor?nameOf(p.creadoPor):''}));
@@ -2232,6 +2239,7 @@ async function peAccion(a,b,id){
       if(navigator.share){try{await navigator.share({text:t});return}catch(e){if(e.name==='AbortError')return}}abrirWA('https://wa.me/?text='+encodeURIComponent(t));return}
     if(a==='peAbrir'){await peAuto();S.peDesde=location.hash.slice(1)==='eventos'?'eventos':'presup';const p=S.presup.find(x=>x.id===id);S.pe=JSON.parse(JSON.stringify(p));delete S.pe.id;S.peId=id;S.peKind='p';location.hash='pe';render(true);return}
     if(a==='plAbrir'){const p=S.presPl.find(x=>x.id===id);S.pe=JSON.parse(JSON.stringify(p));delete S.pe.id;S.peId=id;S.peKind='pl';location.hash='pe';render(true);return}
+    if(a==='pePgF'){S.pePg2=id;const y=scrollY;render(true);scrollTo(0,y);return}
     if(a==='peF'){S.peF=S.peF===id?null:id;render(true);return}
     if(a==='peItAdd'){peMarcar();const bl=S.pe.bloques[+b.dataset.b];bl.items=[...(bl.items||[]),{t:'',x:''}];render(true);return}
     if(a==='peItDel'){peMarcar();S.pe.bloques[+b.dataset.b].items.splice(+b.dataset.i,1);render(true);return}
@@ -3556,7 +3564,7 @@ function abrirWA(u){marcarVolver();
 document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[href^="https://wa.me/"]');if(!a)return;e.preventDefault();abrirWA(a.href)},true);
 // Doble toque: el mismo botón tocado dos veces seguidas cuenta una sola vez (así nada se guarda dos veces).
 // Los botones de sumar/restar (+ / −) y de agregar renglones sí se pueden tocar seguido.
-const TOQUE_LIBRE=/^(rvFil|rvLlego|rvIng|rvFpForma|rvFpDel|rvFpAdd|rvMC|rvDiet|gcPers|cajaSocQ|cajaDia|mpZoom|mpTam|mpAdd|addExtra|addPr|addPv|cItem|cSeccion|cajaLstAdd|evAdicAdd|peItAdd|peItDel|recAddIng|recRtoAdd|recRtoDel|mencionar|closeSheet|gcObsAdd|peObsAdd|sdAdd)$/;
+const TOQUE_LIBRE=/^(rvFil|pePgF|rvLlego|rvIng|rvFpForma|rvFpDel|rvFpAdd|rvMC|rvDiet|gcPers|cajaSocQ|cajaDia|mpZoom|mpTam|mpAdd|addExtra|addPr|addPv|cItem|cSeccion|cajaLstAdd|evAdicAdd|peItAdd|peItDel|recAddIng|recRtoAdd|recRtoDel|mencionar|closeSheet|gcObsAdd|peObsAdd|sdAdd)$/;
 let ultToque={k:'',t:0};
 document.addEventListener('click',e=>{const b0=e.target.closest&&e.target.closest('[data-act]');if(b0&&/^rh[A-Z]/.test(b0.dataset.act)){e.preventDefault?.();rhAccion(b0.dataset.act,b0,b0.dataset.id).catch(er=>{console.error(er);alert(er.message||errMsg(er))});}});
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;if(TOQUE_LIBRE.test(a)||/^rh[A-Z]/.test(a))return;
@@ -3880,7 +3888,7 @@ function subscribe(){
 }
 try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')}catch(e){}
 // Versión de la app: si se publica una nueva, aparece el aviso para actualizar
-const APP_V='2026.12.07i';
+const APP_V='2026.12.09a';
 async function chequearVersion(){
   try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const APP_V='([^']+)'/);
     if(m&&m[1]!==APP_V&&!document.querySelector('#nuevaV')){const d=document.createElement('button');d.id='nuevaV';d.dataset.act='recargar';d.innerHTML='✨ Hay una versión nueva de la app · <b>Actualizar</b>';document.body.appendChild(d)}}catch(e){}
