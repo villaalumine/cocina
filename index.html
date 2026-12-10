@@ -369,7 +369,7 @@ function accesos(nPend){
   const EB=['eventos','📅','Eventos',(()=>{const h=dayKey(Date.now()),n=[...(S.presup||[]).filter(p=>p.fecha===h&&p.estado==='confirmado'),...evDrive().filter(r=>r.fecha===h)].length;return n?`Hoy: ${n} evento${n===1?'':'s'}`:'Calendario'})()];
   if(canPresup())ensurePresup();
   const PB=['presup','🧾','Presupuestos',(()=>{const n=(S.presup||[]).filter(aSeguir).length;return n?`${n} para seguir`:'Eventos y clientes'})()];
-  const MVB=['movs','📥','Movimientos',(()=>{if(!canMovs())return '';ensureMovs();const n=(S.movs||[]).filter(m=>!m.revisado).length;return n?`${n} para revisar`:'Pagos, señas y cambios'})()];
+  const MVB=['movs','📥','Movimientos',(()=>{if(!canMovs())return '';ensureMovs();if(mvEnc())return 'Reservas y eventos';const n=(S.movs||[]).filter(m=>!m.revisado).length;return n?`${n} para revisar`:'Pagos, señas y cambios'})()];
   const CJB=['cajas','💰','Cajas diarias','Villa y Mara'];
   if(esPortera())return `<div class="accesos">${[RB,EB].map(([v,i,t,n])=>`<a class="acc2" href="#${v}"><span class="ai">${i}</span><b>${t}</b>${n?`<small>${n}</small>`:''}</a>`).join('')}</div>`;
   const RHB=['rrhh','🧑‍🍳','Búsqueda de personal',(()=>{if(!canRRHH())return '';ensureRRHH();const n=(S.posts||[]).filter(x=>(x.estado||'nuevo')==='nuevo').length;return n?`${n} nueva${n===1?'':'s'}`:'Postulaciones'})()];
@@ -1653,7 +1653,10 @@ function vReservas(){
   ${dia<hoy?'':`<button class="rv-add" data-act="rvNueva" ${canResEd()?'':'hidden'}>+ Agregar ${T==='vip'?'mesa':'reserva'} para ${esc(rvDiaTxt(dia).toLowerCase())}</button>`}`;
 }
 // ===== Movimientos: bandeja de pagos para Administración =====
-const canMovs=()=>S.owner; // dueño y Administración
+const canMovs=()=>S.owner||me()?.rol==='Encargado/a';
+const MV_ENC=['resmara','resvilla','anio','eventos'],mvEnc=()=>!S.owner&&me()?.rol==='Encargado/a';
+// Administración: de las reservas (Mara, Aluminé, Año Nuevo, mesas boliche) solo ve lo económico; los cambios operativos (mesa, personas, etc.) no. Encargados: solo reservas y eventos, para ver.
+const mvVisible=m=>{if(mvEnc())return MV_ENC.includes(mvCatDe(m));if(S.owner&&S.uid!==S.ownerUid&&esAdm()&&m.tipoMov==='cambio'&&['resmara','resvilla','anio'].includes(mvCatDe(m)))return false;return true}; // dueño y Administración
 const MV_FORMAS=['Efectivo','Transferencia','Débito','Crédito'];
 // Todo lo que les llega a las administrativas también le llega al dueño
 const adminUids=()=>Object.entries(S.equipo||{}).filter(([u,m])=>m.activo!==false&&m.rol==='Administración').map(([u])=>u);
@@ -1678,13 +1681,13 @@ async function movLog(o){try{const m={t:Date.now(),por:S.uid,revisado:false,...o
   catch(e){console.warn('mov',e)}}
 let mvSub=null;
 function ensureMovs(){if(mvSub||!canMovs())return;const desde=Date.now()-60*864e5;
-  mvSub=onSnapshot(query(collection(db,'movs'),where('t','>=',desde)),q=>{S.movs=q.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>b.t-a.t);render()},e=>{console.warn('movs',e);S.movs=[];render()});
+  mvSub=onSnapshot(mvEnc()?query(collection(db,'movs'),where('cat','in',MV_ENC)):query(collection(db,'movs'),where('t','>=',desde)),q=>{S.movs=q.docs.map(d=>({id:d.id,...d.data()})).filter(m=>num(m.t)>=desde&&mvVisible(m)).sort((a,b)=>b.t-a.t);render()},e=>{console.warn('movs',e);S.movs=[];render()});
   S.subs.push(()=>{mvSub&&mvSub();mvSub=null})}
 const mvIco=m=>m.origen==='consumo'?'🥂':m.origen==='chica'?'👛':m.origen==='caja'?(m.alerta?'⚠️':'💰'):m.anulado?'↩️':m.origen==='evento'?'🎉':m.origen==='gift'?'🎁':m.origen==='vip'?'🥂':'📖';
 function vMovs(){ensureMovs();const F=S.mvF||'pend',C=S.mvC||'todos',M=S.movs||[];
   const enC=m=>C==='todos'||mvCatDe(m)===C,L=M.filter(enC).filter(m=>F==='todos'||(F==='pend'?!m.revisado:m.revisado)),np=M.filter(enC).filter(m=>!m.revisado).length,npC=k=>M.filter(m=>!m.revisado&&(k==='todos'||mvCatDe(m)===k)).length;
-  const head=`<div class="head"><div><h2>📥 Movimientos</h2><p class="sub">Pagos, señas y cambios que hace el equipo, para chequear.</p></div>${np&&F!=='rev'?`<button class="btn" data-act="mvTodos">✓ Marcar ${C==='todos'?'todo':'esta solapa'} revisado</button>`:''}</div>
-  <div class="mv-cats">${[['todos','📋','Todos'],...MV_CAT].map(([k,i,t])=>{const n=npC(k);return `<button class="mv-cat ${C===k?'on':''}" aria-pressed="${C===k}" data-act="mvCat" data-id="${k}"><span>${i}</span><b>${t}</b>${n?`<i class="mv-n">${n}</i>`:''}</button>`}).join('')}</div>
+  const head=`<div class="head"><div><h2>📥 Movimientos</h2><p class="sub">${mvEnc()?'Pagos, señas y cambios de reservas y eventos.':'Pagos, señas y cambios que hace el equipo, para chequear.'}</p></div>${np&&F!=='rev'&&!mvEnc()?`<button class="btn" data-act="mvTodos">✓ Marcar ${C==='todos'?'todo':'esta solapa'} revisado</button>`:''}</div>
+  <div class="mv-cats">${[['todos','📋','Todos'],...MV_CAT.filter(x=>!mvEnc()||MV_ENC.includes(x[0]))].map(([k,i,t])=>{const n=npC(k);return `<button class="mv-cat ${C===k?'on':''}" aria-pressed="${C===k}" data-act="mvCat" data-id="${k}"><span>${i}</span><b>${t}</b>${n?`<i class="mv-n">${n}</i>`:''}</button>`}).join('')}</div>
   <div class="rv-chs" style="margin-bottom:12px">${[['pend',`Para revisar${np?' ('+np+')':''}`],['rev','Revisados'],['todos','Todos']].map(([k,t])=>`<button class="rv-ch ${F===k?'ok':''}" data-act="mvFil" data-id="${k}">${t}</button>`).join('')}</div>`;
   if(!S.movs)return head+'<p class="empty">Cargando…</p>';
   if(!L.length)return head+`<p class="empty">${F==='pend'?'Nada para revisar. ✓':'No hay movimientos.'}</p>`;
@@ -1693,7 +1696,7 @@ function vMovs(){ensureMovs();const F=S.mvF||'pend',C=S.mvC||'todos',M=S.movs||[
       <p class="meta" style="margin:2px 0">${esc(hora(m.t))} · ${ci} ${esc(mvCatTxt(ct))} · ${cb?'Cambio':m.origen==='caja'?'Cierre de caja':m.anulado?'Desmarcó el pago':m.origen==='consumo'||m.origen==='chica'?esc(m.forma||''):esc(m.forma||'Sin forma de pago')+' · '+(m.comp?'📎 con comprobante':'sin comprobante')}</p>
       <p class="meta" style="margin:0">${cb?`<b style="${/diferencia/i.test(m.detalle||'')?'color:#c0141b;text-transform:uppercase;font-size:15px':'color:var(--ink)'}">${esc(m.detalle||'')}</b><br>`:esc(m.detalle||'')+(m.detalle?' · ':'')}${cb?'Lo hizo':'Lo cargó'} ${esc(nameOf(m.por))}</p>
       ${m.revisado?`<p class="meta" style="margin:2px 0 0">✓ Revisado por ${esc(nameOf(m.revPor))} · ${esc(fecha(m.revT))}</p>`:''}</div></div>
-      <div class="row" style="gap:8px;margin-top:8px;flex-wrap:wrap">${m.comp&&m.origen!=='consumo'?`<button data-act="mvComp" data-id="${m.id}">📎 Ver comprobante</button>`:''}${m.origen==='consumo'?`<a class="btn" href="#consumos">🥂 Ver consumos</a>`:''}${m.origen==='chica'?`<button data-act="mvChicaVer" data-id="${m.id}">👛 Ver caja chica</button>`:''}${m.origen==='caja'?`<button data-act="mvCajaPDF" data-id="${m.id}">📄 PDF</button><button data-act="mvCajaVer" data-id="${m.id}">Ver cajas</button>`:''}${m.col==='pedidos'&&m.ref?`<button data-act="mvPedVer" data-id="${m.id}">📦 Ver pedido</button><button data-act="mvPedComp" data-id="${m.id}">🧾 Ver comprobante</button>`:''}<button class="${m.revisado?'':'pri'}" data-act="mvRev" data-id="${m.id}">${m.revisado?'Volver a pendiente':'✓ Revisado'}</button></div></div>`}).join('')}
+      <div class="row" style="gap:8px;margin-top:8px;flex-wrap:wrap">${m.comp&&m.origen!=='consumo'?`<button data-act="mvComp" data-id="${m.id}">📎 Ver comprobante</button>`:''}${m.origen==='consumo'?`<a class="btn" href="#consumos">🥂 Ver consumos</a>`:''}${m.origen==='chica'?`<button data-act="mvChicaVer" data-id="${m.id}">👛 Ver caja chica</button>`:''}${m.origen==='caja'?`<button data-act="mvCajaPDF" data-id="${m.id}">📄 PDF</button><button data-act="mvCajaVer" data-id="${m.id}">Ver cajas</button>`:''}${m.col==='pedidos'&&m.ref?`<button data-act="mvPedVer" data-id="${m.id}">📦 Ver pedido</button><button data-act="mvPedComp" data-id="${m.id}">🧾 Ver comprobante</button>`:''}${mvEnc()?'':`<button class="${m.revisado?'':'pri'}" data-act="mvRev" data-id="${m.id}">${m.revisado?'Volver a pendiente':'✓ Revisado'}</button>`}</div></div>`}).join('')}
 // Al revisar, la reserva / gift card / pedido / evento queda marcada como chequeada por administración (si no quedan otros cambios sin revisar de lo mismo)
 function mvRevEntidad(m,v){if(!m.col||!m.ref)return;const otros=(S.movs||[]).some(x=>x.id!==m.id&&x.ref===m.ref&&!x.revisado);
   updateDoc(doc(db,m.col,m.ref),{revAdm:v&&!otros?{t:Date.now(),por:S.uid}:null}).catch(()=>{})}
@@ -1708,6 +1711,7 @@ async function mvAccion(a,b,id){const m=(S.movs||[]).find(x=>x.id===id);
       <div id="mvFotos"><p class="meta">Cargando fotos…</p></div><button style="width:100%;margin-top:10px" data-act="closeSheet">Cerrar</button></div></div>`;
     try{const q=await getDocs(query(collection(db,'fotos'),where('pid','==',m.ref)));const L=q.docs.map(d=>d.data()).sort((a,b)=>a.t-b.t),box=$('#mvFotos');if(box)box.innerHTML=L.length?L.map(f=>esImg(f.data)?`<img src="${f.data}" alt="Foto del remito" style="width:100%;border-radius:10px;display:block;margin-top:8px">`:archVista(f.data,f.nombre)).join(''):'<p class="meta">No subieron fotos del remito.</p>'}
     catch(e){const box=$('#mvFotos');if(box)box.innerHTML=`<p class="meta">${esc(errMsg(e))}</p>`}return}
+  if(mvEnc()&&(a==='mvRev'||a==='mvTodos'))return;
   if(a==='mvRev'){const v=!m.revisado;Object.assign(m,{revisado:v});render(true);await updateDoc(doc(db,'movs',id),{revisado:v,revPor:S.uid,revT:Date.now()});mvRevEntidad(m,v);if(v&&m.por&&m.por!==S.uid)pushUids([m.por],`✓ Administración revisó · ${m.nombre||''}`,`${m.detalle||''}\nRevisó ${nameOf(S.uid)}`,'#panel');if(m.origen==='caja'&&m.ref)updateDoc(doc(db,'cajas',m.ref),{revisado:v,revPor:S.uid,revT:Date.now()}).catch(()=>{});return}
   if(a==='mvTodos'){const C=S.mvC||'todos',P=(S.movs||[]).filter(x=>!x.revisado&&(C==='todos'||mvCatDe(x)===C));if(!confirm(`¿Marcar los ${P.length} movimientos como revisados?`))return;const t=Date.now();await Promise.all(P.map(x=>updateDoc(doc(db,'movs',x.id),{revisado:true,revPor:S.uid,revT:t})));P.forEach(x=>{x.revisado=true;mvRevEntidad(x,true)});toast('Todo revisado.');return}
   if(a==='mvCajaPDF'){b.disabled=true;try{await cjCompartirPDF(m.local,m.fecha)}finally{b.disabled=false}return}
@@ -3484,7 +3488,7 @@ function render(force){
   $('#chatBtn').hidden=!sec||!CHAT_ON;if(sec&&CHAT_ON){(sec==='todos'?['villa','mara']:[sec]).forEach(ensureChat);updChatBadge()}
   if(!inApp){$('#tabs').hidden=true;$('#main').innerHTML=vAcceso();return}
   if(!sec){$('#main').innerHTML=(S.note?`<p class="note">${esc(S.note)}</p>`:'')+vInicio();return}
-  const L=lvl();const views=esRRPP()?['panel','rrpp']:esPortera()?['panel','reservas','eventos']:esRecep()?['panel','reservas','rrpp',...(canGiftVer()?['gift']:[])]:esMant()?['panel','mant']:[...(canRes()?['reservas']:[]),'panel',...(canRec()?['recetario']:[]),...(canMant()?['mant']:[]),...(soloVer()?[]:['pedir','ped']),...(soloVer()?[]:[...(lvl()<=2?['avisos']:[]),'solicitudes','pedidos']),...(L<=3?['stock','catalogo']:[]),...(canCajaVer()?['cajas']:[]),...(S.owner?['equipo','copia','movs']:[]),...(esAdm()&&!soloVer()?['admin','cartas','ventas']:[]),...(canPresup()?['presup','pe','eventos']:canEv()?['eventos']:[]),...(canGift()?['gift']:[]),...(canRRPP()?['rrpp']:[]),...(canStaff()?['staff']:[]),...(canCons()?['consumos']:[]),...(canRRHH()?['rrhh']:[])];
+  const L=lvl();const views=esRRPP()?['panel','rrpp']:esPortera()?['panel','reservas','eventos']:esRecep()?['panel','reservas','rrpp',...(canGiftVer()?['gift']:[])]:esMant()?['panel','mant']:[...(canRes()?['reservas']:[]),'panel',...(canRec()?['recetario']:[]),...(canMant()?['mant']:[]),...(soloVer()?[]:['pedir','ped']),...(soloVer()?[]:[...(lvl()<=2?['avisos']:[]),'solicitudes','pedidos']),...(L<=3?['stock','catalogo']:[]),...(canCajaVer()?['cajas']:[]),...(S.owner?['equipo','copia','movs']:canMovs()?['movs']:[]),...(esAdm()&&!soloVer()?['admin','cartas','ventas']:[]),...(canPresup()?['presup','pe','eventos']:canEv()?['eventos']:[]),...(canGift()?['gift']:[]),...(canRRPP()?['rrpp']:[]),...(canStaff()?['staff']:[]),...(canCons()?['consumos']:[]),...(canRRHH()?['rrhh']:[])];
   document.querySelectorAll('#tabs a').forEach(x=>x.hidden=!views.includes(x.dataset.v));
   let v=location.hash.slice(1),pid=null;if(!CHAT_ON&&(v==='chat'||v.startsWith('chat-'))){history.replaceState(null,'','#panel');v='panel'}if(v==='chat'){S.view='chat';document.querySelectorAll('#tabs a').forEach(x=>x.classList.remove('on'));$('#chatBtn').hidden=true;$('#main').innerHTML=volverBtn()+(S.note?`<p class="note">${esc(S.note)}</p>`:'')+vChat();return}if(v.startsWith('p-')){pid=v.slice(2);v='pedidos'}if(!views.includes(v))v='panel';
   {const n=solsPend(S.local).length,b=$('#solN');b.hidden=!n||!canSend();b.textContent=n>9?'9+':n}
@@ -3938,7 +3942,7 @@ function subscribe(){
 }
 try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')}catch(e){}
 // Versión de la app: si se publica una nueva, aparece el aviso para actualizar
-const APP_V='2026.12.10c';
+const APP_V='2026.12.10d';
 async function chequearVersion(){
   try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const APP_V='([^']+)'/);
     if(m&&m[1]!==APP_V&&!document.querySelector('#nuevaV')){const d=document.createElement('button');d.id='nuevaV';d.dataset.act='recargar';d.innerHTML='✨ Hay una versión nueva de la app · <b>Actualizar</b>';document.body.appendChild(d)}}catch(e){}
