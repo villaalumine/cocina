@@ -1962,7 +1962,7 @@ const PG_FORMAS=['Efectivo','Transferencia','Débito','Crédito'];
 const pePagos=p=>p.pagos||[];
 const pePagado=p=>pePagos(p).reduce((a,x)=>a+num(x.m),0);
 const pePrecioPP=p=>p.cobro==='otros'&&num(p.precioOtros)?num(p.precioOtros):num(p.precioEf);
-const peCalc=p=>{const inv=num(p.invitados),menu=pePrecioPP(p)*inv,ad=evAdicLista(p).filter(a=>a.on).reduce((s,a)=>s+evAdicTotal(p,a),0),neto=menu+ad,iva=p.iva?Math.round(neto*.21):0;return {inv,menu,ad,neto,iva,tot:neto+iva}};
+const peCalc=p=>{const inv=num(p.invitados),menu=pePrecioPP(p)*inv,ad=evAdicLista(p).filter(a=>a.on).reduce((s,a)=>s+evAdicTotal(p,a),0),neto=menu+ad,iva=p.iva?Math.round(neto*.21):0,prop=num(p.propina);return {inv,menu,ad,neto,iva,prop,sinProp:neto+iva,tot:neto+iva+prop}};
 const peSugerido=p=>{const c=peCalc(p);return c.menu||c.ad?c.tot:0};
 const peTotal=p=>num(p.totalEv)||peSugerido(p);
 const peDiasEsp=p=>{const t=p.enviadoT||p.creado||0;return t?Math.floor((Date.now()-t)/864e5):0};
@@ -1999,7 +1999,7 @@ function peSecHTML(){const p=S.pe,k=S.peSec.k,cl=String(p.titulo||p.cliente||'Ev
   const c=peCalc(p),dosP=num(p.precioOtros)>0;
   return head+`<div class="panel"><p class="rv-lbl" style="margin-top:0">¿Qué precio se cobra?</p><div class="rv-chs"><button class="rv-ch ${p.cobro!=='otros'?'ok':''}" data-act="peCobro" data-id="ef">Efectivo${num(p.precioEf)?' · '+money(num(p.precioEf))+' p/p':''}</button>${dosP?`<button class="rv-ch ${p.cobro==='otros'?'ok':''}" data-act="peCobro" data-id="otros">Otros medios · ${money(num(p.precioOtros))} p/p</button>`:''}</div>
     <p class="rv-lbl" style="margin-top:10px">Factura</p><div class="rv-chs"><button class="rv-ch ${!p.iva?'ok':''}" data-act="peIva" data-id="0">Sin factura · precio final</button><button class="rv-ch ${p.iva?'ok':''}" data-act="peIva" data-id="1">🧾 Con factura · +IVA 21%</button></div>
-    <div class="pe-calc"><div><span>Menú: ${c.inv||'—'} invitados × ${money(pePrecioPP(p))}</span><b>${money(c.menu)}</b></div>${c.ad?`<div><span>Adicionales</span><b>${money(c.ad)}</b></div>`:''}${p.iva?`<div><span>Subtotal</span><b>${money(c.neto)}</b></div><div><span>IVA 21%</span><b>${money(c.iva)}</b></div>`:''}<div class="t"><span>Total ${p.iva?'con IVA':'final'}</span><b>${money(c.tot)}</b></div></div>
+    <div class="pe-calc"><div><span>${esc(String(p.plNombre||p.menuTipo||'Menú').trim())}: ${c.inv||'—'} invitados × ${money(pePrecioPP(p))}</span><b>${money(c.menu)}</b></div>${evAdicLista(p).filter(a=>a.on&&evAdicTotal(p,a)).map(a=>`<div><span>${esc(a.t||a.n||a.nombre||'Adicional')}</span><b>${money(evAdicTotal(p,a))}</b></div>`).join('')}${p.iva?`<div><span>Subtotal</span><b>${money(c.neto)}</b></div><div><span>IVA 21%</span><b>${money(c.iva)}</b></div>`:''}${c.prop?`<div><span>Propina</span><b>${money(c.prop)}</b></div>`:`<div><span class="meta">Propina: no está cargada en el presupuesto</span><b>—</b></div>`}<div class="t"><span>Total ${p.iva?'con IVA':'final'}</span><b>${money(c.tot)}</b></div></div>
     <details style="margin-top:8px"${num(p.totalEv)?' open':''}><summary class="meta" style="cursor:pointer">¿El total es otro? Escribilo a mano</summary><input inputmode="numeric" data-money data-pf="totalEv" value="${esc(p.totalEv?fmtPesos(p.totalEv):'')}" placeholder="Dejalo vacío para usar el calculado" style="margin-top:6px">${num(p.totalEv)?'<p class="meta" style="margin:4px 0 0">Se usa el total escrito a mano. Borralo para volver al calculado.</p>':''}</details>
     <div class="pe-pg-res"><div><small>Total</small><b>${tot?money(tot):'—'}</b></div><div><small>Pagado</small><b>${money(pg)}</b></div><div class="${tot&&pg<tot?'falta':''}"><small>${tot&&pg>tot?'Pagó de más':'Pendiente'}</small><b>${tot?money(Math.abs(tot-pg)):'—'}</b></div></div>
     ${pg?`<p class="meta" style="margin:6px 0 0">🧾 Con factura: <b>${money(cf)}</b> · Sin factura: <b>${money(sf)}</b></p>`:''}</div>
@@ -2420,7 +2420,7 @@ function ensureCajas(L,F){const k=L+'|'+F;if(cjKey===k&&cjSub)return;cjSub&&cjSu
 const cjDifTxt=v=>v==null?'<span class="meta">sin sistema</span>':Math.round(v)===0?'<b style="color:#1f7a3a">Dif $0 ✓</b>':`<b style="color:#b42318">Dif ${v<0?'−':'+'}${money(Math.abs(v))}</b>`;
 // Eventos del día (automático en la caja «Eventos»): total de cada evento confirmado de ese local
 async function cjEventos(L,F){let P=S.presup;if(!P){try{P=(await getDocs(query(collection(db,'presupuestos'),where('fecha','==',F)))).docs.map(d=>({id:d.id,...d.data()}))}catch(e){return null}}
-  return P.filter(p=>p.fecha===F&&p.estado==='confirmado'&&(L==='mara'?evEsMara(p):!evEsMara(p))).map(p=>({pid:p.id,n:String(p.titulo||p.cliente||'Evento').trim()+(p.sector?' · '+p.sector:'')+(num(p.invitados)?` · ${num(p.invitados)} pers.`:''),m:peCalc(p).tot}))}
+  return P.filter(p=>p.fecha===F&&p.estado==='confirmado'&&(L==='mara'?evEsMara(p):!evEsMara(p))).map(p=>({pid:p.id,n:String(p.titulo||p.cliente||'Evento').trim()+(p.sector?' · '+p.sector:'')+(num(p.invitados)?` · ${num(p.invitados)} pers.`:''),m:peCalc(p).sinProp}))}
 // Fotos (cierres de lote, tickets): cada una en su propio documento para no hacer pesada la caja
 const cjFotoBtn=(d,key,lbl,ed)=>{const f=d.fotos?.[key],cid=d.id||d._nid;return `<span class="cj-foto">${f?`<button class="linkbtn" data-act="cajaFotoVer" data-id="${esc(cid+'_'+key)}">📷 Ver foto</button>`:''}${ed?`<label class="cj-fup">${f?'Cambiar foto':'📷 '+esc(lbl)}<input type="file" accept="image/*,application/pdf" data-cjfoto="${esc(key)}" hidden></label>`:''}${!f&&!ed?'<small class="meta">sin foto</small>':''}</span>`};
 async function cjFotoSubir(key,file){const d=S.cajaD;if(!d)return;if(!d.id)d._nid=d._nid||doc(collection(db,'cajas')).id;const cid=d.id||d._nid;
@@ -3938,7 +3938,7 @@ function subscribe(){
 }
 try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')}catch(e){}
 // Versión de la app: si se publica una nueva, aparece el aviso para actualizar
-const APP_V='2026.12.10b';
+const APP_V='2026.12.10c';
 async function chequearVersion(){
   try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const APP_V='([^']+)'/);
     if(m&&m[1]!==APP_V&&!document.querySelector('#nuevaV')){const d=document.createElement('button');d.id='nuevaV';d.dataset.act='recargar';d.innerHTML='✨ Hay una versión nueva de la app · <b>Actualizar</b>';document.body.appendChild(d)}}catch(e){}
