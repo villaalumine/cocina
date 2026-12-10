@@ -2061,7 +2061,8 @@ function vPresup(){
   const conPg=F2==='confirmado'||F2==='realizado',PF=conPg?(S.pePg2||'todos'):'todos',esp=F2==='enviado',PD=esp?(S.peDias||0):0;
   const base=L.filter(p=>F2==='todos'||peEst(p)===F2).filter(p=>!q||[p.cliente,p.tel,p.plNombre,p.sector].join(' ').toLowerCase().includes(q));
   const nPg=k=>k==='todos'?base.length:base.filter(p=>pePgEst(p)===k).length,nD=d=>base.filter(p=>peDiasEsp(p)>=d).length;
-  const fil=base.filter(p=>PF==='todos'||pePgEst(p)===PF).filter(p=>!PD||peDiasEsp(p)>=PD)
+  const FD=conPg?(S.peFD||''):'',FH=conPg?(S.peFH||''):'';
+  const fil=base.filter(p=>PF==='todos'||pePgEst(p)===PF).filter(p=>!PD||peDiasEsp(p)>=PD).filter(p=>(!FD||String(p.fecha||'')>=FD)&&(!FH||String(p.fecha||'')<=FH))
     .sort((a,b)=>{ // por fecha del evento: próximos primero (del más cercano al más lejano), después los pasados (del más reciente), sin fecha al final
       const h=dayKey(Date.now()),fa=String(a.fecha||''),fb=String(b.fecha||''),ga=!fa?2:fa>=h?0:1,gb=!fb?2:fb>=h?0:1;
       if(ga!==gb)return ga-gb;if(ga===0)return fa.localeCompare(fb)||String(a.hora||'').localeCompare(String(b.hora||''));if(ga===1)return fb.localeCompare(fa);return (b.editado||b.creado||0)-(a.editado||a.creado||0)});
@@ -2070,6 +2071,9 @@ function vPresup(){
   return head+`<div class="pe-bots">${chips.map(([k,t])=>`<button class="pe-bot ${S.peF===k?'on':''}" aria-pressed="${S.peF===k}" data-act="peF" data-id="${k}"><b>${n(k)}</b><span>${t}</span></button>`).join('')}</div>
   <input type="search" placeholder="Buscar por cliente, teléfono o tipo…" value="${esc(S.peBus||'')}" data-pebus style="margin-bottom:8px">
   ${esp?`<div class="rv-fil" style="margin-bottom:8px">${[[0,'Todos'],[10,'Más de 10 días'],[20,'Más de 20 días'],[30,'Más de 30 días']].map(([d,t])=>`<button class="rv-fb ${PD===d?'on':''}" aria-pressed="${PD===d}" data-act="peDiasF" data-id="${d}">${t} <b>${nD(d)}</b></button>`).join('')}</div><p class="meta" style="margin:-2px 0 8px">Días desde que se le mandó el presupuesto, sin confirmar.</p>`:''}
+  ${conPg?(()=>{const d=new Date(),k=x=>dayKey(x.getTime()),lun=new Date(d.getFullYear(),d.getMonth(),d.getDate()-((d.getDay()+6)%7)),dom=new Date(lun.getFullYear(),lun.getMonth(),lun.getDate()+6),m1=new Date(d.getFullYear(),d.getMonth(),1),m2=new Date(d.getFullYear(),d.getMonth()+1,0),n1=new Date(d.getFullYear(),d.getMonth()+1,1),n2=new Date(d.getFullYear(),d.getMonth()+2,0);
+    const Q=F2==='realizado'?[['','','Todas'],[k(lun),k(dom),'Esta semana'],[k(m1),k(m2),'Este mes'],[k(new Date(d.getFullYear(),d.getMonth()-1,1)),k(new Date(d.getFullYear(),d.getMonth(),0)),'Mes pasado']]:[['','','Todas'],[k(lun),k(dom),'Esta semana'],[k(m1),k(m2),'Este mes'],[k(n1),k(n2),'Mes que viene']];
+    return `<div class="pe-fechas"><p class="rv-lbl" style="margin:0 0 6px">Fecha del evento</p><div class="rv-fil" style="margin-bottom:6px">${Q.map(([a,b,t])=>`<button class="rv-fb ${FD===a&&FH===b?'on':''}" aria-pressed="${FD===a&&FH===b}" data-act="peFechaR" data-id="${a}|${b}">${t}</button>`).join('')}</div><div class="row" style="gap:8px;margin-bottom:8px"><label style="flex:1;margin:0">Desde<input type="date" data-pefd="d" value="${esc(FD)}"></label><label style="flex:1;margin:0">Hasta<input type="date" data-pefd="h" value="${esc(FH)}"></label></div></div>`})():''}
   ${conPg?`<div class="rv-fil" style="margin-bottom:8px">${PE_PGF.map(([k,t])=>`<button class="rv-fb ${PF===k?'on':''}" aria-pressed="${PF===k}" data-act="pePgF" data-id="${k}">${t} <b>${nPg(k)}</b></button>`).join('')}</div>`:''}
   ${verL&&fil.length?`<button class="pe-xls" data-act="peExcel">📊 Exportar ${q&&!S.peF?'esta búsqueda':esc((chips.find(c=>c[0]===F2)||[,''])[1].toLowerCase())} a Excel (${fil.length})</button>`:''}
   ${!verL?'<p class="empty">Tocá un botón para ver los presupuestos.</p>':fil.length?`<div class="panel" style="padding:4px 16px">${fil.map(p=>{const realiz=peEst(p)==='realizado',[et,ec]=realiz?['Realizado ✓','b-recibido']:p.estado==='enviado'&&p.espera?['En espera','b-pendiente']:PE_EST[p.estado]||[p.estado,''];const cl=String(p.cliente||'').trim(),ti=String(p.titulo||'').trim();const nom=ti&&ti.toLowerCase()!==cl.toLowerCase()?ti:(cl||'(sin nombre)');const sub=[ti&&ti.toLowerCase()!==cl.toLowerCase()?cl:'',p.menuTipo||p.plNombre].filter(Boolean).join(' · ');
@@ -2277,6 +2281,7 @@ async function peAccion(a,b,id){
       if(navigator.share){try{await navigator.share({text:t});return}catch(e){if(e.name==='AbortError')return}}abrirWA('https://wa.me/?text='+encodeURIComponent(t));return}
     if(a==='peAbrir'){await peAuto();S.peDesde=location.hash.slice(1)==='eventos'?'eventos':'presup';const p=S.presup.find(x=>x.id===id);S.pe=JSON.parse(JSON.stringify(p));delete S.pe.id;S.peId=id;S.peKind='p';location.hash='pe';render(true);return}
     if(a==='plAbrir'){const p=S.presPl.find(x=>x.id===id);S.pe=JSON.parse(JSON.stringify(p));delete S.pe.id;S.peId=id;S.peKind='pl';location.hash='pe';render(true);return}
+    if(a==='peFechaR'){const [x,y]=String(id).split('|');S.peFD=x;S.peFH=y;const yy=scrollY;render(true);scrollTo(0,yy);return}
     if(a==='peDiasF'){S.peDias=+id;const y=scrollY;render(true);scrollTo(0,y);return}
     if(a==='peNotas'){peNotasSheet(id);return}
     if(a==='peNotaAdd'){const p=(S.presup||[]).find(x=>x.id===id),x=($('#peNotaX')?.value||'').trim();if(!p)return;if(!x){$('#peNotaX')?.focus();return}const N=[...(p.notas||[]),{t:Date.now(),por:S.uid,x:x.slice(0,500)}];await updateDoc(doc(db,'presupuestos',id),{notas:N});p.notas=N;toast('Nota guardada.');$('#sheet').innerHTML='';render(true);return}
@@ -3606,7 +3611,7 @@ function abrirWA(u){marcarVolver();
 document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[href^="https://wa.me/"]');if(!a)return;e.preventDefault();abrirWA(a.href)},true);
 // Doble toque: el mismo botón tocado dos veces seguidas cuenta una sola vez (así nada se guarda dos veces).
 // Los botones de sumar/restar (+ / −) y de agregar renglones sí se pueden tocar seguido.
-const TOQUE_LIBRE=/^(rvFil|pePgF|peDiasF|rvLlego|rvIng|rvFpForma|rvFpDel|rvFpAdd|rvMC|rvDiet|gcPers|cajaSocQ|cajaDia|mpZoom|mpTam|mpAdd|addExtra|addPr|addPv|cItem|cSeccion|cajaLstAdd|evAdicAdd|peItAdd|peItDel|recAddIng|recRtoAdd|recRtoDel|mencionar|closeSheet|gcObsAdd|peObsAdd|sdAdd)$/;
+const TOQUE_LIBRE=/^(rvFil|pePgF|peFechaR|peDiasF|rvLlego|rvIng|rvFpForma|rvFpDel|rvFpAdd|rvMC|rvDiet|gcPers|cajaSocQ|cajaDia|mpZoom|mpTam|mpAdd|addExtra|addPr|addPv|cItem|cSeccion|cajaLstAdd|evAdicAdd|peItAdd|peItDel|recAddIng|recRtoAdd|recRtoDel|mencionar|closeSheet|gcObsAdd|peObsAdd|sdAdd)$/;
 let ultToque={k:'',t:0};
 document.addEventListener('click',e=>{const b0=e.target.closest&&e.target.closest('[data-act]');if(b0&&/^rh[A-Z]/.test(b0.dataset.act)){e.preventDefault?.();rhAccion(b0.dataset.act,b0,b0.dataset.id).catch(er=>{console.error(er);alert(er.message||errMsg(er))});}});
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;if(TOQUE_LIBRE.test(a)||/^rh[A-Z]/.test(a))return;
@@ -3826,6 +3831,7 @@ document.addEventListener('input',e=>{
   if(e.target.matches('[data-gcbus]')){S.gcBus=e.target.value;const p=e.target.selectionStart;render(true);const n=$('[data-gcbus]');if(n){n.focus();try{n.setSelectionRange(p,p)}catch(x){}}return}
   if(e.target.dataset?.rr&&S.rrD){S.rrD[e.target.dataset.rr]=e.target.value;return}
   if(e.target.dataset?.gc&&S.gcD&&e.target.tagName!=='SELECT'){S.gcD[e.target.dataset.gc]=e.target.dataset.money!==undefined?num(e.target.value):e.target.value;return}
+  if(e.target.matches('[data-pefd]')){if(e.target.dataset.pefd==='d')S.peFD=e.target.value;else S.peFH=e.target.value;const yy=scrollY;render(true);scrollTo(0,yy);return}
   if(e.target.matches('[data-pebus]')){S.peBus=e.target.value;const p=e.target.selectionStart;render(true);const n=$('[data-pebus]');if(n){n.focus();try{n.setSelectionRange(p,p)}catch(x){}}return}
   if(e.target.matches('[data-cartabus]')){S.cartaBus=e.target.value;const p=e.target.selectionStart;render(true);const n=$('[data-cartabus]');if(n){n.focus();try{n.setSelectionRange(p,p)}catch(x){}}return}
   const t=e.target,ds=t.dataset;
@@ -3932,7 +3938,7 @@ function subscribe(){
 }
 try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')}catch(e){}
 // Versión de la app: si se publica una nueva, aparece el aviso para actualizar
-const APP_V='2026.12.09h';
+const APP_V='2026.12.10a';
 async function chequearVersion(){
   try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const APP_V='([^']+)'/);
     if(m&&m[1]!==APP_V&&!document.querySelector('#nuevaV')){const d=document.createElement('button');d.id='nuevaV';d.dataset.act='recargar';d.innerHTML='✨ Hay una versión nueva de la app · <b>Actualizar</b>';document.body.appendChild(d)}}catch(e){}
