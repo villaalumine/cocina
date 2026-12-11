@@ -1934,7 +1934,8 @@ async function rvAccion(a,b,id){
 // ======== PRESUPUESTOS DE EVENTOS ========
 const canPresup=()=>S.owner||me()?.rol==='Administración';
 let presSub=null,PRm=null;const PR=()=>PRm||(PRm=import('./presup.js?v='+APP_V));
-const canEv=()=>canPresup()||['Gerente','Jefe/a de cocina','Portera'].includes(me()?.rol)||!!me()?.evVer;
+// Eventos: el dueño y Administración ven todos los presupuestos; el resto (encargados, gerentes, etc.) solo los confirmados
+const canEv=()=>canPresup()||['Encargado/a','Gerente','Jefe/a de cocina','Portera'].includes(me()?.rol)||!!me()?.evVer;
 let evRsOk=false;function evResync(){if(evRsOk||!S.presup)return;evRsOk=true;try{if(localStorage.getItem('cocina.evrs')==='3')return;localStorage.setItem('cocina.evrs','3')}catch(e){}S.presup.forEach(p=>evSync(p.id,p).catch(()=>{}))}
 function ensurePresup(){
   if(presSub||!canPresup())return;
@@ -2359,12 +2360,12 @@ const evListaEditable=e=>!e.drive&&!!evPid(e);
 function listaEdSheet(t,id,nom,txt){$('#sheet').innerHTML=`<div class="sheet"><div><h3>👥 Lista · ${esc(nom)}</h3><p class="sub">Un nombre por renglón.</p><textarea id="lst-ta" rows="12" style="width:100%" placeholder="Juan Pérez&#10;María Gómez +1">${esc(txt)}</textarea><div class="row" style="gap:8px;margin-top:12px"><button class="pri" style="flex:1" data-act="${t}ListaOk" data-id="${esc(id)}">Guardar lista</button><button style="flex:1" data-act="closeSheet">Cancelar</button></div></div></div>`;setTimeout(()=>{const x=$('#lst-ta');if(x){x.focus();x.setSelectionRange(x.value.length,x.value.length)}},50)}
 function vEventos(){
   const full=canPresup();if(full)ensurePresup();ensureRes();
-  const head=`<div class="head"><div><h2>📅 Eventos</h2><p class="sub">${full?'Todos los eventos presupuestados, por fecha. Tocá uno para abrirlo.':'Todos los eventos, por fecha. Tocá un día para ver qué hay.'}</p></div></div>`;
+  const head=`<div class="head"><div><h2>📅 Eventos</h2><p class="sub">${full?'Todos los eventos presupuestados, por fecha. Tocá uno para abrirlo.':'Los eventos confirmados, por fecha. Tocá un día para ver qué hay.'}</p></div></div>`;
   if(full&&!S.presup)return head+'<p class="empty">Cargando…</p>';
-  const PZ=full?S.presup:(S.res||[]).filter(r=>r.tipo==='evento'&&r.fuente!=='drive').map(r=>({...r,id:r.id,ro:true,plNombre:r.menuTipo||r.plNombre||''}));
+  const PZ=full?S.presup:(S.res||[]).filter(r=>r.tipo==='evento'&&r.fuente!=='drive'&&r.estado==='confirmado').map(r=>({...r,id:r.id,ro:true,plNombre:r.menuTipo||r.plNombre||''}));
   const hoy=new Date(),mk=S.calM||`${hoy.getFullYear()}-${String(hoy.getMonth()+1).padStart(2,'0')}`,[Y,Mo]=mk.split('-').map(Number);
   const drv=evDrive();
-  const ver=[...(S.calPerd?PZ:PZ.filter(p=>p.estado!=='perdido'&&p.estado!=='cancelado')),...drv];
+  const ver=[...(S.calPerd&&full?PZ:PZ.filter(p=>p.estado!=='perdido'&&p.estado!=='cancelado')),...drv];
   const delMes=ver.filter(p=>p.fecha&&p.fecha.startsWith(mk)).sort((a,b)=>a.fecha.localeCompare(b.fecha));
   const porDia={};delMes.forEach(p=>{(porDia[p.fecha]=porDia[p.fecha]||[]).push(p)});
   const rng=p=>{const m=String(p.hora||'').match(/(\d{1,2})(?::(\d{2}))?(?:\s*a\s*(\d{1,2})(?::(\d{2}))?)?/);if(!m)return null;const a=+m[1]*60+(+m[2]||0);let b=m[3]!=null?+m[3]*60+(+m[4]||0):a+240;if(b<=a)b+=1440;return [a,b]};
@@ -2377,7 +2378,7 @@ function vEventos(){
   const mes=new Date(Y,Mo-1,1).toLocaleDateString('es-AR',{month:'long',year:'numeric'});
   const prev=Mo===1?`${Y-1}-12`:`${Y}-${String(Mo-1).padStart(2,'0')}`,next=Mo===12?`${Y+1}-01`:`${Y}-${String(Mo+1).padStart(2,'0')}`;
   return head+`<div class="row" style="align-items:center;gap:8px;margin-bottom:10px"><button data-act="calM" data-id="${prev}">‹</button><h3 style="margin:0;flex:1;text-align:center;text-transform:capitalize">${mes}</h3><button data-act="calM" data-id="${next}">›</button></div>
-  <div class="cal-ley"><span class="cal-e cal-confirmado">Confirmado</span><span class="cal-e cal-enviado">Enviado</span><span class="cal-e cal-borrador">Borrador</span><label class="meta" style="margin-left:auto"><input type="checkbox" data-act="calPerd" ${S.calPerd?'checked':''} style="width:auto;min-height:0;height:auto;margin:0 4px 0 0;vertical-align:middle"> Ver los que no se hicieron</label></div>
+  ${full?`<div class="cal-ley"><span class="cal-e cal-confirmado">Confirmado</span><span class="cal-e cal-enviado">Enviado</span><span class="cal-e cal-borrador">Borrador</span><label class="meta" style="margin-left:auto"><input type="checkbox" data-act="calPerd" ${S.calPerd?'checked':''} style="width:auto;min-height:0;height:auto;margin:0 4px 0 0;vertical-align:middle"> Ver los que no se hicieron</label></div>`:''}
   <div class="cal">${['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'].map(d=>`<div class="cal-h">${d}</div>`).join('')}${celdas.join('')}</div>
   ${Object.keys(porDia).some(f=>choque(porDia[f]))?'<p class="note" style="margin-top:10px">⚠️ Hay días con dos eventos confirmados en el mismo sector (marcados en rojo).</p>':''}
   ${(()=>{const L=(porDia[selDia]||[]);return `<h3 style="margin:16px 0 8px;text-transform:capitalize">${esc(fEv(selDia))}</h3>${L.length?['Villa Aluminé','Mara','Chiquita','Salón Falucho',...[...new Set(L.map(p=>p.sector||'Sin sector'))].filter(x=>!['Villa Aluminé','Mara','Chiquita','Salón Falucho'].includes(x))].map(sec=>{const X=L.filter(p=>(p.sector||'Sin sector')===sec).sort((a,b)=>String(a.hora||'').localeCompare(String(b.hora||'')));return `<h4 class="ev-sec">${esc(sec)}</h4>${X.length?`<div class="panel" style="padding-top:4px">${X.map(p=>{const [et,ec]=PE_EST[p.estado]||['',''],nL=evListaN(p).length,ob=obsLimpia(p.obs);return `<div class="ev-op"><div class="row" style="justify-content:space-between;gap:8px;align-items:flex-start"><span><b>${esc(String(p.titulo||'').trim()&&String(p.titulo).trim().toLowerCase()!==String(p.cliente||'').trim().toLowerCase()?p.titulo+' · '+p.cliente:p.cliente||'')}</b><small class="meta" style="display:block">${p.hora?`${esc(p.hora)}`:'Sin horario'}${p.invitados?` · ${esc(p.invitados)} invitados`:''}${p.menuTipo||p.plNombre?` · ${esc(p.menuTipo||p.plNombre)}`:''}</small>${adicNombres(p).length?`<small class="meta" style="display:block">➕ ${esc(adicNombres(p).join(' · '))}</small>`:''}</span><span class="badge ${p.drive?'b-recibido':ec}">${p.drive?'Confirmado ✓':et}</span></div>
