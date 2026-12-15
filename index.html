@@ -736,7 +736,10 @@ function ensureRes(){
 const rvCfg=()=>({...RV_CFG0,...Object.fromEntries(Object.entries(S.rvCfg||{}).filter(([k,v])=>v))});
 const rvDia=()=>S.rvTipo==='an'&&rvLoc()==='villa'?AN_F:S.rvDia||dayKey(Date.now());
 const rvMas=(f,n)=>{const [y,m,d]=f.split('-').map(Number);return dayKey(new Date(y,m-1,d+n).getTime())};
-const rvDiaTxt=f=>{const h=dayKey(Date.now());if(f===h)return 'Hoy';if(f===rvMas(h,1))return 'Mañana';const [y,m,d]=f.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString('es-AR',{weekday:'long',day:'numeric',month:'long'})};
+const rvFechaLarga=f=>{if(!f)return '';const [y,m,d]=String(f).split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString('es-AR',{weekday:'long',day:'numeric',month:'long'})},
+// en movimientos viejos que dicen «Reserva Hoy/Mañana», poner la fecha real (según el día en que se cargó)
+mvFechaFix=(txt,t)=>String(txt||'').replace(/\b(Hoy|Mañana)\b/g,(x)=>rvFechaLarga(rvMas(dayKey(t||Date.now()),x==='Mañana'?1:0))),
+rvDiaTxt=f=>{const h=dayKey(Date.now());if(f===h)return 'Hoy';if(f===rvMas(h,1))return 'Mañana';const [y,m,d]=f.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString('es-AR',{weekday:'long',day:'numeric',month:'long'})};
 const rvHora=x=>{let h=String(x||'').trim().replace(/\s*h(s|rs)?\.?$/i,'');if(/^\d{3,4}$/.test(h))h=h.padStart(4,'0').replace(/(\d\d)$/,':$1');else if(/^\d{1,2}$/.test(h))h+=':00';return h};
 const rvHK=r=>{const h=rvHora(r.hora);return h?h.padStart(5,'0'):'99:99'};
 const rvOrd=(a,b)=>rvHK(a).localeCompare(rvHK(b))||(a.nombre||'').localeCompare(b.nombre||'','es');
@@ -840,7 +843,7 @@ async function rvPagoReg(r,m,forma,file){const id=r.id,t=Date.now(),vip=r.tipo==
   const P=[...rvPagos(r).map(({viejo,...x})=>x),{m,forma,t,por:S.uid,comp:!!file,cid}];
   const ch={pagos:P,...(vip?{pagoOk:true,pagoOkT:r.pagoOkT||t,pagoOkPor:r.pagoOkPor||S.uid,pagoForma:r.pagoForma||forma}:{senaOk:true,senaOkT:r.senaOkT||t,senaOkPor:r.senaOkPor||S.uid,senaForma:r.senaForma||forma}),...(file&&!r.comp?{comp:{t,por:S.uid,tipo:'img',cid}}:{}),editado:t,editadoPor:S.uid};
   await updateDoc(doc(db,'reservas',id),ch);Object.assign(r,ch);
-  movLog({origen:vip?'vip':'reserva',cat:rvCat(r),col:'reservas',ref:id,cid,nombre:r.nombre||'',monto:m,forma,comp:!!file,local:r.local||'mara',detalle:`${P.length>1?'Pago '+P.length+' · ':''}${vip?'Mesa':'Reserva'} ${rvDiaTxt(r.fecha)} · ${r.personas||'?'} pers.`})}
+  movLog({origen:vip?'vip':'reserva',cat:rvCat(r),col:'reservas',ref:id,cid,nombre:r.nombre||'',monto:m,forma,comp:!!file,local:r.local||'mara',detalle:`${P.length>1?'Pago '+P.length+' · ':''}${vip?'Mesa':'Reserva'} ${rvFechaLarga(r.fecha)} · ${r.personas||'?'} pers.`})}
 // Listas de invitados de los eventos del día, para sumarlas a la lista de ingreso
 const rvEvListas=dia=>rvEventos(dia).filter(e=>String(e.lista||'').trim()).map(e=>({id:e.id,ev:true,tipo:'evl',nombre:e.titulo||e.cliente||'Evento',personas:String(String(e.lista).split('\n').map(x=>x.trim()).filter(Boolean).length),invitados:e.lista,ingresos:e.ingresos||{},sectorV:e.sector||'',hora:''}));
 // Ingreso en la puerta: se tilda a cada persona de la lista cuando llega
@@ -1663,7 +1666,7 @@ const MV_FORMAS=['Efectivo','Transferencia','Débito','Crédito'];
 const adminUids=()=>Object.entries(S.equipo||{}).filter(([u,m])=>m.activo!==false&&m.rol==='Administración').map(([u])=>u);
 // Categorías de Movimientos (solapas)
 const MV_CAT=[['resmara','🌙','Reservas Mara'],['resvilla','☀️','Reservas Aluminé'],['anio','🥂','Año Nuevo'],['gift','🎁','Gift card'],['eventos','🎉','Eventos'],['pedidos','📦','Pedidos'],['entregas','🚚','Entregas'],['caja','💰','Cajas']];
-const rvDifTxt=(a,b)=>{const F=[['fecha','día',v=>rvDiaTxt(v)],['hora','hora',v=>v?rvHora(v):'—'],['personas','personas'],['nombre','nombre'],['tel','teléfono'],['sena','seña',v=>money(num(v))],['nota','nota'],['sectorV','sector'],['mesa','mesa']];
+const rvDifTxt=(a,b)=>{const F=[['fecha','día',v=>rvFechaLarga(v)],['hora','hora',v=>v?rvHora(v):'—'],['personas','personas'],['nombre','nombre'],['tel','teléfono'],['sena','seña',v=>money(num(v))],['nota','nota'],['sectorV','sector'],['mesa','mesa']];
   const c=F.filter(([k])=>String(a[k]??'')!==String(b[k]??'')).map(([k,t,f])=>`${t}: ${f?f(a[k]):(a[k]||'—')} → ${f?f(b[k]):(b[k]||'—')}`);
   if(JSON.stringify(rvMC(a))!==JSON.stringify(rvMC(b)))c.push('menú: '+(rvMenuStr(b)||'—'));if(String(a.invitados||'')!==String(b.invitados||''))c.push(`lista de invitados (${rvNombres(b).length} nombres)`);
   if(['celiaco','vegetariano','vegano'].some(k=>num(a[k])!==num(b[k])))c.push('restricciones: '+(rvDietTxt(b)||'ninguna'));
@@ -1695,7 +1698,7 @@ function vMovs(){ensureMovs();const F=S.mvF||'pend',C=S.mvC||'todos',M=S.movs||[
   let last='';return head+L.map(m=>{const dk=dayKey(m.t),sep=dk!==last?`<h3 class="mv-dia">${esc(rvDiaTxt(dk))}</h3>`:'';last=dk;const cb=m.tipoMov==='cambio',ct=mvCatDe(m),ci=(MV_CAT.find(x=>x[0]===ct)||[])[1]||'📖';
     return sep+`<div class="panel mv ${m.revisado?'mv-ok':''}"><div class="mv-t"><span class="mv-i">${cb?'✏️':mvIco(m)}</span><div style="flex:1;min-width:0"><b>${esc(m.nombre||'')}</b>${m.monto?` <b class="mv-m">${money(m.monto)}</b>`:''}
       <p class="meta" style="margin:2px 0">${esc(hora(m.t))} · ${ci} ${esc(mvCatTxt(ct))} · ${cb?'Cambio':m.origen==='caja'?'Cierre de caja':m.anulado?'Desmarcó el pago':m.origen==='consumo'||m.origen==='chica'?esc(m.forma||''):esc(m.forma||'Sin forma de pago')+' · '+(m.comp?'📎 con comprobante':'sin comprobante')}</p>
-      <p class="meta" style="margin:0">${cb?`<b style="${/diferencia/i.test(m.detalle||'')?'color:#c0141b;text-transform:uppercase;font-size:15px':'color:var(--ink)'}">${esc(m.detalle||'')}</b><br>`:esc(m.detalle||'')+(m.detalle?' · ':'')}${cb?'Lo hizo':'Lo cargó'} ${esc(nameOf(m.por))}</p>
+      <p class="meta" style="margin:0">${cb?`<b style="${/diferencia/i.test(m.detalle||'')?'color:#c0141b;text-transform:uppercase;font-size:15px':'color:var(--ink)'}">${esc(['resmara','resvilla','anio'].includes(mvCatDe(m))?mvFechaFix(m.detalle,m.t):(m.detalle||''))}</b><br>`:esc(['resmara','resvilla','anio'].includes(mvCatDe(m))?mvFechaFix(m.detalle,m.t):(m.detalle||''))+(m.detalle?' · ':'')}${cb?'Lo hizo':'Lo cargó'} ${esc(nameOf(m.por))}</p>
       ${m.revisado?`<p class="meta" style="margin:2px 0 0">✓ Revisado por ${esc(nameOf(m.revPor))} · ${esc(fecha(m.revT))}</p>`:''}</div></div>
       <div class="row" style="gap:8px;margin-top:8px;flex-wrap:wrap">${m.comp&&m.origen!=='consumo'?`<button data-act="mvComp" data-id="${m.id}">📎 Ver comprobante</button>`:''}${m.origen==='consumo'?`<a class="btn" href="#consumos">🥂 Ver consumos</a>`:''}${m.origen==='chica'?`<button data-act="mvChicaVer" data-id="${m.id}">👛 Ver caja chica</button>`:''}${m.origen==='caja'?`<button data-act="mvCajaPDF" data-id="${m.id}">📄 PDF</button><button data-act="mvCajaVer" data-id="${m.id}">Ver cajas</button>`:''}${m.col==='pedidos'&&m.ref?`<button data-act="mvPedVer" data-id="${m.id}">📦 Ver pedido</button><button data-act="mvPedComp" data-id="${m.id}">🧾 Ver comprobante</button>`:''}${mvEnc()?'':`<button class="${m.revisado?'':'pri'}" data-act="mvRev" data-id="${m.id}">${m.revisado?'Volver a pendiente':'✓ Revisado'}</button>`}</div></div>`}).join('')}
 // Al revisar, la reserva / gift card / pedido / evento queda marcada como chequeada por administración (si no quedan otros cambios sin revisar de lo mismo)
@@ -1798,7 +1801,7 @@ async function rvComprobante(file,id,r0,forma){
     const t=Date.now();await setDoc(doc(db,'reservas','c_'+id),{fecha:'0000',rid:id,data,tipo,...(nombre?{nombre}:{}),t,por:S.uid});
     const fm=forma||S.rvForma||'Transferencia',vip=r.tipo==='vip';
     await updateDoc(doc(db,'reservas',id),{comp:{t,por:S.uid,tipo},...(vip?{pagoOk:true,pagoOkT:t,pagoOkPor:S.uid,pagoForma:fm}:{senaOk:true,senaOkT:t,senaOkPor:S.uid,senaForma:fm})});
-    movLog({origen:vip?'vip':'reserva',cat:rvCat(r),col:'reservas',ref:id,nombre:r.nombre||'',monto:num(vip?r.precio:r.sena),forma:fm,comp:true,local:r.local||'mara',detalle:`Reserva ${rvDiaTxt(r.fecha)}${r.hora?' '+rvHora(r.hora)+' hs':''} · ${r.personas||'?'} pers.`});
+    movLog({origen:vip?'vip':'reserva',cat:rvCat(r),col:'reservas',ref:id,nombre:r.nombre||'',monto:num(vip?r.precio:r.sena),forma:fm,comp:true,local:r.local||'mara',detalle:`Reserva ${rvFechaLarga(r.fecha)}${r.hora?' '+rvHora(r.hora)+' hs':''} · ${r.personas||'?'} pers.`});
     toast(r.tipo==='vip'?'Comprobante subido. Mesa marcada como pagada.':'Comprobante subido. Seña marcada como recibida.');
   }catch(e){console.error(e);S.note=e.code?errMsg(e):e.message&&/pesado/.test(e.message)?e.message:'No se pudo leer el archivo. Probá con una captura de pantalla.';render(true)}
 }
@@ -1854,7 +1857,7 @@ async function rvAccion(a,b,id){
         // la reserva nueva tiene un número fijo desde el primer intento: si se toca Guardar dos veces o se reintenta, se guarda la misma, nunca otra
         d._nid=d._nid||doc(collection(db,'reservas')).id;rid=d._nid;o.creado=d._creado=d._creado||Date.now();o.por=S.uid;o.estado='activa';delete o._creado;
         await setDoc(doc(db,'reservas',rid),o);S.rvId=rid}
-      mvCambio({cat:rvCat(o),col:'reservas',ref:rid,local:o.local,nombre:o.nombre,detalle:r0?rvDifTxt(r0,o):`Reserva nueva · ${rvDiaTxt(o.fecha)}${o.hora?' '+rvHora(o.hora)+' hs':''} · ${o.personas||'?'} pers.`});
+      mvCambio({cat:rvCat(o),col:'reservas',ref:rid,local:o.local,nombre:o.nombre,detalle:r0?rvDifTxt(r0,o):`Reserva nueva · ${rvFechaLarga(o.fecha)}${o.hora?' '+rvHora(o.hora)+' hs':''} · ${o.personas||'?'} pers.`});
       const cf=S.rvCompFile;S.rvCompFile=null;if(cf)await rvComprobante(cf,rid,{...o,id:rid});
       const PN=S.rvPN||[];S.rvPN=[];if(PN.length){const rr={...(S.res||[]).find(x=>x.id===rid),...o,id:rid};for(const p of PN){toast('Guardando pago…');await rvPagoReg(rr,p.m,p.forma,p.file)}}
       // Año Nuevo: si eligieron con qué pagó la seña y todavía no hay ningún pago, la seña queda registrada como pago
@@ -1900,27 +1903,27 @@ async function rvAccion(a,b,id){
         const P=[...rvPagos(r).map(({viejo,...x})=>x),{m,forma:S.rvForma,t,por:S.uid,comp:!!file,cid}];
         const ch={pagos:P,...(vip?{pagoOk:true,pagoOkT:r.pagoOkT||t,pagoOkPor:r.pagoOkPor||S.uid,pagoForma:r.pagoForma||S.rvForma}:{senaOk:true,senaOkT:r.senaOkT||t,senaOkPor:r.senaOkPor||S.uid,senaForma:r.senaForma||S.rvForma}),...(file&&!r.comp?{comp:{t,por:S.uid,tipo:'img',cid}}:{}),editado:t,editadoPor:S.uid};
         await updateDoc(doc(db,'reservas',id),ch);Object.assign(r,ch);
-        movLog({origen:vip?'vip':'reserva',cat:rvCat(r),col:'reservas',ref:id,cid,nombre:r.nombre||'',monto:m,forma:S.rvForma,comp:!!file,local:r.local||'mara',detalle:`${P.length>1?'Pago '+P.length+' · ':''}Reserva ${rvDiaTxt(r.fecha)}${r.hora?' '+rvHora(r.hora)+' hs':''} · ${r.personas||'?'} pers.`});
+        movLog({origen:vip?'vip':'reserva',cat:rvCat(r),col:'reservas',ref:id,cid,nombre:r.nombre||'',monto:m,forma:S.rvForma,comp:!!file,local:r.local||'mara',detalle:`${P.length>1?'Pago '+P.length+' · ':''}Reserva ${rvFechaLarga(r.fecha)}${r.hora?' '+rvHora(r.hora)+' hs':''} · ${r.personas||'?'} pers.`});
         S.rvPagoFile=null;S.rvForma=null;$('#sheet').innerHTML='';render(true);toast(`Pago de ${money(m)} guardado.`)}
       catch(er){console.error(er);alert(er.code?errMsg(er):(er.message||'No se pudo guardar.'));b.disabled=false;b.textContent='✓ Guardar pago'}return}
     if(a==='rvPagoQuitar'){const r=S.res.find(x=>x.id===id),P=rvPagos(r);if(!P.length)return;const qi=b.dataset.i!=null?+b.dataset.i:P.length-1,u=P[qi];if(!u)return;
       if(!confirm(`¿Quitar el pago de ${money(u.m)} (${u.forma||'sin forma'}${u.t?' · '+fecha(u.t):''})?`))return;
       const L=P.filter((_,j)=>j!==qi).map(({viejo,...x})=>x),vip=r.tipo==='vip',k=vip?'pagoOk':'senaOk',ch={pagos:L,...(L.length?{}:{[k]:false}),editado:Date.now(),editadoPor:S.uid};
       await updateDoc(doc(db,'reservas',id),ch);Object.assign(r,ch);
-      movLog({origen:vip?'vip':'reserva',cat:rvCat(r),col:'reservas',ref:id,nombre:r.nombre||'',monto:num(u.m),forma:u.forma||'',comp:false,anulado:true,local:r.local||'mara',detalle:`Se quitó un pago de ${money(u.m)} (${u.forma||'sin forma'}) · Reserva ${rvDiaTxt(r.fecha)}`});
+      movLog({origen:vip?'vip':'reserva',cat:rvCat(r),col:'reservas',ref:id,nombre:r.nombre||'',monto:num(u.m),forma:u.forma||'',comp:false,anulado:true,local:r.local||'mara',detalle:`Se quitó un pago de ${money(u.m)} (${u.forma||'sin forma'}) · Reserva ${rvFechaLarga(r.fecha)}`});
       toast('Pago quitado.');rvPagosSheet(id);return}
     if(a==='rvForma'){S.rvForma=id;document.querySelectorAll('[data-act=rvForma]').forEach(x=>{x.classList.toggle('ok',x===b);x.setAttribute('aria-pressed',x===b)});return}
     if(a==='rvTogC'){const r=S.res.find(x=>x.id===id),k=b.dataset.k,v=!r[k],vip=k==='pagoOk';
       if(v&&!S.rvForma){alert('Elegí cómo pagó: efectivo, transferencia o tarjeta.');return}
       $('#sheet').innerHTML='';await updateDoc(doc(db,'reservas',id),{[k]:v,[k+'T']:Date.now(),[k+'Por']:S.uid,...(v?{[vip?'pagoForma':'senaForma']:S.rvForma}:{})});
-      movLog({origen:vip?'vip':'reserva',cat:rvCat(r),col:'reservas',ref:id,nombre:r.nombre||'',monto:num(vip?r.precio:r.sena),forma:v?S.rvForma:'',comp:!!r.comp,anulado:!v,local:r.local||'mara',detalle:`Reserva ${rvDiaTxt(r.fecha)}${r.hora?' '+rvHora(r.hora)+' hs':''} · ${r.personas||'?'} pers.`});S.rvForma=null;return}
+      movLog({origen:vip?'vip':'reserva',cat:rvCat(r),col:'reservas',ref:id,nombre:r.nombre||'',monto:num(vip?r.precio:r.sena),forma:v?S.rvForma:'',comp:!!r.comp,anulado:!v,local:r.local||'mara',detalle:`Reserva ${rvFechaLarga(r.fecha)}${r.hora?' '+rvHora(r.hora)+' hs':''} · ${r.personas||'?'} pers.`});S.rvForma=null;return}
     if(a==='rvAnular'){const r=S.res.find(x=>x.id===id);if(!r)return;
       $('#sheet').innerHTML=`<div class="sheet" data-act="closeSheet"><div><h3>Anular la reserva de ${esc(r.nombre||'')}</h3><p class="meta">${esc(rvDiaTxt(r.fecha))}${r.hora?' · '+esc(rvHora(r.hora))+' hs':''} · ${esc(r.personas||'?')} personas. La reserva no se borra: queda archivada como anulada, con el motivo, y se puede reactivar.</p>
       <label>¿Por qué se anula?<textarea id="rvMotivo" rows="3" placeholder="Ej: el cliente canceló por lluvia / se pasó a otro día / no pagó la seña"></textarea></label>
       <div class="row" style="margin-top:14px;gap:8px"><button class="del" style="flex:1" data-act="rvAnularOk" data-id="${id}">Anular reserva</button><button style="flex:1" data-act="closeSheet">Volver</button></div></div></div>`;setTimeout(()=>$('#rvMotivo')?.focus(),50);return}
     if(a==='rvAnularOk'){const m=String($('#rvMotivo')?.value||'').trim();if(m.length<3){alert('Escribí el motivo por el que se anula.');return}
       $('#sheet').innerHTML='';await updateDoc(doc(db,'reservas',id),{estado:'cancelada',motivo:m,anuladaPor:S.uid,anuladaT:Date.now(),editado:Date.now(),editadoPor:S.uid});
-      {const r=S.res.find(x=>x.id===id);if(r)mvCambio({cat:rvCat(r),col:'reservas',ref:id,local:r.local,nombre:r.nombre,detalle:`Anuló la reserva del ${rvDiaTxt(r.fecha)} · motivo: ${m}`})}
+      {const r=S.res.find(x=>x.id===id);if(r)mvCambio({cat:rvCat(r),col:'reservas',ref:id,local:r.local,nombre:r.nombre,detalle:`Anuló la reserva del ${rvFechaLarga(r.fecha)} · motivo: ${m}`})}
       if(S.rvId===id){S.rvD=null;S.rvId=null}toast('Reserva anulada y archivada.');render(true);return}
     if(a==='rvComps'){S.rvComps=true;S.rvD=null;location.hash='reservas';render(true);scrollTo(0,0);return}
     if(a==='rvCompCerrar'){S.rvComps=false;render(true);return}
@@ -3947,7 +3950,7 @@ function subscribe(){
 }
 try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')}catch(e){}
 // Versión de la app: si se publica una nueva, aparece el aviso para actualizar
-const APP_V='2026.12.15a';
+const APP_V='2026.12.15b';
 async function chequearVersion(){
   try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const APP_V='([^']+)'/);
     if(m&&m[1]!==APP_V&&!document.querySelector('#nuevaV')){const d=document.createElement('button');d.id='nuevaV';d.dataset.act='recargar';d.innerHTML='✨ Hay una versión nueva de la app · <b>Actualizar</b>';document.body.appendChild(d)}}catch(e){}
