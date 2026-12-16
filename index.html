@@ -2674,7 +2674,7 @@ const cuTel=t=>{let n=String(t||'').replace(/\D/g,'');if(!n)return '';if(n.start
 const cuNoms=x=>[`${x.nombre||''} ${x.apellido||''}`.trim(),...(x.con||[])].filter(Boolean);
 const cuTit=x=>cuNoms(x).join(' + ');
 function cuConfDe(x){const G=S.cumple||[],porLink=G.find(g=>g.inv===x.id);if(porLink)return porLink;const K=cuNoms(x).map(cuNorm).filter(Boolean);return K.length?G.find(g=>(g.personas||[]).some(p=>K.includes(cuNorm(p.nombre+' '+p.apellido)))):null}
-const cuMsg=x=>`Hola ${(()=>{const n=cuNoms(x).map(t=>t.split(' ')[0]);return n.length>1?n.slice(0,-1).join(', ')+' y '+n[n.length-1]:n[0]})()}! 🎉 Llegamos a los 40 y hay mucho para festejar.\n📅 Domingo 20 de diciembre · 13 hs\n📍 Villa Aluminé, Falucho N° 32 (se ingresa solo por la cochera)\n👗 Dress code: Elegante Sport de Verano / Resort Chic\n\nConfirmá tu asistencia acá 👇 (y anotá si tenés alguna restricción con la comida)\n${cuLink()}?i=${x.id}\n\nEs obligatorio venir 😎`;
+const cuMsg=x=>`Hola ${(()=>{const n=cuNoms(x).map(t=>t.split(' ')[0]);return n.length>1?n.slice(0,-1).join(', ')+' y '+n[n.length-1]:n[0]})()}! Confirmá tu asistencia acá:\n${cuLink()}?i=${x.id}`;
 function vCumple(){ensureCumple();ensureCuInv();const head=`<div class="head"><div><h2>🎂 Mi cumple 40</h2><p class="sub">Invitados, envío del link y confirmaciones al instante. Solo lo ves vos.</p></div></div>`;
   if(!canCumple())return head+'<p class="empty">No tenés acceso.</p>';
   const tab=S.cuTab||'inv',tabs=`<div class="rv-fil">${[['inv','Invitados'],['conf','Confirmados']].map(([k,t])=>`<button class="rv-fb${tab===k?' on':''}" data-act="cu4Tab" data-id="${k}">${t} <b>${k==='inv'?(S.cuInv||[]).length:cuPers().length}</b></button>`).join('')}</div>`;
