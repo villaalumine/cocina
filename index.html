@@ -1719,7 +1719,10 @@ function lpTxt_0(d){const L=lpLista(d),[y,m,dd]=d.split('-').map(Number),dn=new 
     const ga=Object.values(G).reduce((s,x)=>s+x[0],0),gv=Object.values(G).reduce((s,x)=>s+x[1],0);tA+=ga;tV+=gv;
     T.push('',`*${i} ${t}*`);Object.entries(G).sort((a,b)=>b[1][0]-a[1][0]||a[0].localeCompare(b[0],'es')).forEach(([r,[a,v]])=>T.push(`${r}: ${a} ${k==='free'?'anotado'+(a===1?'':'s'):'persona'+(a===1?'':'s')} · vinieron ${v}`));
     T.push(`Total: ${ga} · vinieron ${gv}`)});
-  if(!L.length)T.push('','Sin listas cargadas.');else T.push('','———————————————',`Total en listas: ${tA} · vinieron ${tV}`);
+  if(!L.length)T.push('','Sin listas cargadas.');
+  else{T.push('','———————————————','*No vinieron*');const NV={free:'Free',entrada:'Pagan entrada',combo:'Combo botella'};
+    Object.keys(LP_TIPOS).forEach(k=>{const X=L.filter(l=>l.tipo===k);if(!X.length)return;const nv=alfa(X.flatMap(l=>lpNoms(l).filter(n=>!lpIn(l,n))));T.push(`${NV[k]}:`,...(nv.length?nv:['Ninguno']),'')});
+    T.push(`Total en listas: ${tA} · vinieron ${tV}`)}
   return T.join('\n')}
 function lpFormHTML(){const f=S.lpF,t=f.tipo,N=lpNoms(f).length;
   return `<div class="head"><div><h2>${S.lpId?'Editar lista':'Nueva lista'}</h2><p class="sub">Listas en puerta · Mara</p></div></div>
@@ -4463,7 +4466,7 @@ function subscribe(){
 }
 try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')}catch(e){}
 // Versión de la app: si se publica una nueva, aparece el aviso para actualizar
-const APP_V='2026.12.16za';
+const APP_V='2026.12.16zb';
 async function chequearVersion(){
   try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const APP_V='([^']+)'/);
     if(m&&m[1]!==APP_V&&!document.querySelector('#nuevaV')){const d=document.createElement('button');d.id='nuevaV';d.dataset.act='recargar';d.innerHTML='✨ Hay una versión nueva de la app · <b>Actualizar</b>';document.body.appendChild(d)}}catch(e){}
