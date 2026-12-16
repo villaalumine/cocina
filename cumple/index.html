@@ -69,6 +69,7 @@ import {getFirestore,doc,setDoc,collection} from 'https://www.gstatic.com/fireba
 const app=initializeApp({apiKey:"AIzaSyAZnrlg52IRYs8FJ3SGIu9hBekbiwdkQ2Y",authDomain:"cocina-villa-alumine.firebaseapp.com",projectId:"cocina-villa-alumine",storageBucket:"cocina-villa-alumine.firebasestorage.app",messagingSenderId:"198736704033",appId:"1:198736704033:web:091d9e26862d441779e960"});
 const db=getFirestore(app);
 const REST=['Ninguna','Vegetariano','Vegano','Celíaco','Otra'];
+const INV=(new URLSearchParams(location.search).get('i')||'').replace(/[^A-Za-z0-9]/g,'').slice(0,40);
 const $=q=>document.querySelector(q);
 let P=[{n:'',a:'',r:['Ninguna'],o:'',m:false}];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -91,7 +92,7 @@ $('#f').addEventListener('submit',async e=>{e.preventDefault();const err=$('#err
   const i=L.findIndex(x=>x.nombre.length<2||x.apellido.length<2);if(i>=0)return err.textContent=`Completá nombre y apellido${L.length>1?' del invitado '+(i+1):''}.`;
   const j=L.findIndex(x=>x.rest.includes('Otra')&&!x.otra);if(j>=0)return err.textContent=`Contanos cuál es la alergia o restricción${L.length>1?' del invitado '+(j+1):''}.`;
   const b=$('#enviar');b.disabled=true;b.textContent='Enviando…';
-  try{const id=doc(collection(db,'cumple40')).id;await setDoc(doc(db,'cumple40',id),{personas:L,cant:L.length,t:Date.now()});
+  try{const id=doc(collection(db,'cumple40')).id;await setDoc(doc(db,'cumple40',id),{personas:L,cant:L.length,t:Date.now(),...(INV?{inv:INV}:{})});
     const nom=L[0].nombre.split(' ')[0];
     $('#app').innerHTML=`<div class="ok"><h2>¡Genial, ${esc(nom)}!</h2><p>${L.length>1?`Quedaron confirmados los ${L.length}.`:'Quedaste confirmado/a.'}</p><p><b>Domingo 20 · 13 hs · Villa Aluminé</b><br>Dress code: Elegante Sport de Verano / Resort Chic.</p></div>`;scrollTo({top:0,behavior:'smooth'})}
   catch(x){console.error(x);err.textContent='No se pudo enviar. Revisá tu conexión y probá de nuevo.';b.disabled=false;b.textContent='Confirmo que voy 🎉'}});
