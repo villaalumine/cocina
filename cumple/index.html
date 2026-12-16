@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Felices 40 años · Confirmá tu asistencia</title>
 <meta name="description" content="Domingo 20 de diciembre, 13 hs, Villa Aluminé. Confirmá tu asistencia.">
-<meta property="og:title" content="¡Llegamos a los 40! Confirmá tu asistencia">
+<meta property="og:title" content="¡Felices 40 años! Confirmá tu asistencia">
 <meta property="og:description" content="Domingo 20 de diciembre · 13 hs · Villa Aluminé">
 <meta name="robots" content="noindex">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -46,9 +46,9 @@ input[type=text]:focus{outline:2px solid var(--r);border-color:var(--r)}
 .ok h2{font-size:22px;margin-bottom:6px}.ok p{margin:6px 0}
 </style></head><body><main>
 <div class="top"><svg class="logo" viewBox="0 0 700 175" role="img" aria-label="Felices 40 años"><defs><path id="arco" d="M 15 160 Q 350 25 685 160"></path></defs><text><textPath href="#arco" startOffset="50%" text-anchor="middle" textLength="640" lengthAdjust="spacingAndGlyphs">FELICES 40 AÑOS</textPath></text></svg>
-<h1>¡Llegamos a los 40 y hay mucho para festejar!</h1><p>Confirmá tu asistencia acá abajo.</p>
-<div class="datos"><span class="chip">Domingo 20 de diciembre · 13 hs</span><span class="chip">Villa Aluminé · se entra solo por la cochera</span></div></div>
-<div class="dress"><small>DRESS CODE</small><b>Elegante sunset</b><span>Colores claros y playeros</span></div>
+<h1>¡HAY MUCHO PARA FESTEJAR!</h1><p>Confirmá tu asistencia acá abajo.</p>
+<div class="datos"><span class="chip">Domingo 20 de diciembre · 13 hs</span><span class="chip">Villa Aluminé · Falucho N° 32, se ingresa solo por la cochera</span></div></div>
+<div class="dress"><small>DRESS CODE</small><b>Elegante Sport de Verano</b><span>Resort Chic</span></div>
 <ul class="tips"><li>Es obligatorio venir.</li><li>Descansá el día anterior y tomate libre el día después.</li><li>Se puede venir con niños, pero va a haber joda fuerte.</li></ul>
 <div id="app">
 <form id="f" novalidate>
@@ -89,7 +89,7 @@ $('#f').addEventListener('submit',async e=>{e.preventDefault();const err=$('#err
   const b=$('#enviar');b.disabled=true;b.textContent='Enviando…';
   try{const id=doc(collection(db,'cumple40')).id;await setDoc(doc(db,'cumple40',id),{personas:L,cant:L.length,t:Date.now()});
     const nom=L[0].nombre.split(' ')[0];
-    $('#app').innerHTML=`<div class="ok"><h2>¡Genial, ${esc(nom)}!</h2><p>${L.length>1?`Quedaron confirmados los ${L.length}.`:'Quedaste confirmado/a.'}</p><p><b>Domingo 20 · 13 hs · Villa Aluminé</b><br>Elegante sunset: colores claros y playeros.</p></div>`;scrollTo({top:0,behavior:'smooth'})}
+    $('#app').innerHTML=`<div class="ok"><h2>¡Genial, ${esc(nom)}!</h2><p>${L.length>1?`Quedaron confirmados los ${L.length}.`:'Quedaste confirmado/a.'}</p><p><b>Domingo 20 · 13 hs · Villa Aluminé</b><br>Dress code: Elegante Sport de Verano / Resort Chic.</p></div>`;scrollTo({top:0,behavior:'smooth'})}
   catch(x){console.error(x);err.textContent='No se pudo enviar. Revisá tu conexión y probá de nuevo.';b.disabled=false;b.textContent='Confirmo que voy 🎉'}});
 </script>
 </body></html>
