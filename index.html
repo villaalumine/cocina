@@ -1566,8 +1566,10 @@ function rvVipTxt(dia){const A=rvActivas(rvLista('vip',dia)).sort(rvVipOrd),[y,m
     L.push('',`*Mesa${mesa?' '+mesa:''}*`,`${String(r.nombre||'').trim()}${P?' x '+P:''}`);
     if(pr||co)L.push(`${mil(pr)} con ${mil(co)}`);
     if(pr&&pg>=pr||(!pr&&r.pagoOk))L.push('*YA PAGÓ*');else if(pr&&pg>0)L.push(`*SEÑÓ ${mil(pg)} · TIENE QUE ABONAR ${mil(pr-pg)}*`);else if(pr)L.push('*FALTA PAGO*');
-    if(!N||(P&&N<P))L.push('*Falta lista*');
+    L.push(!N?'*FALTA CARGAR LISTA*':P&&N<P?`*LISTA INCOMPLETA: ${N} de ${P} · faltan ${P-N}*`:`*LISTA COMPLETA ✓*${P?'':' ('+N+')'}`);
     if(r.de)L.push(`Ref. ${ref(r.de)}`)});
+  if(A.length){const sinL=A.filter(r=>!rvNombres(r).length).length,inc=A.filter(r=>{const N=rvNombres(r).length,P=num(r.personas);return N&&P&&N<P}).length,ok=A.length-sinL-inc;
+   L.push('','*Listas:* '+[ok?`${ok} completa${ok>1?'s':''}`:'',inc?`${inc} incompleta${inc>1?'s':''}`:'',sinL?`${sinL} sin cargar`:''].filter(Boolean).join(' · '))}
   return L.join('\n')}
 // Resumen para la cocina (jefe de cocina): cantidades por menú, restricciones y detalle de cada mesa
 // ===== Resumen diario: lo que pasó en el día (cuántos llegaron, por menú, quién no vino) =====
@@ -4325,7 +4327,7 @@ function subscribe(){
 }
 try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')}catch(e){}
 // Versión de la app: si se publica una nueva, aparece el aviso para actualizar
-const APP_V='2026.12.16y9';
+const APP_V='2026.12.16z1';
 async function chequearVersion(){
   try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const APP_V='([^']+)'/);
     if(m&&m[1]!==APP_V&&!document.querySelector('#nuevaV')){const d=document.createElement('button');d.id='nuevaV';d.dataset.act='recargar';d.innerHTML='✨ Hay una versión nueva de la app · <b>Actualizar</b>';document.body.appendChild(d)}}catch(e){}
