@@ -83,7 +83,7 @@ function pinta(){$('#gente').innerHTML=P.map((p,i)=>`<div class="card" data-i="$
 <div class="row"><div><label for="n${i}">Nombre</label><input type="text" id="n${i}" data-k="n" autocomplete="${i?'off':'given-name'}" value="${esc(p.n)}"></div><div><label for="a${i}">Apellido</label><input type="text" id="a${i}" data-k="a" autocomplete="${i?'off':'family-name'}" value="${esc(p.a)}"></div></div>
 <label>¿Alguna restricción alimentaria?</label><div class="pills">${REST.map(r=>`<button type="button" class="pill${p.r.includes(r)?' on':''}" data-r="${r}" aria-pressed="${p.r.includes(r)}">${r==='Otra'?'Alergia / otra':r}</button>`).join('')}</div>
 ${p.r.includes('Otra')?`<label for="o${i}">¿Cuál?</label><input type="text" id="o${i}" data-k="o" value="${esc(p.o)}" placeholder="Ej: alergia al maní">`:''}
-<label class="menor"><input type="checkbox" data-k="m" ${p.m?'checked':''}> Es menor (hasta 12 años)</label></div>`).join('')}
+<label class="menor"><input type="checkbox" data-k="m" ${p.m?'checked':''}> Es menor (menos de 12 años)</label></div>`).join('')}
 document.addEventListener('input',e=>{const c=e.target.closest('.card');if(!c)return;const p=P[+c.dataset.i],k=e.target.dataset.k;if(!k)return;p[k]=k==='m'?e.target.checked:e.target.value});
 document.addEventListener('click',e=>{const t=e.target;
   if(t.dataset.r){const p=P[+t.closest('.card').dataset.i],r=t.dataset.r;
