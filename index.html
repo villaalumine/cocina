@@ -373,7 +373,8 @@ function accesos(nPend){
   const CJB=['cajas','💰','Cajas diarias','Villa y Mara'];
   if(esPortera())return `<div class="accesos">${[RB,EB,MVB].map(([v,i,t,n])=>`<a class="acc2" href="#${v}"><span class="ai">${i}</span><b>${t}</b>${n?`<small>${n}</small>`:''}</a>`).join('')}</div>`;
   const RHB=['rrhh','🧑‍🍳','Búsqueda de personal',(()=>{if(!canRRHH())return '';ensureRRHH();const n=(S.posts||[]).filter(x=>(x.estado||'nuevo')==='nuevo').length;return n?`${n} nueva${n===1?'':'s'}`:'Postulaciones'})()];
-  const B=[...(canRRHH()?[RHB]:[]),...(canMovs()?[MVB]:[]),...(canCajaVer()&&(!esAdm()||soloVer())?[CJB]:[]),...(canRes()?[RB]:[]),...(canEv()?[EB]:[]),...(canPresup()?[PB]:[]),...(canGift()?[GB]:[]),...(canRRPP()?[RPB]:[]),...(canCons()&&(!S.owner||esAdm())?[['consumos','🥂','Consumos de socios',(()=>{ensureCons();const n=(S.cons||[]).filter(x=>!x.estado||x.estado==='pendiente').length;return n?`${n} para revisar`:'Tickets por socio'})()]]:[]),...(canStaff()?[['staff','img:rrpp/staff-day-logo.jpg','Staff Day','Lista de invitados']]:[]),...(soloVer()?[]:[['ped','📦','Pedidos',nPend?`${nPend} por recibir`:''],L<=2?['avisos','🔔','Solicitudes',nav?`${nav} pendiente${nav>1?'s':''}`:'Todo al día']:['solicitudes','📥','Solicitudes',ns?`${ns} pendiente${ns>1?'s':''}`:'']]),
+  const CUB=['cumple','🎂','Mi cumple 40',(()=>{if(!canCumple())return '';ensureCumple();const n=cuPers().length;return n?`${n} confirmado${n===1?'':'s'}`:'Confirmaciones'})()];
+  const B=[...(canCumple()?[CUB]:[]),...(canRRHH()?[RHB]:[]),...(canMovs()?[MVB]:[]),...(canCajaVer()&&(!esAdm()||soloVer())?[CJB]:[]),...(canRes()?[RB]:[]),...(canEv()?[EB]:[]),...(canPresup()?[PB]:[]),...(canGift()?[GB]:[]),...(canRRPP()?[RPB]:[]),...(canCons()&&(!S.owner||esAdm())?[['consumos','🥂','Consumos de socios',(()=>{ensureCons();const n=(S.cons||[]).filter(x=>!x.estado||x.estado==='pendiente').length;return n?`${n} para revisar`:'Tickets por socio'})()]]:[]),...(canStaff()?[['staff','img:rrpp/staff-day-logo.jpg','Staff Day','Lista de invitados']]:[]),...(soloVer()?[]:[['ped','📦','Pedidos',nPend?`${nPend} por recibir`:''],L<=2?['avisos','🔔','Solicitudes',nav?`${nav} pendiente${nav>1?'s':''}`:'Todo al día']:['solicitudes','📥','Solicitudes',ns?`${ns} pendiente${ns>1?'s':''}`:'']]),
     ...(esAdm()&&!soloVer()?[['admin','🏢','Administración','']]:soloVer()?[]:L<=3?[['stock','📊','Stock',''],['catalogo','📒','Catálogo','']]:[]),...(canMant()?[MB]:[]),...(S.owner?[['equipo','👥','Equipo','']]:[])];
   return `<div class="accesos">${B.map(([v,i,t,n])=>String(i).startsWith('img:')?`<a class="acc2 acc-img" href="#${v}"><img src="${i.slice(4)}" alt="${esc(t)}"><b>${t}</b>${n?`<small>${n}</small>`:''}</a>`:`<a class="acc2" href="#${v}"><span class="ai">${i}</span><b>${t}</b>${n?`<small>${n}</small>`:''}</a>`).join('')}</div>`;
 }
@@ -2644,6 +2645,40 @@ async function rhAccion(a,b,id){
   if(a==='rhNota'){const t=prompt(`Nota sobre ${x.nombre}:`,x.nota||'');if(t===null)return;await updateDoc(doc(db,'postulaciones',id),{nota:t.trim()});return}
   if(a==='rhBorrar'){if(!confirm(`¿Borrar la postulación de ${x.nombre}? No se puede recuperar.`))return;await deleteDoc(doc(db,'postulaciones',id));['foto','cv'].forEach(k=>deleteDoc(doc(db,'postArch',id+'_'+k)).catch(()=>{}));toast('Postulación borrada.');return}
 }
+// ===== Cumple 40 del dueño: confirmaciones que llegan desde la página pública (cumple/) · solo las ve el dueño =====
+const canCumple=()=>!!S.dueno;
+const cuLink=()=>location.origin+location.pathname.replace(/index\.html$/,'').replace(/\/?$/,'/')+'cumple/';
+let cuSub=null;
+function ensureCumple(){if(cuSub||!canCumple())return;
+  cuSub=onSnapshot(query(collection(db,'cumple40'),orderBy('t','desc'),limit(1000)),q=>{S.cumple=q.docs.map(d=>({id:d.id,...d.data()}));S.cuErr='';render()},e=>{console.warn('cumple40',e);S.cumple=[];S.cuErr=e.code==='permission-denied'?'Todavía no está habilitado el permiso para ver la lista.':errMsg(e);render()});
+  S.subs.push(()=>{cuSub&&cuSub();cuSub=null})}
+const cuPers=()=>(S.cumple||[]).flatMap(g=>(g.personas||[]).map(p=>({...p,gid:g.id,t:g.t})));
+const cuRest=p=>[...(p.rest||[]).filter(r=>r!=='Otra'),p.otra?p.otra:''].filter(Boolean);
+function cuTotales(){const L=cuPers(),R={};L.forEach(p=>cuRest(p).forEach(r=>{const k=['Vegetariano','Vegano','Celíaco'].includes(r)?r:'Otras';R[k]=(R[k]||0)+1}));
+  return {L,n:L.length,men:L.filter(p=>p.menor).length,R}}
+function cuTxt(){const {L,n,men,R}=cuTotales(),A=[...L].sort((a,b)=>`${a.apellido} ${a.nombre}`.localeCompare(`${b.apellido} ${b.nombre}`,'es'));
+  return [`*Cumple 40 · confirmados: ${n}*${men?` (${n-men} adultos · ${men} menores)`:''}`,Object.keys(R).length?'Restricciones: '+Object.entries(R).map(([k,v])=>`${v} ${k.toLowerCase()}`).join(' · '):'',
+    '',...A.map((p,i)=>`${i+1}. ${p.nombre} ${p.apellido}${p.menor?' (menor)':''}${cuRest(p).length?' · '+cuRest(p).join(', '):''}`)].filter((x,i)=>x||i===2).join('\n')}
+function vCumple(){ensureCumple();const head=`<div class="head"><div><h2>🎂 Mi cumple 40</h2><p class="sub">Las confirmaciones de la página llegan acá al instante. Solo las ves vos.</p></div></div>`;
+  if(!canCumple())return head+'<p class="empty">No tenés acceso.</p>';
+  const lnk=cuLink(),box=`<div class="row" style="gap:8px;margin:0 0 12px;flex-wrap:wrap"><button style="flex:1" data-act="cu4Copiar">Copiar link</button><a class="btn" style="flex:1;text-align:center;margin:0" href="${esc(lnk)}" target="_blank" rel="noopener">Ver página</a></div>`;
+  if(!S.cumple)return head+box+'<p class="empty">Cargando…</p>';
+  if(S.cuErr)return head+box+`<p class="note">${esc(S.cuErr)}</p>`;
+  const {n,men,R}=cuTotales(),G=S.cumple;
+  const res=`<div class="panel"><div class="row" style="gap:16px;flex-wrap:wrap;align-items:baseline"><b style="font-size:32px;line-height:1">${n}</b><span>confirmado${n===1?'':'s'}${men?` · ${n-men} adultos · ${men} menores`:''}</span></div>
+    ${Object.keys(R).length?`<p class="rs-dl" style="margin:8px 0 0">${Object.entries(R).map(([k,v])=>`${esc(k)}: <b>${v}</b>`).join(' · ')}</p>`:'<p class="meta" style="margin:8px 0 0">Sin restricciones alimentarias por ahora.</p>'}
+    <div class="row" style="gap:8px;margin-top:12px;flex-wrap:wrap"><button style="flex:1" data-act="cu4Txt" ${n?'':'disabled'}>Copiar listado</button><button style="flex:1" data-act="cu4Csv" ${n?'':'disabled'}>Descargar Excel</button></div></div>`;
+  const card=g=>{const L=g.personas||[];return `<div class="panel"><div class="row" style="justify-content:space-between;gap:8px;align-items:flex-start"><span>${L.map(p=>`<b style="display:block">${esc(p.nombre)} ${esc(p.apellido)}${p.menor?' <small class="meta">(menor)</small>':''}</b>${cuRest(p).length?`<small class="rv-diet" style="display:block">${esc(cuRest(p).join(' · '))}</small>`:''}`).join('')}</span>
+    <button class="linkbtn" data-act="cu4Borrar" data-id="${esc(g.id)}" style="color:#b42318">Borrar</button></div><small class="meta">Confirmó ${esc(fecha(g.t))} ${esc(hora(g.t))}${L.length>1?` · ${L.length} personas juntas`:''}</small></div>`};
+  return head+box+res+(G.length?G.map(card).join(''):'<p class="empty">Todavía no se anotó nadie.</p>')}
+async function cuAccion(a,b,id){
+  if(a==='cu4Copiar'){try{await navigator.clipboard.writeText(cuLink());toast('Link copiado.')}catch(e){prompt('Copiá el link:',cuLink())}return}
+  if(a==='cu4Txt'){const t=cuTxt();try{await navigator.clipboard.writeText(t);toast('Listado copiado. Pegalo en WhatsApp.')}catch(e){prompt('Copiá el listado:',t)}return}
+  if(a==='cu4Csv'){const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"',L=[...cuPers()].sort((x,y)=>`${x.apellido} ${x.nombre}`.localeCompare(`${y.apellido} ${y.nombre}`,'es'));
+    const csv='﻿'+[['Apellido','Nombre','Menor','Restricciones','Confirmó'].map(q).join(';'),...L.map(p=>[p.apellido,p.nombre,p.menor?'Sí':'',cuRest(p).join(', '),`${fecha(p.t)} ${hora(p.t)}`].map(q).join(';'))].join('\r\n');
+    const u=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'})),x=document.createElement('a');x.href=u;x.download='Cumple 40 - confirmados.csv';document.body.appendChild(x);x.click();x.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);return}
+  if(a==='cu4Borrar'){const g=(S.cumple||[]).find(x=>x.id===id);if(!g)return;if(!confirm(`¿Borrar a ${(g.personas||[]).map(p=>p.nombre+' '+p.apellido).join(', ')} de la lista?`))return;await deleteDoc(doc(db,'cumple40',id));toast('Borrado de la lista.');return}
+}
 // ===== Caja chica de cada local: solo encargados (y dueño / Administración) =====
 const CH_MIN=50000;
 const chSaldo=c=>num(c?.inicial)+(c?.movs||[]).reduce((a,x)=>a+(x.tipo==='repo'?num(x.m):-num(x.m)),0);
@@ -3496,12 +3531,12 @@ function render(force){
   $('#chatBtn').hidden=!sec||!CHAT_ON;if(sec&&CHAT_ON){(sec==='todos'?['villa','mara']:[sec]).forEach(ensureChat);updChatBadge()}
   if(!inApp){$('#tabs').hidden=true;$('#main').innerHTML=vAcceso();return}
   if(!sec){$('#main').innerHTML=(S.note?`<p class="note">${esc(S.note)}</p>`:'')+vInicio();return}
-  const L=lvl();const views=esRRPP()?['panel','rrpp']:esPortera()?['panel','reservas','eventos','movs']:esRecep()?['panel','reservas','rrpp','movs',...(canGiftVer()?['gift']:[]),...(canEv()?['eventos']:[])]:esMant()?['panel','mant']:[...(canRes()?['reservas']:[]),'panel',...(canRec()?['recetario']:[]),...(canMant()?['mant']:[]),...(soloVer()?[]:['pedir','ped']),...(soloVer()?[]:[...(lvl()<=2?['avisos']:[]),'solicitudes','pedidos']),...(L<=3?['stock','catalogo']:[]),...(canCajaVer()?['cajas']:[]),...(S.owner?['equipo','copia','movs']:canMovs()?['movs']:[]),...(esAdm()&&!soloVer()?['admin','cartas','ventas']:[]),...(canPresup()?['presup','pe','eventos']:canEv()?['eventos']:[]),...(canGift()?['gift']:[]),...(canRRPP()?['rrpp']:[]),...(canStaff()?['staff']:[]),...(canCons()?['consumos']:[]),...(canRRHH()?['rrhh']:[])];
+  const L=lvl();const views=esRRPP()?['panel','rrpp']:esPortera()?['panel','reservas','eventos','movs']:esRecep()?['panel','reservas','rrpp','movs',...(canGiftVer()?['gift']:[]),...(canEv()?['eventos']:[])]:esMant()?['panel','mant']:[...(canRes()?['reservas']:[]),'panel',...(canRec()?['recetario']:[]),...(canMant()?['mant']:[]),...(soloVer()?[]:['pedir','ped']),...(soloVer()?[]:[...(lvl()<=2?['avisos']:[]),'solicitudes','pedidos']),...(L<=3?['stock','catalogo']:[]),...(canCajaVer()?['cajas']:[]),...(S.owner?['equipo','copia','movs']:canMovs()?['movs']:[]),...(esAdm()&&!soloVer()?['admin','cartas','ventas']:[]),...(canPresup()?['presup','pe','eventos']:canEv()?['eventos']:[]),...(canGift()?['gift']:[]),...(canRRPP()?['rrpp']:[]),...(canStaff()?['staff']:[]),...(canCons()?['consumos']:[]),...(canRRHH()?['rrhh']:[]),...(canCumple()?['cumple']:[])];
   document.querySelectorAll('#tabs a').forEach(x=>x.hidden=!views.includes(x.dataset.v));
   let v=location.hash.slice(1),pid=null;if(!CHAT_ON&&(v==='chat'||v.startsWith('chat-'))){history.replaceState(null,'','#panel');v='panel'}if(v==='chat'){S.view='chat';document.querySelectorAll('#tabs a').forEach(x=>x.classList.remove('on'));$('#chatBtn').hidden=true;$('#main').innerHTML=volverBtn()+(S.note?`<p class="note">${esc(S.note)}</p>`:'')+vChat();return}if(v.startsWith('p-')){pid=v.slice(2);v='pedidos'}if(!views.includes(v))v='panel';
   {const n=solsPend(S.local).length,b=$('#solN');b.hidden=!n||!canSend();b.textContent=n>9?'9+':n}
   S.view=v;document.querySelectorAll('#tabs a').forEach(x=>x.classList.toggle('on',x.dataset.v===v));
-  const html=pid?vPedido(pid):{panel:vPanel,recetario:vRecetario,mant:vMant,pedir:vPedir,solicitudes:vSolicitudes,pedidos:vPedidos,stock:vStock,catalogo:vCatalogo,equipo:vEquipo,copia:vCopia,admin:vAdmin,consumos:vConsumos,rrhh:vRRHH,ped:vPed,presup:vPresup,pe:vPe,staff:vStaff,eventos:vEventos,gift:vGift,rrpp:vRrpp,movs:vMovs,cajas:vCajas,avisos:vAvisos,cartas:vCartas,ventas:vVentas,reservas:vReservas}[v]();
+  const html=pid?vPedido(pid):{panel:vPanel,recetario:vRecetario,mant:vMant,pedir:vPedir,solicitudes:vSolicitudes,pedidos:vPedidos,stock:vStock,catalogo:vCatalogo,equipo:vEquipo,copia:vCopia,admin:vAdmin,consumos:vConsumos,rrhh:vRRHH,cumple:vCumple,ped:vPed,presup:vPresup,pe:vPe,staff:vStaff,eventos:vEventos,gift:vGift,rrpp:vRrpp,movs:vMovs,cajas:vCajas,avisos:vAvisos,cartas:vCartas,ventas:vVentas,reservas:vReservas}[v]();
   $('#main').innerHTML=(v!=='panel'&&!pid?volverBtn():'')+(S.note?`<p class="note">${esc(S.note)}</p>`:'')+html;
   if(gcSoloVer()&&v==='gift'){$('#main').querySelectorAll('[data-act^="gc"]').forEach(x=>{if(!GC_VER_OK.test(x.dataset.act))x.style.display='none'})}
   if(resSoloVer()&&(v==='reservas'||v==='eventos')){const mn=$('#main');mn.querySelectorAll('[data-act]').forEach(x=>{if(roBloq(x.dataset.act))x.style.display='none'});mn.querySelectorAll('[data-rvmesain],[data-rvsect],[data-rvfing],[data-rvevmenu],[data-rvdrvx],[data-rvpagofile]').forEach(x=>{x.disabled=true});mn.querySelectorAll('.rv-mesa-in').forEach(x=>x.style.display='none');
@@ -3626,7 +3661,8 @@ document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest
 const TOQUE_LIBRE=/^(rvFil|pePgF|peFechaR|peDiasF|rvLlego|rvIng|rvFpForma|rvFpDel|rvFpAdd|rvMC|rvDiet|gcPers|cajaSocQ|cajaDia|mpZoom|mpTam|mpAdd|addExtra|addPr|addPv|cItem|cSeccion|cajaLstAdd|evAdicAdd|peItAdd|peItDel|recAddIng|recRtoAdd|recRtoDel|mencionar|closeSheet|gcObsAdd|peObsAdd|sdAdd)$/;
 let ultToque={k:'',t:0};
 document.addEventListener('click',e=>{const b0=e.target.closest&&e.target.closest('[data-act]');if(b0&&/^rh[A-Z]/.test(b0.dataset.act)){e.preventDefault?.();rhAccion(b0.dataset.act,b0,b0.dataset.id).catch(er=>{console.error(er);alert(er.message||errMsg(er))});}});
-document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;if(TOQUE_LIBRE.test(a)||/^rh[A-Z]/.test(a))return;
+document.addEventListener('click',e=>{const b0=e.target.closest&&e.target.closest('[data-act]');if(b0&&/^cu4[A-Z]/.test(b0.dataset.act)){e.preventDefault?.();cuAccion(b0.dataset.act,b0,b0.dataset.id).catch(er=>{console.error(er);alert(er.message||errMsg(er))});}});
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;if(TOQUE_LIBRE.test(a)||/^(rh|cu4)[A-Z]/.test(a))return;
   const ds=b.dataset,k=[a,ds.id,ds.e,ds.k,ds.v,ds.i,ds.n].join('|'),t=Date.now();
   if(ultToque.k===k&&t-ultToque.t<1500){e.preventDefault();e.stopImmediatePropagation();return}ultToque={k,t}},true);
 document.addEventListener('click',e=>{if(!gcSoloVer())return;const b=e.target.closest&&e.target.closest('[data-act]');if(b&&/^gc[A-Z]/.test(b.dataset.act)&&!GC_VER_OK.test(b.dataset.act)){e.preventDefault();e.stopImmediatePropagation();toast('Gift cards: solo podés mirar.')}},true);
