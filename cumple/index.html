@@ -18,6 +18,7 @@ main{max-width:520px;margin:0 auto;padding:0 0 36px}
 .top p{margin:0;color:var(--mut);font-size:15px}
 .cuenta{display:flex;justify-content:center;gap:8px;margin:14px 0 4px}.cuenta>div{background:var(--r);color:#fff;border-radius:14px;flex:0 1 76px;min-width:0;padding:8px 4px 6px}.cuenta b{display:block;font-size:30px;line-height:1.1;font-variant-numeric:tabular-nums}.cuenta small{font-size:11px;font-weight:600;letter-spacing:.5px;text-transform:uppercase;opacity:.9}
 .datos{display:flex;flex-direction:column;align-items:center;gap:8px;margin-top:16px}
+a.chip{text-decoration:none;display:block}.chip.mapa small{display:block;font-weight:500;font-size:12px;opacity:.8;text-decoration:underline}
 .chip{border:2px solid var(--r);color:var(--r);border-radius:999px;padding:5px 14px;font-weight:600;font-size:14px;text-align:center}
 .dress{background:var(--r);color:#fff;margin:14px 16px 12px;border-radius:18px;padding:16px 18px;text-align:center}
 .dress small{display:block;letter-spacing:2px;font-size:11px;font-weight:600;opacity:.9}
@@ -53,7 +54,7 @@ input[type=text]:focus{outline:2px solid var(--r);border-color:var(--r)}
 <div class="top"><svg class="logo" viewBox="0 0 700 175" role="img" aria-label="Felices 40 años"><defs><path id="arco" d="M 15 160 Q 350 25 685 160"></path></defs><text><textPath href="#arco" startOffset="50%" text-anchor="middle" textLength="640" lengthAdjust="spacingAndGlyphs">FELICES 40 AÑOS</textPath></text></svg>
 <div class="cuenta" id="cuenta" aria-live="off"><div><b id="cD">–</b><small>días</small></div><div><b id="cH">–</b><small>horas</small></div><div><b id="cM">–</b><small>minutos</small></div><div><b id="cS">–</b><small>segundos</small></div></div>
 <h1>¡HAY MUCHO PARA FESTEJAR!</h1><p>Confirmá tu asistencia acá abajo.</p>
-<div class="datos"><span class="chip">Domingo 20 de diciembre · 13 hs</span><span class="chip">Villa Aluminé · Falucho N° 32, se ingresa solo por la cochera</span></div></div>
+<div class="datos"><span class="chip">Domingo 20 de diciembre · 13 hs</span><a class="chip mapa" href="https://www.google.com/maps/search/?api=1&amp;query=Villa+Alumin%C3%A9%2C+Falucho+32%2C+Mar+del+Plata" target="_blank" rel="noopener">📍 Villa Aluminé · Falucho N° 32, se ingresa solo por la cochera<small>Tocá para abrir en Google Maps</small></a></div></div>
 <div class="dress"><b class="dt">DRESS CODE</b><button type="button" class="ver" id="verLooks">Tocá este link así te muestra el dress code ›</button></div>
 <dialog id="looks" aria-label="Ideas de looks"><button type="button" class="cerrar" id="cerrarLooks" aria-label="Cerrar">✕</button><img src="dresscode.jpg?v=2" alt="Collage de ideas de looks: Elegante Sport de Verano, Resort Chic" loading="lazy" width="1080" height="2726"></dialog>
 <ul class="tips"><li>Es obligatorio venir.</li><li>Descansá el día anterior y tomate libre el día después.</li><li>Se puede venir con niños, pero va a haber joda fuerte.</li></ul>
