@@ -153,7 +153,7 @@ nav.tabs a.on{opacity:1}body{padding-bottom:24px}nav.tabs{display:none!important
 @media(max-width:420px){nav.tabs a{font-size:16.5px;letter-spacing:-.01em}}@media(max-width:480px){nav.tabs{gap:2px}nav.tabs a{font-size:14.5px;padding:8px 1px}}
 @media(min-width:900px){body{padding-bottom:0}nav.tabs{gap:8px;padding:10px max(4vw,14px)}nav.tabs a{font-size:22px;min-height:54px;padding:10px 24px}}
 body[data-sec=villa] nav.tabs a.on{background:#f93604;color:#fff}body[data-sec=mara] nav.tabs a.on{background:#1d1712;color:#e9d9c4}
-.provgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:12px}
+.prov-dual{display:flex;flex-direction:column;gap:6px}.prov-dual .provbtn{flex:1}.prov-sc{border-radius:12px;font-weight:600;padding:10px 14px;background:#eef7ef;border:1px solid #bfe0c5;color:#1f7a3a;text-align:left}.provgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:12px}
 .provbtn{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;min-height:96px;padding:16px 18px;border-radius:16px;background:var(--card);border:1px solid var(--line);font-weight:400}
 .provbtn small{color:var(--mute);font-size:13px;text-transform:none}.provbtn b{font:700 24px "Barlow Condensed",sans-serif}.provbtn span{color:var(--mute);font-size:14px}
 body[data-sec=villa] .provbtn{border-left:6px solid #f93604}body[data-sec=mara] .provbtn{border-left:6px solid #a17a57}
@@ -462,7 +462,7 @@ function vPedir(){
   if(!pvs.length)return `<div class="head"><h2>Nuevo pedido para ${esc(locName(loc))}</h2></div><p class="empty">${esc(locName(loc))} todavía no tiene proveedores. Cargalos en Catálogo.</p>`;
   if(d.prov&&!pvs.some(p=>p.id===d.prov)){d.prov=null;d.qty={};d.unit={}}
   if(!d.prov)return locChips('fLoc',1)+`<div class="head"><div><h2>${canSend()?'Nuevo pedido':'Pedir al '+jefeTxt(loc)}</h2><p class="sub">${canSend()?'Elegí a qué proveedor le querés pedir.':`Elegí el proveedor, cargá lo que necesitás y se lo mandás al ${jefeTxt(loc)}. Él arma el pedido.`}</p></div></div>
-  <div class="provgrid">${pvs.map(p=>{const n=prods().filter(x=>x.prov===p.id).length,low=prods().filter(x=>x.prov===p.id&&minOf(x,loc)>0&&stockOf(loc,x.id)<minOf(x,loc)).length;const ns=solsPend(loc,p.id).length;return `<button class="provbtn" data-act="prov" data-id="${p.id}">${p.sector?`<small>${esc(p.sector)}</small>`:''}<b>${locTag(p.local)}${esc(p.nombre)}</b><span>${n} producto${n===1?'':'s'}${low?` · <span class="lowtag">${low} bajo el mínimo</span>`:''}${ns?` · <span class="soltag">📥 ${ns} solicitud${ns>1?'es':''}</span>`:''}</span></button>`}).join('')}</div>`;
+  <div class="provgrid">${pvs.map(p=>{const n=prods().filter(x=>x.prov===p.id).length,low=prods().filter(x=>x.prov===p.id&&minOf(x,loc)>0&&stockOf(loc,x.id)<minOf(x,loc)).length;const ns=solsPend(loc,p.id).length;const card=`<button class="provbtn" data-act="prov" data-id="${p.id}">${p.sector?`<small>${esc(p.sector)}</small>`:''}<b>${locTag(p.local)}${esc(p.nombre)}</b><span>${n} producto${n===1?'':'s'}${low?` · <span class="lowtag">${low} bajo el mínimo</span>`:''}${ns?` · <span class="soltag">📥 ${ns} solicitud${ns>1?'es':''}</span>`:''}</span>${p.sinCargo&&canSend()?'<small style="margin-top:2px;font-weight:600">🛒 Alta · pedido normal</small>':''}</button>`;return p.sinCargo&&canSend()?`<div class="prov-dual">${card}<button class="prov-sc" data-act="provSC" data-id="${p.id}">🎁 Sin cargo</button></div>`:card}).join('')}</div>`;
   const list=prods().filter(p=>p.prov===d.prov),pvSel=prov(d.prov);
   const lowN=list.filter(p=>minOf(p,loc)>0&&stockOf(loc,p.id)<minOf(p,loc)).length;
   return `<button data-act="provBack" style="margin-bottom:12px">‹ Proveedores</button>
@@ -3900,7 +3900,7 @@ document.addEventListener('click',e=>{
   if(a==='reintentar'){location.reload();return}
   if(a==='modo'){S.authMode=id;S.note=''}
   if(a==='olvide'){const em0=$('#l-e')?.value.trim();if(em0&&!em0.includes('@')){S.note='Pedile tu contraseña al administrador: él tiene guardadas las de todos.';render(true);return}const em=em0;if(!em){S.note='Escribí tu mail arriba y tocá de nuevo "Me olvidé la clave".'}else{sendPasswordResetEmail(auth,em).then(()=>{S.note='Te mandamos un mail para cambiar la clave. Fijate en spam si no llega.';render(true)},er=>{S.note=errMsg(er);render(true)});return}}
-  if(a==='prov'){S.pedir.prov=id;S.pedir.qty={};S.pedir.unit={};S.pedir.extra=[];S.pedir.sols=null;S.pedir.buscar=''}
+  if(a==='prov'||a==='provSC'){S.pedir.prov=id;S.pedir.qty={};S.pedir.unit={};S.pedir.extra=[];S.pedir.sols=null;S.pedir.buscar='';S.pedir.modo=a==='provSC'?'sc':'alta';S.pedir.cond=''}
   if(a==='cargarSols'){cargarSols()}
   if(a==='sugerir'){const loc=pedLoc();prods().filter(p=>p.prov===S.pedir.prov).forEach(p=>{const st=stockOf(loc,p.id),mn=minOf(p,loc);if(mn>0&&st<mn)S.pedir.qty[p.id]=String(Math.ceil((mn-st)*10)/10)})}
   if(a==='addExtra')S.pedir.extra.push({n:'',q:'',u:pedLoc()==='mara'?'u':'kg'});
@@ -4180,7 +4180,7 @@ function subscribe(){
 }
 try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')}catch(e){}
 // Versión de la app: si se publica una nueva, aparece el aviso para actualizar
-const APP_V='2026.12.16m';
+const APP_V='2026.12.16n';
 async function chequearVersion(){
   try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const APP_V='([^']+)'/);
     if(m&&m[1]!==APP_V&&!document.querySelector('#nuevaV')){const d=document.createElement('button');d.id='nuevaV';d.dataset.act='recargar';d.innerHTML='✨ Hay una versión nueva de la app · <b>Actualizar</b>';document.body.appendChild(d)}}catch(e){}
