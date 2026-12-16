@@ -839,7 +839,7 @@ function rvForm(){
   ${d.tipo==='resto'?`<label style="display:block;margin-top:8px">Mesa (opcional)<input data-rv="mesa" value="${esc(d.mesa||'')}" placeholder="Ej: 14" inputmode="numeric"></label>`:''}
   <label style="display:block;margin-top:8px">Nota (opcional)<textarea data-rv="nota" rows="2" placeholder="Ej: cumpleaños, silla de bebé, mesa afuera…">${esc(d.nota||'')}</textarea></label>
   <div class="row" style="margin-top:12px;flex-wrap:wrap"><button class="pri" data-act="rvGuardar">Guardar</button><button data-act="rvCerrar">Cancelar</button>
-  ${S.rvId?`<span style="margin-left:auto;display:flex;gap:8px">${d.estado==='cancelada'?'<button data-act="rvReactivar">Reactivar</button>':'<button data-act="rvAnular" data-id="${S.rvId}" style="color:#b42318">Anular reserva</button>'}<button data-act="rvBorrar" style="color:#b42318">Se bajó · eliminar</button></span>`:''}</div></div>`;
+  ${S.rvId?`<span style="margin-left:auto;display:flex;gap:8px">${d.estado==='cancelada'?'<button data-act="rvReactivar">Reactivar</button>':'<button data-act="rvAnular" data-id="${S.rvId}" style="color:#b42318">Anular reserva</button>'}${S.owner||S.dueno||me()?.resDel?'<button data-act="rvBorrar" style="color:#b42318">Se bajó · eliminar</button>':''}</span>`:''}</div></div>`;
 }
 // Mesas boliche: varios pagos al cargar la mesa (cada transferencia con su comprobante, o efectivo)
 const rvPuertaDef=f=>{const n=new Date();return !!f&&dayKey(Date.now())===f&&n.getHours()>=21};
@@ -1678,7 +1678,7 @@ function vRvResumen(){
 }
 // ===== Acceso noche: mesas boliche, listas en puerta y combos en puerta =====
 const canNoche=()=>(esRecep()||esPortera()||canRes())&&rvLocFijo()!=='villa'&&!esJefeCoc();
-const NC_SECS=[['mesas','🍾','Mesas boliche','Mesas, pagos y listas'],['listas','📋','Listas en puerta','Listas para la entrada'],['combos','🥂','Combos en puerta','Combos que se venden en la puerta']];
+const NC_SECS=[['mesas','🍾','Mesas boliche','Mesas, pagos y listas'],['listas','📋','Listas en puerta','Listas para la entrada']];
 function vNoche(){ensureRes();
   if(S.ncSec==='mesas')return vReservas();
   if(S.ncSec){const [k,i,t]=NC_SECS.find(x=>x[0]===S.ncSec)||NC_SECS[0];return `<div class="head"><div><h2>${i} ${t}</h2><p class="sub">Acceso noche · Mara</p></div></div><div class="panel"><p style="margin:0">Esta sección está lista para usar. Todavía falta definir qué se carga acá.</p><p class="meta" style="margin:8px 0 0">Matías nos va a pasar qué va en ${esc(t.toLowerCase())} y lo armamos.</p></div>`}
@@ -4347,7 +4347,7 @@ function subscribe(){
 }
 try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')}catch(e){}
 // Versión de la app: si se publica una nueva, aparece el aviso para actualizar
-const APP_V='2026.12.16z3';
+const APP_V='2026.12.16z4';
 async function chequearVersion(){
   try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const APP_V='([^']+)'/);
     if(m&&m[1]!==APP_V&&!document.querySelector('#nuevaV')){const d=document.createElement('button');d.id='nuevaV';d.dataset.act='recargar';d.innerHTML='✨ Hay una versión nueva de la app · <b>Actualizar</b>';document.body.appendChild(d)}}catch(e){}
