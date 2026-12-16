@@ -2709,24 +2709,28 @@ async function cuAccion(a,b,id){
   if(a==='cu4F'){S.cuF=id;render(true);return}
   if(a==='cu4Add'){const v=k=>String($(k)?.value||'').trim(),x={nombre:v('#ciN'),apellido:v('#ciA'),tel:v('#ciT')};if(!x.nombre){alert('Poné el nombre.');return}
     if(x.tel&&!cuTel(x.tel)&&!confirm('El teléfono no parece válido para WhatsApp. ¿Lo guardo igual?'))return;
-    await addDoc(collection(db,'cumpleInv'),{...x,t:Date.now()});toast(`${x.nombre} agregado.`);['#ciN','#ciA','#ciT'].forEach(k=>{if($(k))$(k).value=''});$('#ciN')?.focus();return}
+    await addDoc(collection(db,'cumpleInv'),{...x,t:Date.now()});render(true);toast(`${x.nombre} agregado.`);['#ciN','#ciA','#ciT'].forEach(k=>{if($(k))$(k).value=''});$('#ciN')?.focus();return}
   if(a==='cu4AddL'){const L=String($('#ciL')?.value||'').split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{const m=l.match(/^(.*?)[\s,;:\-–]*((?:\+?\d[\d\s().\-]{6,}\d))?\s*$/),nom=(m?m[1]:l).replace(/[,;:]+/g,' ').trim().split(/\s+/),tel=m&&m[2]?m[2].trim():'';return {nombre:nom.length>1?nom.slice(0,-1).join(' '):nom[0]||'',apellido:nom.length>1?nom[nom.length-1]:'',tel}}).filter(x=>x.nombre);
     if(!L.length){alert('No encontré nombres en la lista.');return}const ya=new Set((S.cuInv||[]).flatMap(x=>cuNoms(x).map(cuNorm))),N=L.filter(x=>!ya.has(cuNorm(x.nombre+' '+x.apellido)));
     if(!confirm(`Voy a cargar ${N.length} invitado${N.length===1?'':'s'}${L.length>N.length?` (${L.length-N.length} ya estaban)`:''}. ¿Sigo?`))return;
-    const t=Date.now();for(const x of N)await addDoc(collection(db,'cumpleInv'),{...x,t});$('#ciL').value='';toast(`${N.length} invitados cargados.`);return}
+    const t=Date.now();for(const x of N)await addDoc(collection(db,'cumpleInv'),{...x,t});$('#ciL').value='';render(true);toast(`${N.length} invitados cargados.`);return}
   if(a==='cu4Env'){updateDoc(doc(db,'cumpleInv',id),{env:Date.now()}).catch(e=>console.warn(e));return}
-  if(a==='cu4Edit'){const x=(S.cuInv||[]).find(v=>v.id===id);if(!x)return;const n=prompt('Nombre:',x.nombre);if(n===null)return;const ap=prompt('Apellido:',x.apellido||'');if(ap===null)return;const t=prompt('Teléfono:',x.tel||'');if(t===null)return;
-    await updateDoc(doc(db,'cumpleInv',id),{nombre:n.trim(),apellido:ap.trim(),tel:t.trim()});toast('Guardado.');return}
+  if(a==='cu4Edit'){const x=(S.cuInv||[]).find(v=>v.id===id);if(!x)return;document.activeElement?.blur?.();
+    $('#sheet').innerHTML=`<div class="sheet" data-act="closeSheet"><div><h3>Editar invitado</h3><label>Nombre<input id="ceN" value="${esc(x.nombre||'')}" autocomplete="off"></label><label>Apellido<input id="ceA" value="${esc(x.apellido||'')}" autocomplete="off"></label><label>Teléfono (WhatsApp)<input id="ceT" inputmode="tel" value="${esc(x.tel||'')}" autocomplete="off"></label>${(x.con||[]).length?`<label>Juntos en el mismo link (uno por renglón)<textarea id="ceC" rows="3" style="width:100%">${esc(x.con.join('\n'))}</textarea></label>`:''}<button class="pri" style="width:100%;margin-top:12px" data-act="cu4EditOk" data-id="${esc(x.id)}">Guardar</button><button style="width:100%;margin-top:8px" data-act="closeSheet">Cancelar</button></div></div>`;return}
+  if(a==='cu4EditOk'){const v=k=>String($(k)?.value||'').trim(),upd={nombre:v('#ceN'),apellido:v('#ceA'),tel:v('#ceT')};if(!upd.nombre){alert('Poné el nombre.');return}
+    if($('#ceC'))upd.con=v('#ceC').split('\n').map(t=>t.trim()).filter(Boolean);
+    if(upd.tel&&!cuTel(upd.tel)&&!confirm('El teléfono no parece válido para WhatsApp. ¿Lo guardo igual?'))return;
+    await updateDoc(doc(db,'cumpleInv',id),upd);const x=(S.cuInv||[]).find(w=>w.id===id);if(x)Object.assign(x,upd);$('#sheet').innerHTML='';render(true);toast('Guardado.');return}
   if(a==='cu4Junt'){const x=(S.cuInv||[]).find(v=>v.id===id);if(!x)return;const O=(S.cuInv||[]).filter(v=>v.id!==id).sort((p,q)=>cuTit(p).localeCompare(cuTit(q),'es'));
     $('#sheet').innerHTML=`<div class="sheet" data-act="closeSheet"><div><h3>Juntar a ${esc(cuTit(x))} con…</h3><p class="meta" style="margin-top:-4px">Quedan los dos en un mismo link. Elegí a quién:</p><input id="cjQ" placeholder="Buscar" autocomplete="off" style="width:100%;margin:6px 0 8px"><div style="max-height:52vh;overflow:auto">${O.map(v=>`<button class="cj-op" data-q="${esc(cuNorm(cuNoms(v).join(' ')))}" data-act="cu4JuntCon" data-id="${esc(v.id)}" data-e="${esc(x.id)}" style="display:block;width:100%;text-align:left;margin:0 0 6px">${esc(cuTit(v))}</button>`).join('')}</div><button style="width:100%;margin-top:8px" data-act="closeSheet">Cancelar</button></div></div>`;setTimeout(()=>$('#cjQ')?.focus(),50);return}
   if(a==='cu4JuntCon'){const I=S.cuInv||[],dst=I.find(v=>v.id===id),src=I.find(v=>v.id===b.dataset.e);if(!dst||!src)return;
     if(!confirm(`¿Juntar a ${cuTit(src)} con ${cuTit(dst)}? Van a quedar en un solo link.`))return;
     const con=[...(dst.con||[]),...cuNoms(src)],upd={con};if(!cuTel(dst.tel)&&cuTel(src.tel))upd.tel=src.tel;if(!dst.env&&src.env)upd.env=src.env;
-    await updateDoc(doc(db,'cumpleInv',dst.id),upd);await deleteDoc(doc(db,'cumpleInv',src.id));$('#sheet').innerHTML='';toast(`Listo: ${cuTit({...dst,con})}`);return}
+    await updateDoc(doc(db,'cumpleInv',dst.id),upd);await deleteDoc(doc(db,'cumpleInv',src.id));$('#sheet').innerHTML='';render(true);toast(`Listo: ${cuTit({...dst,con})}`);return}
   if(a==='cu4Sep'){const x=(S.cuInv||[]).find(v=>v.id===id);if(!x||!(x.con||[]).length)return;if(!confirm(`¿Separar a ${x.con.join(', ')} de ${x.nombre} ${x.apellido}? Cada uno vuelve a tener su propio link.`))return;
     const t=Date.now();for(const n of x.con){const w=n.trim().split(/\s+/);await addDoc(collection(db,'cumpleInv'),{nombre:w.length>1?w.slice(0,-1).join(' '):w[0],apellido:w.length>1?w[w.length-1]:'',tel:'',t})}
-    await updateDoc(doc(db,'cumpleInv',id),{con:[]});toast('Separados.');return}
-  if(a==='cu4Del'){const x=(S.cuInv||[]).find(v=>v.id===id);if(!x||!confirm(`¿Quitar a ${cuTit(x)} de los invitados?`))return;await deleteDoc(doc(db,'cumpleInv',id));toast('Quitado.');return}
+    await updateDoc(doc(db,'cumpleInv',id),{con:[]});render(true);toast('Separados.');return}
+  if(a==='cu4Del'){const x=(S.cuInv||[]).find(v=>v.id===id);if(!x||!confirm(`¿Quitar a ${cuTit(x)} de los invitados?`))return;await deleteDoc(doc(db,'cumpleInv',id));render(true);toast('Quitado.');return}
   if(a==='cu4Copiar'){try{await navigator.clipboard.writeText(cuLink());toast('Link copiado.')}catch(e){prompt('Copiá el link:',cuLink())}return}
   if(a==='cu4Txt'){const t=cuTxt();try{await navigator.clipboard.writeText(t);toast('Listado copiado. Pegalo en WhatsApp.')}catch(e){prompt('Copiá el listado:',t)}return}
   if(a==='cu4Csv'){const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"',L=[...cuPers()].sort((x,y)=>`${x.apellido} ${x.nombre}`.localeCompare(`${y.apellido} ${y.nombre}`,'es'));
