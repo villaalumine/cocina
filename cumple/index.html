@@ -22,6 +22,9 @@ main{max-width:520px;margin:0 auto;padding:0 0 36px}
 .dress small{display:block;letter-spacing:2px;font-size:11px;font-weight:600;opacity:.9}
 .dress b{display:block;font-size:23px;margin:2px 0}
 .dress span{font-size:14px}
+.ver{display:inline-block;margin-top:10px;background:#fff;color:var(--r);border:0;border-radius:999px;padding:9px 18px;font:inherit;font-weight:700;font-size:14px;cursor:pointer;min-height:40px}
+dialog#looks{padding:0;border:0;max-width:min(560px,100vw);width:100%;max-height:100dvh;background:#f3ece2;overflow:auto}dialog#looks::backdrop{background:rgba(0,0,0,.75)}dialog#looks img{display:block;width:100%;height:auto}
+.cerrar{position:sticky;top:8px;float:right;margin:8px 8px -52px 0;width:44px;height:44px;border-radius:50%;border:0;background:rgba(0,0,0,.65);color:#fff;font-size:20px;cursor:pointer;z-index:2}
 .tips{margin:0 16px 16px;padding:0;list-style:none;font-size:14px;color:var(--mut)}
 .tips li{padding:4px 0 4px 22px;position:relative}.tips li:before{content:"♥";color:var(--r);position:absolute;left:2px;top:4px;font-size:12px}
 .card{margin:0 16px 14px;border:2px solid var(--line);border-radius:18px;padding:16px}
@@ -48,7 +51,8 @@ input[type=text]:focus{outline:2px solid var(--r);border-color:var(--r)}
 <div class="top"><svg class="logo" viewBox="0 0 700 175" role="img" aria-label="Felices 40 años"><defs><path id="arco" d="M 15 160 Q 350 25 685 160"></path></defs><text><textPath href="#arco" startOffset="50%" text-anchor="middle" textLength="640" lengthAdjust="spacingAndGlyphs">FELICES 40 AÑOS</textPath></text></svg>
 <h1>¡HAY MUCHO PARA FESTEJAR!</h1><p>Confirmá tu asistencia acá abajo.</p>
 <div class="datos"><span class="chip">Domingo 20 de diciembre · 13 hs</span><span class="chip">Villa Aluminé · Falucho N° 32, se ingresa solo por la cochera</span></div></div>
-<div class="dress"><small>DRESS CODE</small><b>Elegante Sport de Verano</b><span>Resort Chic</span></div>
+<div class="dress"><small>DRESS CODE</small><b>Elegante Sport de Verano</b><span>Resort Chic</span><button type="button" class="ver" id="verLooks">Ver ideas de looks ›</button></div>
+<dialog id="looks" aria-label="Ideas de looks"><button type="button" class="cerrar" id="cerrarLooks" aria-label="Cerrar">✕</button><img src="dresscode.jpg" alt="Collage de ideas de looks: Elegante Sport de Verano, Resort Chic" loading="lazy" width="1080" height="2726"></dialog>
 <ul class="tips"><li>Es obligatorio venir.</li><li>Descansá el día anterior y tomate libre el día después.</li><li>Se puede venir con niños, pero va a haber joda fuerte.</li></ul>
 <div id="app">
 <form id="f" novalidate>
@@ -82,6 +86,7 @@ document.addEventListener('click',e=>{const t=e.target;
   if(t.dataset.q){P.splice(+t.dataset.q,1);pinta();return}
   if(t.id==='mas'){P.push({n:'',a:'',r:['Ninguna'],o:'',m:false});pinta();document.querySelector(`#n${P.length-1}`).focus();return}});
 pinta();
+{const d=$('#looks');$('#verLooks').onclick=()=>d.showModal();$('#cerrarLooks').onclick=()=>d.close();d.addEventListener('click',e=>{if(e.target===d)d.close()})}
 $('#f').addEventListener('submit',async e=>{e.preventDefault();const err=$('#err');err.textContent='';
   const L=P.map(p=>({nombre:p.n.trim().slice(0,60),apellido:p.a.trim().slice(0,60),rest:p.r.filter(r=>r!=='Ninguna'),otra:p.r.includes('Otra')?p.o.trim().slice(0,120):'',menor:!!p.m}));
   const i=L.findIndex(x=>x.nombre.length<2||x.apellido.length<2);if(i>=0)return err.textContent=`Completá nombre y apellido${L.length>1?' del invitado '+(i+1):''}.`;
