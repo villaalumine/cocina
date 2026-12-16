@@ -3303,13 +3303,17 @@ async function prAccion(a,id,b){
   if(a==='prDir'){prCap();S.prForm.dir=id;render(true);return true}
   if(a==='prLibre'){prCap();S.prForm.libres.push({n:'',c:'',u:'u'});render(true);return true}
   if(a==='prCancelar'){S.prForm=null;render(true);return true}
-  if(a==='prGuardar'){prCap();const F=S.prForm;const items=[...Object.entries(F.qty||{}).filter(([k,v])=>num(String(v).replace(',','.'))>0).map(([pid,v])=>{const p=prod(pid);return {pid,nombre:p?.nombre||'',unidad:p?.unidad||'',cant:num(String(v).replace(',','.')),dev:0,...(num(p?.precio)?{costo:num(p.precio)}:{})}}),
+  if(a==='prGuardar'){if(S.prSaving)return true;prCap();const F=S.prForm;const items=[...Object.entries(F.qty||{}).filter(([k,v])=>num(String(v).replace(',','.'))>0).map(([pid,v])=>{const p=prod(pid);return {pid,nombre:p?.nombre||'',unidad:p?.unidad||'',cant:num(String(v).replace(',','.')),dev:0,...(num(p?.precio)?{costo:num(p.precio)}:{})}}),
       ...F.libres.filter(r=>r.n.trim()&&num(String(r.c).replace(',','.'))>0).map(r=>({pid:'',nombre:r.n.trim(),unidad:r.u.trim(),cant:num(String(r.c).replace(',','.')),dev:0}))];
     if(!F.prov&&!String(F.quien||'').trim()){toast('Poné quién '+(F.dir==='in'?'nos prestó.':'recibe el préstamo.'));return true}
     if(!items.length){toast('Cargá al menos un producto con su cantidad.');return true}
     const o={dir:F.dir,local:F.local,prov:F.prov||'',quien:F.prov?'':String(F.quien).trim(),cargo:F.dir==='out'?String(F.cargo||'').trim():'',tel:F.prov?'':String(F.tel||'').trim(),items,nota:String(F.nota||'').trim(),estado:'pend',t:Date.now(),por:S.uid,cierres:[]};
-    await w(()=>addDoc(collection(db,'prestamos'),o));await prStock(o.local,items,o.dir==='in'?1:-1).catch(e=>console.warn(e));
-    S.prForm=null;S.prVer='pend';toast(o.dir==='in'?'Préstamo guardado. Sumó al stock.':'Préstamo guardado. Salió del stock.');render(true);scrollTo(0,0);return true}
+    S.prSaving=true;document.querySelectorAll('[data-act=prGuardar]').forEach(x=>{x.disabled=true;x.textContent='Guardando…'});
+    const ref=doc(collection(db,'prestamos'));
+    try{await setDoc(ref,o)}catch(e){S.prSaving=false;console.error(e);S.note='No se pudo guardar el préstamo: '+errMsg(e);render(true);return true}
+    S.prSaving=false;S.prForm=null;S.prVer='pend';S.prest=[{id:ref.id,...o},...(S.prest||[]).filter(x=>x.id!==ref.id)];S.note='';
+    toast(o.dir==='in'?'Préstamo guardado. Sumó al stock.':'Préstamo guardado. Salió del stock.');render(true);scrollTo(0,0);
+    prStock(o.local,items,o.dir==='in'?1:-1).catch(e=>console.warn('stock préstamo',e));return true}
   if(a==='prDev'){prDevSheet(id);return true}
   if(a==='prPago'){prPagoSheet(id);return true}
   if(a==='prForma'){S.prFormaSel=id;document.querySelectorAll('[data-act=prForma]').forEach(x=>x.classList.toggle('on',x.dataset.id===id));return true}
@@ -4245,7 +4249,7 @@ function subscribe(){
 }
 try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')}catch(e){}
 // Versión de la app: si se publica una nueva, aparece el aviso para actualizar
-const APP_V='2026.12.16x2';
+const APP_V='2026.12.16x3';
 async function chequearVersion(){
   try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const APP_V='([^']+)'/);
     if(m&&m[1]!==APP_V&&!document.querySelector('#nuevaV')){const d=document.createElement('button');d.id='nuevaV';d.dataset.act='recargar';d.innerHTML='✨ Hay una versión nueva de la app · <b>Actualizar</b>';document.body.appendChild(d)}}catch(e){}
