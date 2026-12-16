@@ -467,6 +467,7 @@ function vPedir(){
   return `<button data-act="provBack" style="margin-bottom:12px">‹ Proveedores</button>
   <div class="head"><div><h2>${esc(pvSel?.nombre||'Proveedor')}</h2><p class="sub">${pvSel?.sector?esc(pvSel.sector)+' · ':''}${canSend()?(esApp(pvSel)?'Cargá cantidades. Este proveedor se pide por '+esc(appNom(pvSel))+'.':'Cargá cantidades y mandalo por WhatsApp.'):'Cargá lo que necesitás y mandáselo al '+jefeTxt(loc)+'.'}</p></div></div>
   ${solBanner(loc,d)}
+  ${canPrest()&&pvSel?(()=>{ensurePrest();const L=(S.prest||[]).filter(x=>x.prov===pvSel.id&&prAbierto(x));if(!L.length)return '';const deb=L.filter(x=>x.dir==='in'),nos=L.filter(x=>x.dir==='out');return `<p class="note">🔄 ${deb.length?`<b>Le debemos</b> mercadería prestada: ${esc(deb.map(x=>prItemsTxt(prPend(x))).join(' · '))}. Si la devolvés con este pedido, marcalo en Pedidos → Préstamos.`:''}${nos.length?` <b>Nos debe</b>: ${esc(nos.map(x=>prItemsTxt(prPend(x))).join(' · '))}.`:''}</p>`})():''}
   ${S.local==='todos'?`<p class="note">Estás pidiendo para ${esc(locName(loc))}. Cambiá el local arriba si es para otro.</p>`:''}
   <input type="search" data-buscar placeholder="Buscar producto…" value="${esc(d.buscar||'')}" style="margin-bottom:6px" aria-label="Buscar producto">
   <div class="cols"><section>
@@ -646,7 +647,8 @@ function avisosData(){
   const loc=listLoc(),ps=S.pedidos.filter(inLocal),corte=Date.now()-30*864e5,G=[];
   const sp=solsPend(loc).length,sinEnv=ps.filter(p=>p.estado==='pendiente').length,esp=ps.filter(p=>p.estado==='enviado').length,
     falt=ps.filter(p=>p.recepcion&&p.recepcion.t>corte&&!p.faltaOk&&faltantes(p).length).length;
-  G.push({t:'📦 Pedidos',rows:[['Solicitudes del equipo para pedir',sp,'solicitudes',''],['Pedidos armados sin enviar al proveedor',sinEnv,'pedidos','est:pendiente'],['Pedidos esperando que lleguen',esp,'pedidos','est:enviado'],['Pedidos con faltantes por reclamar',falt,'pedidos','est:diferencias']]});
+  if(canPrest())ensurePrest();const prN=canPrest()?prDeLoc(loc).filter(prAbierto).length:0;
+  G.push({t:'📦 Pedidos',rows:[['Solicitudes del equipo para pedir',sp,'solicitudes',''],['Préstamos de mercadería pendientes',prN,'pedidos','prest:'],['Pedidos armados sin enviar al proveedor',sinEnv,'pedidos','est:pendiente'],['Pedidos esperando que lleguen',esp,'pedidos','est:enviado'],['Pedidos con faltantes por reclamar',falt,'pedidos','est:diferencias']]});
   if(canMant()){ensureMant();const M=mantDe(loc),abiertos=M.filter(x=>x.estado!=='hecho');
     G.push({t:'🔧 Mantenimiento',rows:[['Trabajos urgentes',abiertos.filter(x=>x.urg==='urgente').length,'mant','mant:abiertos'],['Trabajos por hacer',abiertos.filter(x=>x.urg!=='urgente').length,'mant','mant:abiertos'],['Materiales pedidos para aprobar',canComprar()?M.filter(x=>matAct(x)?.estado==='pedido').length:0,'mant','mant:mat'],['Materiales aprobados por comprar',canComprar()?M.filter(x=>matAct(x)?.estado==='aprobado').length:0,'mant','mant:mat']]})}
   if(esAdm()){ensureCartas();ensureRec();const cs=['villa','mara'].filter(l=>loc==='todos'||l===loc).flatMap(l=>(S.cartas?.[l]?.cartas||[]).flatMap(c=>c.secciones.flatMap(x=>x.items.map(it=>[it,l]))));
@@ -3122,7 +3124,7 @@ async function recPDF(conCostos){
   if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:r.nombre});return}catch(e){if(e.name==='AbortError')return}}
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=file.name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);
 }
-const BK_COLS=[['equipo',['equipo']],['pedidos',['pedidos']],['solicitudes',['solicitudes']],['stock',['stock']],['mant',['mant']],['recetas',['recetas']],['cartas',['cartas']],['chat_villa',['chats','villa','msgs']],['chat_mara',['chats','mara','msgs']]];
+const BK_COLS=[['equipo',['equipo']],['pedidos',['pedidos']],['prestamos',['prestamos']],['solicitudes',['solicitudes']],['stock',['stock']],['mant',['mant']],['recetas',['recetas']],['cartas',['cartas']],['chat_villa',['chats','villa','msgs']],['chat_mara',['chats','mara','msgs']]];
 const bkCant=out=>Object.values(out.datos).reduce((a,v)=>a+(Array.isArray(v)?v.length:0),0)+(out.datos.catalogo?.productos?.length||0);
 async function armarCopia(prog){
   const all=async c=>(await getDocs(collection(db,...c))).docs.map(d=>({_id:d.id,...d.data()}));
@@ -3229,14 +3231,99 @@ function pedFiltrados(){
   return S.pedidos.filter(inLocal).filter(p=>(!S.fProv||p.prov===S.fProv)&&(!S.fDia||(S.fDia==='7d'?p.creado>=sem:dayKey(p.creado)===S.fDia))&&(f==='todos'||(f==='abiertos'?['pendiente','enviado'].includes(p.estado):p.estado===f)));
 }
 const EST_OPTS=[['todos','Todos'],['pendiente','Sin enviar'],['enviado','Esperando'],['recibido','Recibidos OK'],['diferencias','Con diferencias']];
+// ===== Préstamos de mercadería (dentro de Pedidos) =====
+// dir 'in': nos prestaron (suma stock, queda pendiente de devolver/pagar) · dir 'out': les prestamos (resta stock, pendiente de que nos devuelvan/paguen)
+const canPrest=()=>canSend();
+let prSub=null;function ensurePrest(){if(prSub||!canPrest())return;prSub=onSnapshot(collection(db,'prestamos'),q=>{S.prest=q.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>b.t-a.t);render()},e=>{console.warn('prestamos',e);S.prest=[]});S.subs.push(()=>{prSub&&prSub();prSub=null})}
+const prPend=x=>(x.items||[]).map((i,k)=>({i,k,f:Math.max(0,num(i.cant)-num(i.dev))})).filter(o=>o.f>0);
+const prAbierto=x=>x.estado!=='cerrado';
+const prDeLoc=loc=>(S.prest||[]).filter(x=>loc==='todos'||x.local===loc);
+const prQuien=x=>x.prov?(prov(x.prov)?.nombre||x.quien||'Proveedor'):(x.quien||'Sin nombre');
+const prTel=x=>String((x.prov?prov(x.prov)?.tel:'')||x.tel||'').replace(/\D/g,'');
+const prItemsTxt=L=>L.map(o=>`${fmtN(o.f??o.i.cant)} ${o.i.unidad||''} ${o.i.nombre}`.replace(/\s+/g,' ').trim()).join(', ');
+const fmtN=n=>String(Math.round(num(n)*100)/100).replace('.',',');
+async function prStock(local,items,signo){const add={};items.forEach(({pid,cant})=>{if(!pid||!num(cant))return;add[pid]=(add[pid]??stockOf(local,pid))+signo*num(cant)});if(Object.keys(add).length)await setDoc(doc(db,'stock',local),{items:add,t:Date.now()},{merge:true})}
+function prCap(){const F=S.prForm;if(!F)return;F.qty=F.qty||{};document.querySelectorAll('[data-prq]').forEach(i=>F.qty[i.dataset.prq]=i.value);
+  F.libres=[...document.querySelectorAll('.pr-lib')].map(r=>({n:r.querySelector('[data-l=n]').value,c:r.querySelector('[data-l=c]').value,u:r.querySelector('[data-l=u]').value}));
+  ['quien','tel','nota'].forEach(k=>{const i=$('#pr_'+k);if(i)F[k]=i.value})}
+function vPrestamos(){ensurePrest();const loc=listLoc(),F=S.prForm;
+  const back=`<button data-act="prVolver" style="margin-bottom:12px">${F?'‹ Préstamos':'‹ Volver a pedidos'}</button>`;
+  if(F){const pvs=provsFor(F.local),ps=F.prov?prods().filter(x=>x.prov===F.prov):[];
+    return back+`<div class="head"><div><h2>${F.dir==='in'?'🔄 Nos prestaron':'🔄 Les prestamos'}</h2><p class="sub">${F.dir==='in'?'Lo que nos prestan suma al stock y queda pendiente hasta que lo devolvamos o lo paguemos.':'Lo que prestamos sale del stock y queda pendiente hasta que nos lo devuelvan o nos paguen.'}</p></div></div>
+    <div class="panel">
+    <div class="chips" style="margin-bottom:10px"><button class="chip ${F.dir==='in'?'on':''}" data-act="prDir" data-id="in">Nos prestaron</button><button class="chip ${F.dir==='out'?'on':''}" data-act="prDir" data-id="out">Les prestamos</button></div>
+    <label>Local<select data-prf="local">${['villa','mara'].map(l=>`<option value="${l}" ${F.local===l?'selected':''}>${esc(locName(l))}</option>`).join('')}</select></label>
+    <label>${F.dir==='in'?'¿Quién nos prestó?':'¿A quién le prestamos?'}<select data-prf="prov"><option value="">Otro (amigo, colega, otro local)</option>${pvs.map(p=>`<option value="${esc(p.id)}" ${F.prov===p.id?'selected':''}>${esc(p.nombre||'Proveedor')}</option>`).join('')}</select></label>
+    ${F.prov?'':`<div class="grid2"><div><label>Nombre</label><input id="pr_quien" value="${esc(F.quien||'')}" placeholder="Ej: Bar de enfrente"></div><div><label>WhatsApp</label><input id="pr_tel" inputmode="tel" value="${esc(F.tel||'')}" placeholder="223…"></div></div>`}
+    <h3 style="margin:14px 0 6px">¿Qué ${F.dir==='in'?'nos prestaron':'prestamos'}?</h3>
+    ${ps.length?`<div class="prodlist">${ps.map(x=>`<div class="li"><span>${esc(x.nombre)} <small class="meta">· ${esc(x.unidad||'')}</small></span><input inputmode="decimal" data-prq="${esc(x.id)}" value="${esc(F.qty?.[x.id]||'')}" placeholder="Cant." style="width:90px;text-align:center" aria-label="Cantidad de ${esc(x.nombre)}"></div>`).join('')}</div>`:''}
+    ${(F.libres||[]).map((r,i)=>`<div class="row pr-lib" style="gap:6px;margin-top:6px"><input data-l="n" value="${esc(r.n)}" placeholder="Producto" style="flex:2"><input data-l="c" inputmode="decimal" value="${esc(r.c)}" placeholder="Cant." style="flex:1;min-width:60px"><input data-l="u" value="${esc(r.u)}" list="unidades" placeholder="Unidad" style="flex:1;min-width:70px"></div>`).join('')}
+    <button class="linkbtn" style="margin-top:8px" data-act="prLibre">+ ${ps.length?'Otro producto que no está en la lista':'Agregar producto'}</button>
+    <label style="margin-top:10px">Nota (opcional)<textarea id="pr_nota" rows="2" placeholder="Ej: lo devolvemos con el próximo pedido">${esc(F.nota||'')}</textarea></label>
+    <div class="row" style="gap:8px;margin-top:12px"><button class="pri" data-act="prGuardar">Guardar préstamo</button><button data-act="prCancelar">Cancelar</button></div></div>`}
+  const V=S.prVer||'pend',L=prDeLoc(loc).filter(x=>V==='pend'?prAbierto(x):!prAbierto(x)),nP=prDeLoc(loc).filter(prAbierto).length;
+  return locChips('fLoc',1)+back+`<div class="head"><div><h2>🔄 Préstamos</h2><p class="sub">Mercadería que nos prestan (o que prestamos) y queda pendiente de devolver o pagar.</p></div></div>
+  <div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:10px"><button class="pri" data-act="prNuevo" data-id="in">+ Nos prestaron</button><button data-act="prNuevo" data-id="out">+ Les prestamos</button></div>
+  <div class="chips" style="margin-bottom:10px"><button class="chip ${V==='pend'?'on':''}" data-act="prVer" data-id="pend">Pendientes (${nP})</button><button class="chip ${V==='cerr'?'on':''}" data-act="prVer" data-id="cerr">Cerrados</button></div>
+  ${L.length?L.map(prCard).join(''):`<p class="empty">${V==='pend'?'No hay préstamos pendientes.':'Todavía no hay préstamos cerrados.'}</p>`}`}
+function prCard(x){const P=prPend(x),dias=Math.floor((Date.now()-x.t)/864e5),inn=x.dir==='in',abierto=prAbierto(x);
+  return `<div class="panel" style="margin-bottom:10px;border-left:4px solid ${abierto?(inn?'#c58a17':'#2f6fd6'):'#1f7a3a'}">
+  <div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline"><b style="font-size:17px">${esc(prQuien(x))}</b><span class="badge ${abierto?'b-pendiente':'b-recibido'}">${abierto?(inn?'Le debemos':'Nos debe'):'Cerrado ✓'}</span></div>
+  <p class="meta" style="margin:2px 0 6px">${inn?'Nos prestó':'Le prestamos'} · ${esc(locName(x.local))} · ${esc(fecha(x.t))}${abierto?` · hace ${dias} día${dias===1?'':'s'}`:''} · cargó ${esc(nameOf(x.por))}</p>
+  <div>${(x.items||[]).map(i=>{const f=Math.max(0,num(i.cant)-num(i.dev));return `<div class="li"><span>${esc(i.nombre)} <small class="meta">· ${esc(i.unidad||'')}</small></span><b>${fmtN(i.cant)}${num(i.dev)||(!abierto&&f)?` <small class="meta">(${num(i.dev)?'devuelto '+fmtN(i.dev):''}${f?(abierto?' · falta '+fmtN(f):(num(i.dev)?' · ':'')+'pagado'):''})</small>`:''}</b></div>`}).join('')}</div>
+  ${x.nota?`<p class="meta" style="margin:6px 0 0">📝 ${esc(x.nota)}</p>`:''}
+  ${(x.cierres||[]).map(c=>`<p class="meta" style="margin:6px 0 0">✓ ${esc(fecha(c.t))} · ${c.tipo==='pago'?`${inn?'Pagamos':'Nos pagaron'} ${money(c.monto)}${c.forma?' ('+esc(c.forma)+')':''}`:`${inn?'Devolvimos':'Nos devolvieron'}: ${esc(c.txt||'')}`} · ${esc(nameOf(c.por))}</p>`).join('')}
+  ${abierto?`<div class="row" style="gap:6px;flex-wrap:wrap;margin-top:10px"><button data-act="prDev" data-id="${x.id}">${inn?'Devolvimos mercadería':'Nos devolvieron'}</button><button data-act="prPago" data-id="${x.id}">${inn?'Lo pagamos':'Nos pagaron'}</button>${prTel(x)?`<a class="btn" href="https://wa.me/${prTel(x)}?text=${encodeURIComponent(`Hola! ${inn?'Te escribimos por la mercadería que nos prestaste':'Te escribimos por la mercadería que te prestamos'} el ${fecha(x.t)}: ${prItemsTxt(P)}.`)}" target="_blank" rel="noopener">WhatsApp</a>`:''}</div>`:''}
+  </div>`}
+function prDevSheet(id){const x=(S.prest||[]).find(y=>y.id===id);if(!x)return;const P=prPend(x),inn=x.dir==='in';
+  $('#sheet').innerHTML=`<div class="sheet" data-act="closeSheet"><div><h3>${inn?'Devolvimos mercadería':'Nos devolvieron'} · ${esc(prQuien(x))}</h3><p class="meta">Poné cuánto se devolvió de cada cosa. Si devuelven todo, dejalo como está.</p>
+  ${P.map(o=>`<div class="li"><span>${esc(o.i.nombre)} <small class="meta">· falta ${fmtN(o.f)} ${esc(o.i.unidad||'')}</small></span><input inputmode="decimal" data-prd="${o.k}" value="${fmtN(o.f)}" style="width:90px;text-align:center"></div>`).join('')}
+  <p class="meta" style="margin-top:8px">${inn?'Se descuenta del stock.':'Vuelve a sumar al stock.'}</p>
+  <div class="rv-sh" style="margin-top:10px"><button class="pri" data-act="prDevOk" data-id="${id}">Guardar</button><button data-act="closeSheet">Cancelar</button></div></div></div>`}
+function prPagoSheet(id){const x=(S.prest||[]).find(y=>y.id===id);if(!x)return;const P=prPend(x),inn=x.dir==='in';
+  $('#sheet').innerHTML=`<div class="sheet" data-act="closeSheet"><div><h3>${inn?'Lo pagamos':'Nos pagaron'} · ${esc(prQuien(x))}</h3><p class="meta">Pendiente: ${esc(prItemsTxt(P))}. Al guardar, el préstamo queda cerrado.</p>
+  <label>Monto<input id="prMonto" inputmode="decimal" data-money placeholder="$"></label>
+  <p class="rv-lbl" style="margin-top:8px">¿Cómo?</p><div class="chips">${MV_FORMAS.map((f,i)=>`<button class="chip ${i===0?'on':''}" data-act="prForma" data-id="${f}">${f}</button>`).join('')}</div>
+  <div class="rv-sh" style="margin-top:12px"><button class="pri" data-act="prPagoOk" data-id="${id}">Guardar pago</button><button data-act="closeSheet">Cancelar</button></div></div></div>`;S.prFormaSel=MV_FORMAS[0]}
+async function prAccion(a,id,b){
+  if(a==='prAbrir'){S.prView=true;S.prForm=null;render(true);scrollTo(0,0);return true}
+  if(a==='prVolver'){if(S.prForm){S.prForm=null}else S.prView=false;render(true);scrollTo(0,0);return true}
+  if(a==='prVer'){S.prVer=id;render(true);return true}
+  if(a==='prNuevo'){const l=listLoc();S.prForm={dir:id,local:l==='todos'?'mara':l,prov:'',qty:{},libres:[]};render(true);scrollTo(0,0);return true}
+  if(a==='prDir'){prCap();S.prForm.dir=id;render(true);return true}
+  if(a==='prLibre'){prCap();S.prForm.libres.push({n:'',c:'',u:'u'});render(true);return true}
+  if(a==='prCancelar'){S.prForm=null;render(true);return true}
+  if(a==='prGuardar'){prCap();const F=S.prForm;const items=[...Object.entries(F.qty||{}).filter(([k,v])=>num(String(v).replace(',','.'))>0).map(([pid,v])=>{const p=prod(pid);return {pid,nombre:p?.nombre||'',unidad:p?.unidad||'',cant:num(String(v).replace(',','.')),dev:0}}),
+      ...F.libres.filter(r=>r.n.trim()&&num(String(r.c).replace(',','.'))>0).map(r=>({pid:'',nombre:r.n.trim(),unidad:r.u.trim(),cant:num(String(r.c).replace(',','.')),dev:0}))];
+    if(!F.prov&&!String(F.quien||'').trim()){toast('Poné quién '+(F.dir==='in'?'nos prestó.':'recibe el préstamo.'));return true}
+    if(!items.length){toast('Cargá al menos un producto con su cantidad.');return true}
+    const o={dir:F.dir,local:F.local,prov:F.prov||'',quien:F.prov?'':String(F.quien).trim(),tel:F.prov?'':String(F.tel||'').trim(),items,nota:String(F.nota||'').trim(),estado:'pend',t:Date.now(),por:S.uid,cierres:[]};
+    await w(()=>addDoc(collection(db,'prestamos'),o));await prStock(o.local,items,o.dir==='in'?1:-1).catch(e=>console.warn(e));
+    S.prForm=null;S.prVer='pend';toast(o.dir==='in'?'Préstamo guardado. Sumó al stock.':'Préstamo guardado. Salió del stock.');render(true);scrollTo(0,0);return true}
+  if(a==='prDev'){prDevSheet(id);return true}
+  if(a==='prPago'){prPagoSheet(id);return true}
+  if(a==='prForma'){S.prFormaSel=id;document.querySelectorAll('[data-act=prForma]').forEach(x=>x.classList.toggle('on',x.dataset.id===id));return true}
+  if(a==='prDevOk'){const x=(S.prest||[]).find(y=>y.id===id);if(!x)return true;const items=x.items.map(i=>({...i})),mov=[],txt=[];
+    document.querySelectorAll('[data-prd]').forEach(inp=>{const k=+inp.dataset.prd,i=items[k],f=Math.max(0,num(i.cant)-num(i.dev)),v=Math.min(f,Math.max(0,num(String(inp.value).replace(',','.'))));if(v>0){i.dev=num(i.dev)+v;mov.push({pid:i.pid,cant:v});txt.push(`${fmtN(v)} ${i.unidad||''} ${i.nombre}`.replace(/\s+/g,' '))}});
+    if(!mov.length){toast('No cargaste ninguna cantidad.');return true}
+    const cerr=items.every(i=>num(i.dev)>=num(i.cant));
+    await w(()=>updateDoc(doc(db,'prestamos',id),{items,estado:cerr?'cerrado':'pend',cierres:[...(x.cierres||[]),{t:Date.now(),por:S.uid,tipo:'dev',txt:txt.join(', ')}]}));
+    await prStock(x.local,mov,x.dir==='in'?-1:1).catch(e=>console.warn(e));$('#sheet').innerHTML='';toast(cerr?'Listo, préstamo cerrado ✓':'Guardado. Queda el resto pendiente.');render(true);return true}
+  if(a==='prPagoOk'){const x=(S.prest||[]).find(y=>y.id===id);if(!x)return true;const m=num(String($('#prMonto')?.value||'').replace(/[^\d,]/g,'').replace(',','.'));if(!m){toast('Poné el monto.');$('#prMonto')?.focus();return true}
+    const forma=S.prFormaSel||'Efectivo',P=prPend(x);
+    await w(()=>updateDoc(doc(db,'prestamos',id),{estado:'cerrado',cierres:[...(x.cierres||[]),{t:Date.now(),por:S.uid,tipo:'pago',monto:m,forma,txt:prItemsTxt(P)}]}));
+    movLog({origen:'prestamo',cat:'pedidos',col:'prestamos',ref:id,local:x.local,nombre:prQuien(x),monto:x.dir==='in'?m:m,forma,comp:false,detalle:`${x.dir==='in'?'Pago de mercadería prestada':'Cobro de mercadería que prestamos'}: ${prItemsTxt(P)}`}).catch(e=>console.warn(e));
+    $('#sheet').innerHTML='';toast('Listo, préstamo cerrado ✓');render(true);return true}
+  return false}
 function vPedidos(){
+  if(S.prView&&canPrest())return vPrestamos();
   const hoy=dayKey(Date.now()),ayer=shiftDay(hoy,-1),f=S.fEstado||'todos',o=S.pOpen;
   const pvIds=[...new Set([...provsFor(listLoc()).map(p=>p.id),...S.pedidos.filter(inLocal).map(p=>p.prov)])];
   const diaTxt=!S.fDia?'Todas':S.fDia==='7d'?'Últimos 7 días':S.fDia===hoy?'Hoy':S.fDia===ayer?'Ayer':(()=>{const [y,m,d]=S.fDia.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString('es-AR',{day:'numeric',month:'short'})})();
   const chip=(act,val,txt,on)=>`<button class="chip ${on?'on':''}" data-act="${act}" data-id="${esc(val)}">${esc(txt)}</button>`;
   const sec=(k,ico,tit,val,body)=>`<div class="acc ${o===k?'open':''}"><button class="acchead" data-act="pOpen" data-id="${k}" aria-expanded="${o===k}"><span>${ico} ${tit}</span><b>${esc(val)}</b><i>${o===k?'▲':'▼'}</i></button>${o===k?`<div class="accbody">${body}</div>`:''}</div>`;
   const ps=pedFiltrados(),ver=S.pVer;
-  return locChips('fLoc',1)+`<div class="head"><div><h2>Pedidos</h2><p class="sub">Elegí la fecha, el proveedor o el estado para ver los pedidos.</p></div></div>
+  return locChips('fLoc',1)+`<div class="head"><div><h2>Pedidos</h2><p class="sub">Elegí la fecha, el proveedor o el estado para ver los pedidos.</p></div>${canPrest()?(()=>{ensurePrest();const n=prDeLoc(listLoc()).filter(prAbierto).length;return `<button data-act="prAbrir">🔄 Préstamos${n?` <b class="badge b-pendiente">${n}</b>`:''}</button>`})():''}</div>
   <div class="accs">
   ${sec('fecha','📅','Fecha',diaTxt,`<div class="chips">${chip('fSet','dia:'+hoy,'Hoy',S.fDia===hoy)}${chip('fSet','dia:'+ayer,'Ayer',S.fDia===ayer)}${chip('fSet','dia:7d','Últimos 7 días',S.fDia==='7d')}${chip('fSet','dia:','Todas',!S.fDia)}</div><label style="margin-top:10px">Otro día</label><input type="date" data-fdia value="${S.fDia&&S.fDia!=='7d'?S.fDia:''}" max="${hoy}" aria-label="Otro día">`)}
   ${sec('prov','🏪','Proveedor',S.fProv?(prov(S.fProv)?.nombre||'Proveedor'):'Todos',`<div class="chips">${chip('fSet','prov:','Todos',!S.fProv)}${pvIds.map(id=>chip('fSet','prov:'+id,prov(id)?.nombre||'Proveedor borrado',S.fProv===id)).join('')}</div>`)}
@@ -3743,7 +3830,7 @@ function abrirWA(u){marcarVolver();
 document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[href^="https://wa.me/"]');if(!a)return;e.preventDefault();abrirWA(a.href)},true);
 // Doble toque: el mismo botón tocado dos veces seguidas cuenta una sola vez (así nada se guarda dos veces).
 // Los botones de sumar/restar (+ / −) y de agregar renglones sí se pueden tocar seguido.
-const TOQUE_LIBRE=/^(rvFil|pePgF|peFechaR|peDiasF|rvLlego|rvIng|rvFpForma|rvFpDel|rvFpAdd|rvMC|rvDiet|gcPers|cajaSocQ|cajaDia|mpZoom|mpTam|mpAdd|addExtra|addPr|addPv|cItem|cSeccion|cajaLstAdd|evAdicAdd|peItAdd|peItDel|recAddIng|recRtoAdd|recRtoDel|mencionar|closeSheet|gcObsAdd|peObsAdd|sdAdd)$/;
+const TOQUE_LIBRE=/^(prForma|prLibre|prDir|prVer|rvFil|pePgF|peFechaR|peDiasF|rvLlego|rvIng|rvFpForma|rvFpDel|rvFpAdd|rvMC|rvDiet|gcPers|cajaSocQ|cajaDia|mpZoom|mpTam|mpAdd|addExtra|addPr|addPv|cItem|cSeccion|cajaLstAdd|evAdicAdd|peItAdd|peItDel|recAddIng|recRtoAdd|recRtoDel|mencionar|closeSheet|gcObsAdd|peObsAdd|sdAdd)$/;
 let ultToque={k:'',t:0};
 document.addEventListener('click',e=>{const b0=e.target.closest&&e.target.closest('[data-act]');if(b0&&/^rh[A-Z]/.test(b0.dataset.act)){e.preventDefault?.();rhAccion(b0.dataset.act,b0,b0.dataset.id).catch(er=>{console.error(er);alert(er.message||errMsg(er))});}});
 document.addEventListener('click',e=>{const b0=e.target.closest&&e.target.closest('[data-act]');if(b0&&/^cu4[A-Z]/.test(b0.dataset.act)){if(b0.dataset.act!=='cu4Env')e.preventDefault?.();cuAccion(b0.dataset.act,b0,b0.dataset.id).catch(er=>{console.error(er);alert(er.message||errMsg(er))});}});
@@ -3782,6 +3869,7 @@ document.addEventListener('click',e=>{
     $('#sheet').innerHTML='';S.pedir={prov:null,qty:{},unit:{},extra:[],nota:''};render(true);scrollTo(0,0);return}
   if(a==='pOpen'){S.pOpen=S.pOpen===id?null:id;render(true);return}
   if(a==='fSet'){const [k,v]=id.split(/:(.*)/s);if(k==='dia')S.fDia=v;if(k==='prov')S.fProv=v;if(k==='est')S.fEstado=v||'todos';S.pVer=true;S.pOpen=null;render(true);return}
+  if(/^pr(Abrir|Cancelar|Dev|DevOk|Dir|Forma|Guardar|Libre|Nuevo|Pago|PagoOk|Ver|Volver)$/.test(a)){prAccion(a,id,b).catch(e=>console.warn(e));return}
   if(a==='fClear'){S.fDia='';S.fProv='';S.fEstado='todos';render(true);return}
   if(a==='chat'){location.hash='chat';return}
   if(a==='faltaOk'){faltaOk(id,'llego');return}
@@ -3817,7 +3905,7 @@ document.addEventListener('click',e=>{
   if(a==='recSinFoto'){S.recDraft.foto='';render(true);return}
   if(a==='recBorrar'){$('#sheet').innerHTML=`<div class="sheet"><div><h3>¿Borrar esta receta?</h3><div class="row" style="margin-top:14px"><button class="del" style="flex:1" data-act="recBorrarOk">Sí, borrar</button><button style="flex:1" data-act="closeSheet">Cancelar</button></div></div></div>`;return}
   if(a==='recBorrarOk'){$('#sheet').innerHTML='';const rid0=S.recOpen;S.recOpen=null;S.recEdit=false;S.recDraft=null;deleteDoc(doc(db,'recetas',rid0)).then(()=>toast('Receta borrada.')).catch(e=>{S.note=errMsg(e)});render(true);return}
-  if(a==='irA'){const f=b.dataset.f||'';if(f.startsWith('est:')){S.fEstado=f.slice(4);S.fProv='';S.fDia='';S.pVer=true;S.pOpen=null}if(f.startsWith('mant:'))S.fMant=f.slice(5);if(f.startsWith('pe:')){S.peF=f.slice(3);S.peElegir=false}location.hash=id;return}
+  if(a==='irA'){const f=b.dataset.f||'';if(f.startsWith('est:')){S.fEstado=f.slice(4);S.fProv='';S.fDia='';S.pVer=true;S.pOpen=null}if(f.startsWith('mant:'))S.fMant=f.slice(5);if(f.startsWith('prest:')){S.prView=true;S.prForm=null;S.prVer='pend'}if(f.startsWith('pe:')){S.peF=f.slice(3);S.peElegir=false}location.hash=id;return}
   if(a==='cajaLoc'){S.cajaLoc=id;S.cajaF=null;S.cajaD=null;S.chicaOn=false;render(true);scrollTo(0,0);return}
   if(a==='cajaAtras'){if(S.soc){S.soc=null}else if(S.cajaD){S.cajaD=null}else S.cajaLoc=null;render(true);scrollTo(0,0);return}
   if(/^caja[A-Z]/.test(a)){cajaAccion(a,b,id).catch(er=>{console.error(er);S.note=errMsg(er);render(true)});return}
@@ -3998,6 +4086,7 @@ document.addEventListener('change',e=>{
   if(e.target.matches?.('[data-gcfil]')){S.gcF=e.target.value;e.target.blur();render(true);return}
   if(e.target.dataset?.gc&&S.gcD){const k=e.target.dataset.gc;S.gcD[k]=e.target.value;if(k==='fecha'&&e.target.value)S.gcD.vence=shiftDay(e.target.value,30);if(k==='fecha'||k==='vence')render(true);return}
   if(e.target.matches?.('[data-pefil]')){S.peF=e.target.value;e.target.blur();render(true);return}
+  if(e.target.dataset?.prf&&S.prForm){prCap();S.prForm[e.target.dataset.prf]=e.target.value;if(e.target.dataset.prf==='local')S.prForm.prov='';render(true);return}
   if(e.target.dataset?.rvdrvx){const k=e.target.dataset.rvdrvx,f=e.target.dataset.f,v=e.target.value;const M={...(S.evDrvX||{})};M[k]={...(M[k]||{}),[f]:v};S.evDrvX=M;setDoc(doc(db,'reservas','_evDrvX'),{M,editado:Date.now(),editadoPor:S.uid}).then(()=>{toast(v?(f==='menuTipo'?'Menú: ':'Finger food: ')+v:'Quitado.');render(true)}).catch(er=>{S.note=errMsg(er);render(true)});return}
   if(e.target.dataset?.rvevmenu){const id=e.target.dataset.rvevmenu,v=e.target.value;const r=(S.res||[]).find(x=>x.id===id);if(r){r.menuTipo=v;mvCambio({cat:rvCat(r),col:'reservas',ref:id,local:r.local,nombre:r.cliente||r.titulo||'Evento',detalle:`Menú del evento: ${v||'sin menú'}`})}updateDoc(doc(db,'reservas',id),{menuTipo:v,editado:Date.now(),editadoPor:S.uid}).then(()=>{toast(v?'Menú: '+v:'Menú quitado.');render(true)}).catch(er=>{S.note=errMsg(er);render(true)});return}
   if(e.target.dataset?.rvfing){const id=e.target.dataset.rvfing,v=e.target.value;{const r=(S.res||[]).find(x=>x.id===id);if(r){r.fingerTipo=v;mvCambio({cat:rvCat(r),col:'reservas',ref:id,local:r.local,nombre:r.nombre,detalle:`Finger food: ${v||'sin definir'}`})}}updateDoc(doc(db,'reservas',id),{fingerTipo:v,editado:Date.now(),editadoPor:S.uid}).then(()=>toast(v?'Finger food: '+v:'Tipo de finger quitado.')).catch(er=>{S.note=errMsg(er);render(true)});return}
