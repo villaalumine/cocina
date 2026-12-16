@@ -1663,7 +1663,7 @@ const canMovs=()=>S.owner||['Encargado/a','Recepción','Portera'].includes(me()?
 // Encargados: reservas y eventos · Recepción y portera: solo reservas (para ver, sin revisar)
 const mvEnc=()=>!S.owner&&['Encargado/a','Recepción','Portera'].includes(me()?.rol),mvCatsLim=()=>me()?.rol==='Encargado/a'?['resmara','resvilla','anio','eventos']:['resmara','resvilla','anio'];
 // Administración: de las reservas (Mara, Aluminé, Año Nuevo, mesas boliche) solo ve lo económico; los cambios operativos (mesa, personas, etc.) no. Encargados: solo reservas y eventos, para ver.
-const mvVisible=m=>{if(mvEnc())return mvCatsLim().includes(mvCatDe(m));if(S.owner&&S.uid!==S.ownerUid&&esAdm()&&m.tipoMov==='cambio'&&['resmara','resvilla','anio'].includes(mvCatDe(m)))return false;return true}; // dueño y Administración
+const mvVisible=m=>{if(mvEnc())return mvCatsLim().includes(mvCatDe(m));if(S.owner&&S.uid!==S.ownerUid&&!me()?.total&&esAdm()&&m.tipoMov==='cambio'&&['resmara','resvilla','anio'].includes(mvCatDe(m)))return false;return true}; // dueño y Administración
 const MV_FORMAS=['Efectivo','Transferencia','Débito','Crédito'];
 // Todo lo que les llega a las administrativas también le llega al dueño
 const adminUids=()=>Object.entries(S.equipo||{}).filter(([u,m])=>m.activo!==false&&m.rol==='Administración').map(([u])=>u);
