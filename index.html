@@ -153,7 +153,7 @@ nav.tabs a.on{opacity:1}body{padding-bottom:24px}nav.tabs{display:none!important
 @media(max-width:420px){nav.tabs a{font-size:16.5px;letter-spacing:-.01em}}@media(max-width:480px){nav.tabs{gap:2px}nav.tabs a{font-size:14.5px;padding:8px 1px}}
 @media(min-width:900px){body{padding-bottom:0}nav.tabs{gap:8px;padding:10px max(4vw,14px)}nav.tabs a{font-size:22px;min-height:54px;padding:10px 24px}}
 body[data-sec=villa] nav.tabs a.on{background:#f93604;color:#fff}body[data-sec=mara] nav.tabs a.on{background:#1d1712;color:#e9d9c4}
-.cc-tag{display:block;margin-top:3px;padding:3px 8px;border-radius:8px;background:#eef3fb;color:#1d4f9c;font-weight:600;font-size:13px}.cc-ban{background:#eef3fb;border:1px solid #c9d9f2;color:#1d3f75;border-radius:12px;padding:10px 12px;margin:0 0 10px}.cc-row{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:6px 0;border-top:1px solid var(--line)}.cc-row span{flex:1 1 50%}.cc-row input{flex:1 1 50%;margin:0}.prov-dual{display:flex;flex-direction:column;gap:6px}.prov-dual .provbtn{flex:1}.prov-sc{border-radius:12px;font-weight:600;padding:10px 14px;background:#eef7ef;border:1px solid #bfe0c5;color:#1f7a3a;text-align:left}.provgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:12px}
+.cc-tag{display:block;margin-top:3px;padding:3px 8px;border-radius:8px;background:#eef3fb;color:#1d4f9c;font-weight:600;font-size:13px}.cc-ban{background:#eef3fb;border:1px solid #c9d9f2;color:#1d3f75;border-radius:12px;padding:10px 12px;margin:0 0 10px}.cc-row{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:6px 0;border-top:1px solid var(--line)}.cc-row span{flex:1 1 50%}.cc-row input{flex:1 1 50%;margin:0}.rec-bon{display:block;grid-column:1/-1;font-size:14px;color:#1d4f9c;font-weight:600;margin-top:4px}.prov-dual{display:flex;flex-direction:column;gap:6px}.prov-dual .provbtn{flex:1}.prov-sc{border-radius:12px;font-weight:600;padding:10px 14px;background:#eef7ef;border:1px solid #bfe0c5;color:#1f7a3a;text-align:left}.provgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:12px}
 .provbtn{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;min-height:96px;padding:16px 18px;border-radius:16px;background:var(--card);border:1px solid var(--line);font-weight:400}
 .provbtn small{color:var(--mute);font-size:13px;text-transform:none}.provbtn b{font:700 24px "Barlow Condensed",sans-serif}.provbtn span{color:var(--mute);font-size:14px}
 body[data-sec=villa] .provbtn{border-left:6px solid #f93604}body[data-sec=mara] .provbtn{border-left:6px solid #a17a57}
@@ -322,7 +322,7 @@ const inLocal=p=>uni()?(!S.fLoc||S.fLoc==='todos'||p.local===S.fLoc):p.local===w
 
 const holaProv=p=>{const n=String(prov(p.prov)?.nombre||'').trim();return `Hola${n?' '+n:''}! Te escribo de ${locName(p.local)}.`};
 function msgText(p){
-  const L=[`*Pedido ${locName(p.local)}* · ${fecha(p.creado)}`,holaProv(p)+' Te paso el pedido:',...p.items.map(i=>`• ${fmt(i.cant)} ${uFull(i.unidad,i.cant)} ${i.nombre}`)];
+  const L=[`*Pedido ${locName(p.local)}* · ${fecha(p.creado)}`,holaProv(p)+' Te paso el pedido:',...p.items.map(i=>`• ${fmt(i.cant)} ${uFull(i.unidad,i.cant)} ${i.nombre}${i.bonif?` (+${fmt(i.bonif)} sin cargo por acuerdo)`:''}`)];
   if(p.nota)L.push('','Nota: '+p.nota);
   L.push('','Gracias! '+nameOf(p.por));return L.join('\n');
 }
@@ -418,7 +418,7 @@ const PAGOS=[['','Sin indicar'],['apagar','A pagar'],['pagado','Pagado'],['ctact
 function recDraft(p){
   const r=p.recepcion||{},ver=`${r.t||0}-${r.editado||0}-${p.mods?.length||0}-${p.items.length}`;
   if(S.rec[p.id]&&S.rec[p.id]._v===ver)return S.rec[p.id];
-  return S.rec[p.id]={_v:ver,items:p.items.map((i,k)=>{const x=r.items?.[k]||{};return {rec:x.rec??i.cant,rem:x.rem??'',cal:x.cal||'bien',nota:x.nota||'',rto:x.rto||0}}),remitos:(r.remitos||[{nro:r.nro||'',monto:r.monto||''}]).map(x=>({nro:x.nro||'',monto:x.monto||''})),monto:r.monto||'',nota:r.nota||'',nro:r.nro||'',pago:r.pago||'',entrego:r.entrego||'',temp:r.temp||''};
+  return S.rec[p.id]={_v:ver,items:p.items.map((i,k)=>{const x=r.items?.[k]||{};return {rec:x.rec??i.cant,rem:x.rem??'',cal:x.cal||'bien',nota:x.nota||'',rto:x.rto||0,...(i.bonif?{bon:x.bon??i.bonif}:{})}}),remitos:(r.remitos||[{nro:r.nro||'',monto:r.monto||''}]).map(x=>({nro:x.nro||'',monto:x.monto||''})),monto:r.monto||'',nota:r.nota||'',nro:r.nro||'',pago:r.pago||'',entrego:r.entrego||'',temp:r.temp||''};
 }
 function stLabel2(i,x){const d=num(x.rec)-num(i.cant),parts=[d===0?'Llegó justo':d<0?`Faltó ${fmt(-d)} ${i.unidad}`:`Sobró ${fmt(d)} ${i.unidad}`];if(String(x.rem).trim()!==''&&num(x.rem)!==num(x.rec))parts.push(`remito dice ${fmt(num(x.rem))}`);return parts.join(' · ')}
 const stOk=(i,x)=>num(x.rec)===num(i.cant)&&(String(x.rem).trim()===''||num(x.rem)===num(x.rec));
@@ -442,7 +442,7 @@ function vRec(p){
   <input inputmode="decimal" aria-label="Según remito ${esc(i.nombre)}" data-rrem="${k}" value="${esc(x.rem)}" placeholder="–">
   <input inputmode="decimal" aria-label="Llegó ${esc(i.nombre)}" data-rec="${k}" value="${esc(x.rec)}">
   <select data-cal="${k}" aria-label="Calidad">${['bien','regular','mal'].map(c=>`<option ${x.cal===c?'selected':''} value="${c}">Calidad ${c}</option>`).join('')}</select>
-  <input placeholder="Comentario (opcional)" data-rnota="${k}" value="${esc(x.nota)}">
+  <input placeholder="Comentario (opcional)" data-rnota="${k}" value="${esc(x.nota)}">${i.bonif?`<label class="rec-bon">Sin cargo por acuerdo (tenían que venir ${fmt(num(i.bonif))}): llegaron <input inputmode="decimal" data-rbon="${k}" value="${esc(x.bon??i.bonif)}" style="width:80px;display:inline-block"></label>`:''}
   ${d.remitos.length>1?`<select data-rto="${k}" aria-label="En qué remito vino ${esc(i.nombre)}" class="rto-sel">${d.remitos.map((r,j)=>`<option value="${j}" ${num(x.rto)===j?'selected':''}>📄 Vino en: Remito ${j+1}${r.nro?' · N° '+esc(r.nro):''}</option>`).join('')}</select>`:''}</div>`}).join('')}
   <div class="rto-box"><p class="rv-lbl" style="margin-top:14px">${d.remitos.length>1?'Remitos / facturas':'Remito / factura'}</p>
   ${d.remitos.map((r,j)=>`<div class="rto-row">${d.remitos.length>1?`<b class="rto-n">${j+1}</b>`:''}<div><label for="nr-${p.id}-${j}">N° de remito / factura</label><input id="nr-${p.id}-${j}" data-rtoj="${j}" data-rtof="nro" value="${esc(r.nro)}"></div>
@@ -468,7 +468,7 @@ function vPedir(){
   return `<button data-act="provBack" style="margin-bottom:12px">‹ Proveedores</button>
   <div class="head"><div><h2>${esc(pvSel?.nombre||'Proveedor')}</h2><p class="sub">${pvSel?.sector?esc(pvSel.sector)+' · ':''}${canSend()?(esApp(pvSel)?'Cargá cantidades. Este proveedor se pide por '+esc(appNom(pvSel))+'.':'Cargá cantidades y mandalo por WhatsApp.'):'Cargá lo que necesitás y mandáselo al '+jefeTxt(loc)+'.'}</p></div></div>
   ${pvSel?.sinCargo&&canSend()?`<div class="chips" style="margin:-4px 0 10px"><button class="chip ${d.modo!=='sc'?'on':''}" data-act="pedModo" data-id="alta">Alta</button><button class="chip ${d.modo==='sc'?'on':''}" data-act="pedModo" data-id="sc">Sin cargo</button></div>${d.modo==='sc'?`<p class="note">🎁 <b>Mercadería sin cargo</b>: cargá lo que mandó el proveedor y elegí la condición. Va a <b>precio $0</b>, suma al stock y no se le manda nada al proveedor.</p>`:''}`:''}
-  ${pvSel&&(condDe('pv:'+pvSel.id)||list.some(x=>condDe(x.id)))?`<p class="cc-ban">Estás pidiendo a <b>${esc(pvSel.nombre)}</b>: acordate de las condiciones de compra.${condDe('pv:'+pvSel.id)?` <b>${esc(condDe('pv:'+pvSel.id))}</b>.`:''}${list.some(x=>condDe(x.id))?' Las de cada artículo están debajo de su nombre.':''}</p>`:''}
+  ${pvSel&&(condDe('pv:'+pvSel.id)||list.some(x=>condObj(x.id)))?`<p class="cc-ban">Estás pidiendo a <b>${esc(pvSel.nombre)}</b>: acordate de las condiciones de compra.${condDe('pv:'+pvSel.id)?` <b>${esc(condDe('pv:'+pvSel.id))}</b>.`:''}${list.some(x=>condObj(x.id))?' Las de cada artículo están debajo de su nombre.':''}</p>`:''}
   ${solBanner(loc,d)}
   ${canPrest()&&pvSel?(()=>{ensurePrest();const L=(S.prest||[]).filter(x=>x.prov===pvSel.id&&prAbierto(x));if(!L.length)return '';const deb=L.filter(x=>x.dir==='in'),nos=L.filter(x=>x.dir==='out');return `<p class="note">🔄 ${deb.length?`<b>Le debemos</b> mercadería prestada: ${esc(deb.map(x=>prItemsTxt(prPend(x))).join(' · '))}. Si la devolvés con este pedido, marcalo en Pedidos → Préstamos.`:''}${nos.length?` <b>Nos debe</b>: ${esc(nos.map(x=>prItemsTxt(prPend(x))).join(' · '))}.`:''}</p>`})():''}
   ${S.local==='todos'?`<p class="note">Estás pidiendo para ${esc(locName(loc))}. Cambiá el local arriba si es para otro.</p>`:''}
@@ -478,7 +478,7 @@ function vPedir(){
   <div>${(()=>{const q=(d.buscar||'').trim().toLowerCase();let last=null;
     const vis=list.filter(p=>!q||p.nombre.toLowerCase().includes(q)||num(d.qty[p.id])>0);
     return vis.map(p=>{const st=stockOf(loc,p.id),mn=minOf(p,loc),low=mn>0&&st<mn;const h=p.cat&&p.cat!==last?`<h4 class="rubro">${esc(p.cat)}</h4>`:'';last=p.cat||last;
-    return `${h}<div class="pitem ${low?'low':''}" data-n="${esc(p.nombre.toLowerCase())}"><div>${esc(p.nombre)}<small>Hay ${fmt(st)} ${esc(p.unidad)}${mn?` · mínimo ${fmt(mn)}`:''}${p.precio&&d.modo!=='sc'?` · ${money(p.precio)}/${esc(p.unidad)}`:''}${p.info?` · ${esc(infoTxt(p,1))}`:''}</small>${yaPidieron(loc,p.id,d)}${condDe(p.id)?`<small class="cc-tag">Acuerdo: ${esc(condDe(p.id))}</small>`:''}</div>
+    return `${h}<div class="pitem ${low?'low':''}" data-n="${esc(p.nombre.toLowerCase())}"><div>${esc(p.nombre)}<small>Hay ${fmt(st)} ${esc(p.unidad)}${mn?` · mínimo ${fmt(mn)}`:''}${p.precio&&d.modo!=='sc'?` · ${money(p.precio)}/${esc(p.unidad)}`:''}${p.info?` · ${esc(infoTxt(p,1))}`:''}</small>${yaPidieron(loc,p.id,d)}${condObj(p.id)?`<small class="cc-tag" data-ccp="${p.id}">${esc(ccMsg(p,d.qty[p.id]))}</small>`:''}</div>
   <div class="qbox"><input inputmode="decimal" aria-label="Cantidad ${esc(p.nombre)}" data-q="${p.id}" value="${esc(d.qty[p.id]||'')}" placeholder="0"><select class="usel" data-u="${p.id}" aria-label="Unidad ${esc(p.nombre)}">${(loc==='mara'?unidadesDe(loc):[...new Set([p.unidad,d.unit?.[p.id],...UNIDADES].filter(Boolean))]).map(u=>`<option value="${esc(u)}" ${nu(loc,d.unit?.[p.id]||p.unidad)===u?'selected':''}>${esc(uTxt(u))}</option>`).join('')}</select></div></div>`}).join('')||(q?'<p class="empty">No hay productos con ese nombre.</p>':'<p class="empty">Este proveedor no tiene productos cargados.</p>')})()}</div>
   <h3 style="margin:22px 0 8px;font-size:19px">Algo que no está en la lista</h3>
   ${d.extra.map((x,k)=>`<div class="row" style="margin-bottom:8px"><input style="flex:3 1 150px" placeholder="Producto" data-xn="${k}" value="${esc(x.n)}"><input style="flex:1 1 70px" inputmode="decimal" placeholder="Cant." data-xq="${k}" value="${esc(x.q)}"><select style="flex:1 1 84px" data-xu="${k}" aria-label="Unidad">${(loc==='mara'?unidadesDe(loc):[...new Set([x.u||'kg',...UNIDADES])]).map(u=>`<option value="${u}" ${nu(loc,x.u||(loc==='mara'?'botella':'kg'))===u?'selected':''}>${uTxt(u)}</option>`).join('')}</select></div>`).join('')}
@@ -3225,7 +3225,7 @@ async function recGuardar(){
     S.recEdit=false;S.recDraft=null;toast('Receta guardada.');render(true)}catch(e){S.note=errMsg(e);render(true)}
 }
 function pedidoItems(){const d=S.pedir;
-  return [...prods().filter(p=>p.prov===d.prov&&num(d.qty[p.id])>0).map(p=>{const u=nu(pedLoc(),d.unit?.[p.id]||p.unidad);return {pid:p.id,nombre:p.nombre,unidad:u,cant:num(d.qty[p.id]),...(p.precio&&u===nu(pedLoc(),p.unidad)?{precio:p.precio}:{})}}),
+  return [...prods().filter(p=>p.prov===d.prov&&num(d.qty[p.id])>0).map(p=>{const u=nu(pedLoc(),d.unit?.[p.id]||p.unidad);const mu=u===nu(pedLoc(),p.unidad),r=mu&&d.modo!=='sc'?ccCalc(p,d.qty[p.id]):{};return {pid:p.id,nombre:p.nombre,unidad:u,cant:num(d.qty[p.id]),...(p.precio&&mu?{precio:r.precio!=null&&r.ok&&r.c?.tipo!=='bonif'?r.precio:p.precio}:(r.ok&&r.c?.tipo==='precio'?{precio:r.precio}:{})),...(r.ok&&r.c&&r.c.tipo!=='otro'?{acuerdo:ccTxt(r.c)}:{}),...(r.bonif?{bonif:r.bonif}:{})}}),
     ...d.extra.filter(x=>x.n.trim()&&num(x.q)>0).map(x=>({pid:null,nombre:x.n.trim(),unidad:nu(pedLoc(),x.u.trim()||'u'),cant:num(x.q)}))]}
 function countPedido(){const its=pedidoItems(),n=its.length,tot=its.reduce((a,i)=>a+(i.precio||0)*i.cant,0);return n?`${n} producto${n>1?'s':''} en el pedido${tot?` · estimado ${money(tot)} según lista`:''}`:'Todavía no cargaste cantidades'}
 
@@ -3592,17 +3592,44 @@ function vStock(){
 // ===== Condición de compra: acuerdos por artículo y por proveedor (ej. Coca-Cola 1+1). Se ven como recordatorio al pedir =====
 let ccSub=null;function ensureCond(){if(ccSub)return;ccSub=onSnapshot(doc(db,'cfg','condiciones'),d=>{S.cond=d.exists()?(d.data().M||{}):{};render()},e=>{console.warn('condiciones',e);S.cond={}});S.subs.push(()=>{ccSub&&ccSub();ccSub=null})}
 const condDe=k=>{ensureCond();return String(S.cond?.[k]?.x||'').trim()};
+// Acuerdo estructurado: tipo 'desc' (v=%), 'bonif' (bx compro → by sin cargo), 'precio' (v=$ por unidad), 'otro' (solo texto x). min = desde cuántas unidades. hasta = vigente hasta (YYYY-MM-DD).
+const CC_TIPOS=[['desc','Descuento %'],['bonif','Compro X, me dan Y'],['precio','Precio especial'],['otro','Otro (solo texto)']];
+const condObj=k=>{ensureCond();const c=S.cond?.[k];if(!c)return null;const tipo=c.tipo||(String(c.x||'').trim()?'otro':'');if(!tipo)return null;if(c.hasta&&String(c.hasta)<dayKey(Date.now()))return null;return {...c,tipo}};
+const ccTxt=c=>{if(!c)return '';const m=num(c.min)>1?` comprando ${fmt(num(c.min))} o más`:'',h=c.hasta?` (hasta ${String(c.hasta).split('-').reverse().slice(0,2).join('/')})`:'',x=String(c.x||'').trim();
+  const b=c.tipo==='desc'?`${fmt(num(c.v))}% de descuento${m}`:c.tipo==='bonif'?`${fmt(num(c.bx)||1)}+${fmt(num(c.by)||1)}: cada ${fmt(num(c.bx)||1)} te dan ${fmt(num(c.by)||1)} sin cargo`:c.tipo==='precio'?`precio especial ${money(num(c.v))}${m}`:'';
+  return [b,x].filter(Boolean).join(' · ')+h};
+// precio y unidades sin cargo según la cantidad pedida
+const ccCalc=(p,cant)=>{const c=condObj(p.id);cant=num(cant);if(!c||!cant)return {c};const okMin=cant>=Math.max(1,num(c.min)||1);
+  if(c.tipo==='desc'&&okMin&&num(c.v)>0)return {c,precio:p.precio?Math.round(num(p.precio)*(1-num(c.v)/100)):null,ok:true};
+  if(c.tipo==='precio'&&okMin&&num(c.v)>0)return {c,precio:num(c.v),ok:true};
+  if(c.tipo==='bonif'){const bx=num(c.bx)||1,by=num(c.by)||1,bon=Math.floor(cant/bx)*by;return {c,bonif:bon,ok:bon>0,falta:bon?0:bx-cant}}
+  return {c,ok:c.tipo==='otro',falta:okMin?0:Math.max(1,num(c.min))-cant}};
+const ccMsg=(p,cant)=>{const r=ccCalc(p,cant),c=r.c;if(!c)return '';if(!num(cant))return 'Acuerdo: '+ccTxt(c);
+  if(c.tipo==='bonif')return r.bonif?`Te corresponden ${fmt(r.bonif)} ${p.unidad||''} sin cargo (${ccTxt(c).split(':')[0]})`:`Pidiendo ${fmt(num(c.bx)||1)} te dan ${fmt(num(c.by)||1)} sin cargo`;
+  if(c.tipo==='desc'||c.tipo==='precio'){if(!r.ok)return `Pidiendo ${fmt(num(c.min))} o más tenés ${c.tipo==='desc'?fmt(num(c.v))+'% de descuento':'precio especial '+money(num(c.v))}`;return p.precio&&r.precio!=null?`Con el acuerdo: ${money(num(p.precio))} → ${money(r.precio)} por ${p.unidad||'unidad'}`:'Acuerdo aplicado: '+ccTxt(c)}
+  return 'Acuerdo: '+ccTxt(c)};
+function ccSheet(k){const p=k.startsWith('pv:')?null:prod(k),c=S.cond?.[k]||{},tipo=S.ccTipo||c.tipo||(String(c.x||'').trim()?'otro':'desc');
+  $('#sheet').innerHTML=`<div class="sheet" data-act="closeSheet"><div><h3>Acuerdo · ${esc(p?p.nombre:(prov(k.slice(3))?.nombre||'Proveedor'))}</h3>${p?`<p class="meta">${esc(prov(p.prov)?.nombre||'')}${p.precio?' · precio de lista '+money(p.precio)+' por '+esc(p.unidad||''):''}</p>`:''}
+  <div class="chips" style="margin:6px 0 10px">${CC_TIPOS.map(([t,n])=>`<button class="chip ${tipo===t?'on':''}" data-act="ccTipo" data-id="${t}" data-k="${esc(k)}">${n}</button>`).join('')}</div>
+  ${tipo==='desc'?`<label>Descuento (%)<input id="ccV" inputmode="decimal" value="${esc(c.tipo==='desc'?c.v??'':'')}" placeholder="Ej: 15"></label>`:''}
+  ${tipo==='precio'?`<label>Precio especial por ${esc(p?.unidad||'unidad')}<input id="ccV" inputmode="decimal" value="${esc(c.tipo==='precio'?c.v??'':'')}" placeholder="Ej: 9500"></label>`:''}
+  ${tipo==='bonif'?`<div class="grid2"><div><label>Compro</label><input id="ccBx" inputmode="decimal" value="${esc(c.bx??'1')}"></div><div><label>Me dan sin cargo</label><input id="ccBy" inputmode="decimal" value="${esc(c.by??'1')}"></div></div>`:''}
+  ${tipo==='desc'||tipo==='precio'?`<label>Desde cuántas unidades (opcional)<input id="ccMin" inputmode="decimal" value="${esc(c.min??'')}" placeholder="Ej: 2"></label>`:''}
+  <label>Válido hasta (opcional)<input id="ccHasta" type="date" value="${esc(c.hasta||'')}"></label>
+  <label>${tipo==='otro'?'Acuerdo':'Nota (opcional)'}<input id="ccX" value="${esc(c.x||'')}" placeholder="${tipo==='otro'?'Ej: pago a 30 días':'Ej: solo pagando contado'}"></label>
+  <div class="rv-sh" style="margin-top:12px"><button class="pri" data-act="ccOk" data-k="${esc(k)}" data-t="${tipo}">Guardar</button>${S.cond?.[k]?`<button data-act="ccDel" data-k="${esc(k)}" style="color:#b42318">Quitar acuerdo</button>`:''}<button data-act="closeSheet">Cancelar</button></div></div></div>`}
+async function ccSet(k,o){S.cond={...(S.cond||{}),[k]:o};try{await setDoc(doc(db,'cfg','condiciones'),{M:{[k]:o}},{merge:true})}catch(e){S.note=errMsg(e);render(true)}}
 function vCondiciones(){ensureCond();const ed=canAdmin(),loc=S.ccLoc||(uni()?'mara':workLocal()==='villa'?'villa':'mara'),q=String(S.ccBus||'').trim().toLowerCase();
-  const pvs=provsFor(loc).filter(p=>p.local!=='villa'||loc==='villa'),n=Object.values(S.cond||{}).filter(v=>String(v?.x||'').trim()).length;
+  const pvs=provsFor(loc).filter(p=>p.local!=='villa'||loc==='villa'),n=Object.values(S.cond||{}).filter(v=>v?.tipo||String(v?.x||'').trim()).length;
   return `<div class="head"><div><h2>Condición de compra</h2><p class="sub">Los acuerdos que tenés con cada proveedor y artículo (ej. 1+1: comprás una caja y te regalan otra). Cuando alguien pida ese artículo, la app se lo recuerda.</p></div></div>
   <div class="chips" style="margin-bottom:10px">${['mara','villa'].map(l=>`<button class="chip ${loc===l?'on':''}" data-act="ccLoc" data-id="${l}">${esc(locName(l))}</button>`).join('')}</div>
   ${ed?'':'<p class="note">Solo el administrador puede cambiar las condiciones.</p>'}
   <input type="search" data-ccbus placeholder="Buscar artículo o proveedor…" value="${esc(S.ccBus||'')}" style="margin-bottom:8px" aria-label="Buscar">
-  <p class="meta" style="margin:0 0 8px">${n} acuerdo${n===1?'':'s'} cargado${n===1?'':'s'} · se guarda solo al salir de cada casillero.</p>
+  <p class="meta" style="margin:0 0 8px">${n} acuerdo${n===1?'':'s'} cargado${n===1?'':'s'}. Tocá «+ Acuerdo» en cada artículo. El acuerdo general del proveedor se guarda solo al salir del casillero.</p>
   ${pvs.map(p=>{const its=prods().filter(x=>x.prov===p.id).sort((a,b)=>String(a.nombre).localeCompare(String(b.nombre),'es'));const pm=String(p.nombre||'').toLowerCase().includes(q);const vis=its.filter(x=>!q||pm||String(x.nombre).toLowerCase().includes(q));if(q&&!pm&&!vis.length)return '';
     return `<div class="panel cc-pv" style="margin-bottom:10px"><h3 style="margin:0 0 6px">${esc(p.nombre||'Proveedor')}</h3>
     <label class="meta" style="display:block">Acuerdo general con ${esc(p.nombre||'el proveedor')}<input data-cc="pv:${esc(p.id)}" value="${esc(condDe('pv:'+p.id))}" placeholder="Ej: 5% de descuento pagando contado" ${ed?'':'disabled'}></label>
-    ${vis.map(x=>`<div class="cc-row"><span>${esc(x.nombre)} <small class="meta">· ${esc(x.unidad||'')}</small></span><input data-cc="${esc(x.id)}" value="${esc(condDe(x.id))}" placeholder="Sin acuerdo" ${ed?'':'disabled'} aria-label="Acuerdo de ${esc(x.nombre)}"></div>`).join('')}</div>`}).join('')||'<p class="empty">No hay proveedores en este local.</p>'}`}
+    ${vis.map(x=>{const c=S.cond?.[x.id],t=c?ccTxt({...c,tipo:c.tipo||'otro'}):'',venc=c?.hasta&&String(c.hasta)<dayKey(Date.now());return `<div class="cc-row"><span>${esc(x.nombre)} <small class="meta">· ${esc(x.unidad||'')}${x.precio?' · '+money(x.precio):''}</small>${t?`<small class="cc-tag"${venc?' style="opacity:.55"':''}>${esc(t)}${venc?' · vencido':''}</small>`:''}</span>${ed?`<button class="${t?'':'pri'}" data-act="ccEd" data-k="${esc(x.id)}" style="flex:0 0 auto">${t?'Editar':'+ Acuerdo'}</button>`:''}</div>`}).join('')}</div>`}).join('')||'<p class="empty">No hay proveedores en este local.</p>'}`}
 async function ccGuardar(k,v){if(!canAdmin())return;v=String(v||'').trim().slice(0,200);const prev=condDe(k);if(prev===v)return;S.cond={...(S.cond||{}),[k]:{x:v,t:Date.now(),por:S.uid}};
   try{await setDoc(doc(db,'cfg','condiciones'),{M:{[k]:{x:v,t:Date.now(),por:S.uid}}},{merge:true});toast(v?'Condición guardada.':'Condición quitada.')}catch(e){S.note=errMsg(e);render(true)}}
 function vCatalogo(){
@@ -3795,11 +3822,11 @@ async function guardarRec(id){
   const prev=p.recepcion,t=Date.now();
   if(prev&&!S.owner){S.note='Esta recepción ya está cerrada. Pedíselo al administrador.';render(true);return}
   const rtos=(d.remitos||[{nro:d.nro,monto:d.monto}]).map(x=>({nro:String(x.nro||'').trim(),monto:num(x.monto)})),varios=rtos.length>1;
-  const items=d.items.map(x=>({rec:num(x.rec),...(String(x.rem).trim()!==''?{rem:num(x.rem)}:{}),cal:x.cal,nota:String(x.nota).trim(),...(varios?{rto:num(x.rto)}:{})}));
+  const items=d.items.map(x=>({...(x.bon!==undefined?{bon:num(x.bon)}:{}),rec:num(x.rec),...(String(x.rem).trim()!==''?{rem:num(x.rem)}:{}),cal:x.cal,nota:String(x.nota).trim(),...(varios?{rto:num(x.rto)}:{})}));
   const dif=items.some((x,k)=>x.rec!==num(p.items[k].cant)||x.cal!=='bien'||(x.rem!==undefined&&x.rem!==x.rec));
   const rec={t:prev?.t||t,por:prev?.por||S.uid,items,monto:rtos.reduce((a,x)=>a+x.monto,0),nota:String(d.nota).trim(),nro:rtos.map(x=>x.nro).filter(Boolean).join(' / '),...(varios?{remitos:rtos}:{}),pago:d.pago||'',entrego:String(d.entrego).trim(),temp:String(d.temp).trim(),...(prev?{editado:t,editadoPor:S.uid}:{})};
   await w(()=>updateDoc(doc(db,'pedidos',id),{estado:dif?'diferencias':'recibido',recepcion:rec,hist:hist(p,prev?'editó la recepción':dif?'recibió con diferencias':'recibió todo OK')}));
-  const add={};p.items.forEach((i,k)=>{if(!i.pid||(prod(i.pid)&&nu(p.local,prod(i.pid).unidad)!==nu(p.local,i.unidad)))return;const delta=items[k].rec-num(prev?.items?.[k]?.rec);if(delta)add[i.pid]=stockOf(p.local,i.pid)+delta});
+  const add={};p.items.forEach((i,k)=>{if(!i.pid||(prod(i.pid)&&nu(p.local,prod(i.pid).unidad)!==nu(p.local,i.unidad)))return;const delta=items[k].rec+num(items[k].bon)-num(prev?.items?.[k]?.rec)-num(prev?.items?.[k]?.bon);if(delta)add[i.pid]=stockOf(p.local,i.pid)+delta});
   if(Object.keys(add).length)await w(()=>setDoc(doc(db,'stock',p.local),{items:add,t},{merge:true}));
   delete S.rec[id];render(true);
   if(!prev)push(`${dif?'⚠️ Llegó con diferencias':'✅ Pedido recibido'} · ${locName(p.local)}`,`${prov(p.prov)?.nombre||'Proveedor'}: recibió ${nameOf(S.uid)}${rec.monto?` · ${varios?rtos.length+' remitos':'remito'} ${money(rec.monto)}`:''}${dif?'\n'+p.items.map((i,k)=>{const x=items[k],df=x.rec-num(i.cant);return df!==0||x.cal!=='bien'?`• ${i.nombre}: ${df<0?'faltó '+fmt(-df)+' '+i.unidad:df>0?'sobró '+fmt(df)+' '+i.unidad:''}${x.cal!=='bien'?' calidad '+x.cal:''}`:''}).filter(Boolean).join('\n'):''}`,[dif?'warning':'white_check_mark']);
@@ -3861,7 +3888,7 @@ function abrirWA(u){marcarVolver();
 document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[href^="https://wa.me/"]');if(!a)return;e.preventDefault();abrirWA(a.href)},true);
 // Doble toque: el mismo botón tocado dos veces seguidas cuenta una sola vez (así nada se guarda dos veces).
 // Los botones de sumar/restar (+ / −) y de agregar renglones sí se pueden tocar seguido.
-const TOQUE_LIBRE=/^(pedModo|pedCond|prForma|prLibre|prDir|prVer|rvFil|pePgF|peFechaR|peDiasF|rvLlego|rvIng|rvFpForma|rvFpDel|rvFpAdd|rvMC|rvDiet|gcPers|cajaSocQ|cajaDia|mpZoom|mpTam|mpAdd|addExtra|addPr|addPv|cItem|cSeccion|cajaLstAdd|evAdicAdd|peItAdd|peItDel|recAddIng|recRtoAdd|recRtoDel|mencionar|closeSheet|gcObsAdd|peObsAdd|sdAdd)$/;
+const TOQUE_LIBRE=/^(ccTipo|ccEd|pedModo|pedCond|prForma|prLibre|prDir|prVer|rvFil|pePgF|peFechaR|peDiasF|rvLlego|rvIng|rvFpForma|rvFpDel|rvFpAdd|rvMC|rvDiet|gcPers|cajaSocQ|cajaDia|mpZoom|mpTam|mpAdd|addExtra|addPr|addPv|cItem|cSeccion|cajaLstAdd|evAdicAdd|peItAdd|peItDel|recAddIng|recRtoAdd|recRtoDel|mencionar|closeSheet|gcObsAdd|peObsAdd|sdAdd)$/;
 let ultToque={k:'',t:0};
 document.addEventListener('click',e=>{const b0=e.target.closest&&e.target.closest('[data-act]');if(b0&&/^rh[A-Z]/.test(b0.dataset.act)){e.preventDefault?.();rhAccion(b0.dataset.act,b0,b0.dataset.id).catch(er=>{console.error(er);alert(er.message||errMsg(er))});}});
 document.addEventListener('click',e=>{const b0=e.target.closest&&e.target.closest('[data-act]');if(b0&&/^cu4[A-Z]/.test(b0.dataset.act)){if(b0.dataset.act!=='cu4Env')e.preventDefault?.();cuAccion(b0.dataset.act,b0,b0.dataset.id).catch(er=>{console.error(er);alert(er.message||errMsg(er))});}});
@@ -4017,6 +4044,16 @@ document.addEventListener('click',e=>{
   if(a==='solDelOk'){$('#sheet').innerHTML='';deleteDoc(doc(db,'solicitudes',id)).catch(e=>{S.note=errMsg(e);render(true)});return}
   if(a==='solNo'){$('#sheet').innerHTML=`<div class="sheet"><div><h3>¿No se pide esta solicitud?</h3><p class="sub">Le avisamos a quien la pidió.</p><label for="sno-n">Motivo (opcional)</label><input id="sno-n" placeholder="Ej: hay stock, ya se pidió ayer"><div class="row" style="margin-top:14px"><button class="del" style="flex:1" data-act="solNoOk" data-id="${id}">No se pide</button><button style="flex:1" data-act="closeSheet">Cancelar</button></div></div></div>`;return}
   if(a==='solNoOk'){const n=($('#sno-n')?.value||'').trim().slice(0,200);$('#sheet').innerHTML='';solResolver([id],'no',n).catch(e=>{S.note=errMsg(e);render(true)});return}
+  if(a==='ccEd'){S.ccTipo='';ccSheet(b.dataset.k);return}
+  if(a==='ccTipo'){S.ccTipo=id;ccSheet(b.dataset.k);return}
+  if(a==='ccDel'){const k=b.dataset.k;if(!confirm('¿Quitar este acuerdo?'))return;ccSet(k,{tipo:'',x:'',t:Date.now(),por:S.uid}).then(()=>{$('#sheet').innerHTML='';toast('Acuerdo quitado.');render(true)});return}
+  if(a==='ccOk'){const k=b.dataset.k,tipo=b.dataset.t,g=i=>($('#'+i)?.value||'').trim(),nn=i=>num(String(g(i)).replace(/\./g,'').replace(',','.'));const o={tipo,x:g('ccX').slice(0,200),hasta:g('ccHasta'),t:Date.now(),por:S.uid};
+    if(tipo==='desc'){o.v=nn('ccV');if(!(o.v>0&&o.v<100)){toast('Poné el porcentaje de descuento.');return}}
+    if(tipo==='precio'){o.v=nn('ccV');if(!(o.v>0)){toast('Poné el precio especial.');return}}
+    if(tipo==='bonif'){o.bx=nn('ccBx')||1;o.by=nn('ccBy')||1}
+    if(tipo==='desc'||tipo==='precio'){const m=nn('ccMin');if(m>1)o.min=m}
+    if(tipo==='otro'&&!o.x){toast('Escribí el acuerdo.');return}
+    ccSet(k,o).then(()=>{$('#sheet').innerHTML='';S.ccTipo='';toast('Acuerdo guardado.');render(true)});return}
   if(a==='ccLoc'){S.ccLoc=id;render(true);return}
   if(a==='pedModo'){S.pedir.modo=id;if(id!=='sc')S.pedir.cond='';render(true);return}
   if(a==='pedCond'){S.pedir.cond=id;render(true);return}
@@ -4103,7 +4140,7 @@ document.addEventListener('input',e=>{
   if(ds.ccbus!==undefined){S.ccBus=t.value;clearTimeout(S._ccT);S._ccT=setTimeout(()=>{const pos=t.selectionStart;render(true);const i=$('[data-ccbus]');if(i){i.focus();try{i.setSelectionRange(pos,pos)}catch(e){}}},350);return}
   if(ds.prbus!==undefined&&S.prForm){S.prForm.bus=t.value;const q=t.value.trim().toLowerCase();document.querySelectorAll('#main .pr-it').forEach(el=>{const inp=el.querySelector('input');el.hidden=!!q&&!el.dataset.n.includes(q)&&!(num(inp.value)>0)});return}
   if(ds.buscar!==undefined){S.pedir.buscar=t.value;const q=t.value.trim().toLowerCase();document.querySelectorAll('#main .pitem').forEach(el=>{const inp=el.querySelector('input');el.hidden=!!q&&!el.dataset.n.includes(q)&&!(num(inp.value)>0)});document.querySelectorAll('#main h4.rubro').forEach(h=>h.hidden=!!q)}
-  else if(ds.q!==undefined){S.pedir.qty[ds.q]=t.value;const c=$('#pcount');if(c)c.textContent=countPedido()}
+  else if(ds.q!==undefined){S.pedir.qty[ds.q]=t.value;const c=$('#pcount');if(c)c.textContent=countPedido();const tg=$(`[data-ccp="${ds.q}"]`),pp=prod(ds.q);if(tg&&pp)tg.textContent=ccMsg(pp,t.value)}
   else if(ds.pnota!==undefined)S.pedir.nota=t.value;
   else if(ds.xn!==undefined)S.pedir.extra[+ds.xn].n=t.value;
   else if(ds.xq!==undefined)S.pedir.extra[+ds.xq].q=t.value;
@@ -4114,7 +4151,7 @@ document.addEventListener('input',e=>{
   else{const f=t.closest('form[data-form=rec]');if(!f)return;const id=f.dataset.id,p=S.pedidos.find(x=>x.id===id);if(!p)return;const d=recDraft(p);
     const k=ds.rec??ds.rrem;if(ds.rec!==undefined)d.items[+ds.rec].rec=t.value;if(ds.rrem!==undefined)d.items[+ds.rrem].rem=t.value;
     if(k!==undefined){const s=$(`#st-${id}-${k}`),i=p.items[+k],x=d.items[+k];if(s){s.textContent=stLabel2(i,x);s.className='st '+(stOk(i,x)?'ok':'bad')}}
-    if(ds.cal!==undefined)d.items[+ds.cal].cal=t.value;if(ds.rnota!==undefined)d.items[+ds.rnota].nota=t.value;
+    if(ds.cal!==undefined)d.items[+ds.cal].cal=t.value;if(ds.rnota!==undefined)d.items[+ds.rnota].nota=t.value;if(ds.rbon!==undefined)d.items[+ds.rbon].bon=t.value;
     if(ds.rf!==undefined)d[ds.rf]=t.value;
     if(ds.rtoj!==undefined)d.remitos[+ds.rtoj][ds.rtof]=t.value;
     if(ds.rto!==undefined)d.items[+ds.rto].rto=+t.value}
@@ -4200,7 +4237,7 @@ function subscribe(){
 }
 try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')}catch(e){}
 // Versión de la app: si se publica una nueva, aparece el aviso para actualizar
-const APP_V='2026.12.16q';
+const APP_V='2026.12.16r';
 async function chequearVersion(){
   try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const APP_V='([^']+)'/);
     if(m&&m[1]!==APP_V&&!document.querySelector('#nuevaV')){const d=document.createElement('button');d.id='nuevaV';d.dataset.act='recargar';d.innerHTML='✨ Hay una versión nueva de la app · <b>Actualizar</b>';document.body.appendChild(d)}}catch(e){}
