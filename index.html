@@ -235,7 +235,7 @@ a.rc-b,.rc-b,button.rc-b{font:600 13px Barlow,sans-serif;height:40px;min-height:
 .rv-fil{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 12px}.rv-fb{font:600 13px Barlow,sans-serif;padding:7px 11px;min-height:0;height:auto;border-radius:999px;border:1px solid #ddd5c8;background:#fff;color:#374151;margin:0}.rv-fb b{margin-left:3px}.rv-fb.on{background:#1f2937;border-color:#1f2937;color:#fff}.rv-fb-conf b,.rv-fb-sena b,.rv-fb-sena_conf b{color:#a16207}.rv-fb-listo b,.rv-fb-llego b{color:#1f7a3a}.rv-fb-menu b{color:#b42318}.rv-fb.on b{color:#fff}
 .rh-link{border:1px solid #d9c7b0;background:#fbf7f1}.rh-url{font:600 14px ui-monospace,monospace;background:#fff;border:1px solid #e4ddd1;border-radius:8px;padding:8px 10px;word-break:break-all}.rh-card{margin-bottom:10px}.rh-nuevo{border-left:4px solid #e5532d}.rh-txt{margin:6px 0;font-size:14px;color:#374151;white-space:pre-wrap}.rh-nota{background:#fff7e6;padding:6px 8px;border-radius:8px}
 .gc-listo{border:1px solid #1f7a3a!important;color:#1f7a3a!important;font-weight:700!important;background:#fff}.gc-listo.ok{background:#1f7a3a!important;color:#fff!important}.gc-arch{opacity:.6}.gc-arch .gc-listo{opacity:1}
-.ci-mod{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;font-size:11px;font-weight:600;vertical-align:middle}.ci-mod.si{background:#dcfce7;color:#166534}.ci-mod.no{background:#f3f4f6;color:#4b5563}
+.ci-mod{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;font-size:11px;font-weight:600;vertical-align:middle}.ci-mod.si{background:#dcfce7;color:#166534}.ci-mod.no{background:#f3f4f6;color:#4b5563}.ci-de{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;font-size:11px;font-weight:700;vertical-align:middle}.ci-de.cochi{background:#dbeafe;color:#1e40af}.ci-de.rochi{background:#fce7f3;color:#9d174d}.ci-de.sin{background:#fef3c7;color:#92400e}
 .ci-acts{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}.ci-acts button{flex:1;min-width:0;min-height:36px;padding:6px 8px;font-size:13px;margin:0}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
 <header class="top"><button class="brand" id="brand" data-act="inicio" aria-label="Volver al inicio"><span class="back" hidden>‹</span><img id="brandImg" alt="" hidden><span id="brandTxt" style="display:inline-flex;align-items:center;gap:8px;white-space:nowrap"><img src="icon.png?v=4" alt="" style="width:30px;height:30px;border-radius:8px;flex:none;display:block">Aluma Gestión</span></button><div class="sp"></div><span class="who" id="who"></span><button class="av" id="perfilBtn" data-act="perfil" aria-label="Mi perfil" hidden style="width:40px;height:40px;font-size:17px"></button><select id="localSel" aria-label="Local"></select><a class="out sop" id="soporte" hidden target="_blank" rel="noopener" aria-label="Soporte por WhatsApp">Soporte</a><button class="out" id="salir" hidden>Salir</button></header>
@@ -275,7 +275,7 @@ const uFull=(u,n)=>{const t=uTxt(String(u||'').trim()||'u');return num(n)===1?t:
 const unidadesDe=loc=>loc==='mara'?['botella','bulto']:UNIDADES;
 const MARA_U={u:'botella',unidad:'botella',caja:'bulto'};const nu=(loc,u)=>loc==='mara'&&MARA_U[u]||u; // en Mara: botella y bulto
 const marafy=c=>{const pm=new Set((c.proveedores||[]).filter(p=>p.local==='mara').map(p=>p.id));(c.productos||[]).forEach(p=>{if(pm.has(p.prov)&&MARA_U[p.unidad])p.unidad=MARA_U[p.unidad]});return c};
-const ROLES=['Gerente','Encargado/a','Administración','Recepción','Portera','RRPP','Mantenimiento','Jefe/a de cocina','Jefe/a de pedidos','Cocinero/a','Bartender'];
+const ROLES=['Gerente','Encargado/a','Administración','Recepción','Portera','RRPP','Mantenimiento','Jefe/a de cocina','Jefe/a de pedidos','Cocinero/a','Bartender','Cumple 40'];
 const NIVEL={'Gerente':2,'Encargado/a':2,'Administración':2,'Jefe/a de cocina':3,'Jefe/a de pedidos':3,'Jefe/a de barra':3};
 const lvl=()=>S.owner?1:(NIVEL[me()?.rol]||4);
 const myLocs=()=>S.owner||!me()?.local||me().local==='todos'?locales().map(l=>l.id):[me().local];
@@ -2648,7 +2648,13 @@ async function rhAccion(a,b,id){
   if(a==='rhBorrar'){if(!confirm(`¿Borrar la postulación de ${x.nombre}? No se puede recuperar.`))return;await deleteDoc(doc(db,'postulaciones',id));['foto','cv'].forEach(k=>deleteDoc(doc(db,'postArch',id+'_'+k)).catch(()=>{}));toast('Postulación borrada.');return}
 }
 // ===== Cumple 40 del dueño: confirmaciones que llegan desde la página pública (cumple/) · solo las ve el dueño =====
-const canCumple=()=>!!S.dueno;
+const CU_ROL='Cumple 40';
+// Usuario solo para el cumple (Rochi): ve únicamente la lista del cumple, nada más de la app
+const esCumpleRol=()=>!S.dueno&&(me()?.rol||S.rolLogin)===CU_ROL;
+const canCumple=()=>!!S.dueno||esCumpleRol();
+const CU_DE=[['cochi','Cochi'],['rochi','Rochi']];
+const cuDeN=k=>(CU_DE.find(x=>x[0]===k)||[])[1]||'';
+const cuMiDe=()=>esCumpleRol()?'rochi':'cochi';
 const cuLink=()=>location.origin+location.pathname.replace(/index\.html$/,'').replace(/\/?$/,'/')+'cumple/';
 let cuSub=null;
 function ensureCumple(){if(cuSub||!canCumple())return;
@@ -2677,8 +2683,8 @@ const cuTit=x=>cuNoms(x).join(' + ');
 function cuConfDe(x){const G=S.cumple||[],porLink=G.find(g=>g.inv===x.id);if(porLink)return porLink;const K=cuNoms(x).map(cuNorm).filter(Boolean);return K.length?G.find(g=>(g.personas||[]).some(p=>K.includes(cuNorm(p.nombre+' '+p.apellido)))):null}
 // Saludo: solo el primer nombre de cada uno ("Tía Chiche" queda entero; "Novia de…" no se nombra)
 const cuPri=t=>{const w=String(t||'').trim().split(/\s+/);if(/^novi[oa]$/i.test(w[0]||''))return '';if(/^t[ií][oa]$/i.test(w[0]||'')&&w[1])return w[0]+' '+w[1];return w[0]||''};
-const cuMsg=x=>{const n=cuNoms(x).map(cuPri).filter(Boolean),v=cuNoms(x).length>1;return `Holaaaa${!n.length?'':' '+(n.length>1?n.slice(0,-1).join(', ')+' y '+n[n.length-1]:n[0])}!! Falta poco para el domingo 20/12 y, como se festeja a lo grande, ${v?'los':'te'} quiero ahí. ${v?'Confírmenme':'Confirmame'} acá 👇 (de paso ${v?'fíjense':'fijate'} el dress code, la ubicación y si ${v?'tienen':'tenés'} alguna restricción con la comida)\n${cuLink()}?i=${x.id}`};
-function vCumple(){ensureCumple();ensureCuInv();const head=`<div class="head"><div><h2>🎂 Mi cumple 40</h2><p class="sub">Invitados, envío del link y confirmaciones al instante. Solo lo ves vos.</p></div></div>`;
+const cuMsg=x=>{const n=cuNoms(x).map(cuPri).filter(Boolean),v=cuNoms(x).length>1;if(x.de==='rochi')return `Holaaaa${!n.length?'':' '+(n.length>1?n.slice(0,-1).join(', ')+' y '+n[n.length-1]:n[0])}!! El domingo 20/12 Cochi cumple 40 y lo festejamos a lo grande, así que ${v?'los':'te'} queremos ahí. ${v?'Confírmenme':'Confirmame'} acá 👇 (de paso ${v?'fíjense':'fijate'} el dress code, la ubicación y si ${v?'tienen':'tenés'} alguna restricción con la comida)\n${cuLink()}?i=${x.id}`;return `Holaaaa${!n.length?'':' '+(n.length>1?n.slice(0,-1).join(', ')+' y '+n[n.length-1]:n[0])}!! Falta poco para el domingo 20/12 y, como se festeja a lo grande, ${v?'los':'te'} quiero ahí. ${v?'Confírmenme':'Confirmame'} acá 👇 (de paso ${v?'fíjense':'fijate'} el dress code, la ubicación y si ${v?'tienen':'tenés'} alguna restricción con la comida)\n${cuLink()}?i=${x.id}`};
+function vCumple(){ensureCumple();ensureCuInv();const head=`<div class="head"><div><h2>🎂 Mi cumple 40</h2><p class="sub">Invitados, envío del link y confirmaciones al instante. ${esCumpleRol()?'Solo lo ven Cochi y vos.':'Solo lo ven vos y Rochi.'}</p></div></div>`;
   if(!canCumple())return head+'<p class="empty">No tenés acceso.</p>';
   const tab=S.cuTab||'inv',tabs=`<div class="rv-fil">${[['inv','Invitados'],['conf','Confirmados']].map(([k,t])=>`<button class="rv-fb${tab===k?' on':''}" data-act="cu4Tab" data-id="${k}">${t} <b>${k==='inv'?(S.cuInv||[]).length:cuPers().length}</b></button>`).join('')}</div>`;
   if(tab==='inv')return head+tabs+vCuInv();
@@ -2689,34 +2695,41 @@ function vCumple(){ensureCumple();ensureCuInv();const head=`<div class="head"><d
   const res=`<div class="panel"><div class="row" style="gap:16px;flex-wrap:wrap;align-items:baseline"><b style="font-size:32px;line-height:1">${n}</b><span>confirmado${n===1?'':'s'}${men?` · ${n-men} adultos · ${men} menores`:''}</span></div>
     ${Object.keys(R).length?`<p class="rs-dl" style="margin:8px 0 0">${Object.entries(R).map(([k,v])=>`${esc(k)}: <b>${v}</b>`).join(' · ')}</p>`:'<p class="meta" style="margin:8px 0 0">Sin restricciones alimentarias por ahora.</p>'}
     <div class="row" style="gap:8px;margin-top:12px;flex-wrap:wrap"><button style="flex:1" data-act="cu4Txt" ${n?'':'disabled'}>Copiar listado</button><button style="flex:1" data-act="cu4Csv" ${n?'':'disabled'}>Descargar Excel</button></div></div>`;
-  const nomInv=id=>{const x=(S.cuInv||[]).find(v=>v.id===id);return x?cuTit(x):''};
+  const nomInv=id=>{const x=(S.cuInv||[]).find(v=>v.id===id);return x?cuTit(x)+(x.de?` (de ${cuDeN(x.de)})`:''):''};
   const card=g=>{const L=g.personas||[],ni=g.inv?nomInv(g.inv):'';return `<div class="panel"><div class="row" style="justify-content:space-between;gap:8px;align-items:flex-start"><span>${L.map(p=>`<b style="display:block">${esc(p.nombre)} ${esc(p.apellido)}${p.menor?' <small class="meta">(menor)</small>':''}</b>${cuRest(p).length?`<small class="rv-diet" style="display:block">${esc(cuRest(p).join(' · '))}</small>`:''}`).join('')}</span>
     <button class="linkbtn" data-act="cu4Borrar" data-id="${esc(g.id)}" style="color:#b42318">Borrar</button></div><small class="meta">Confirmó ${esc(fecha(g.t))} ${esc(hora(g.t))}${L.length>1?` · ${L.length} personas juntas`:''}${ni?` · desde el link de ${esc(ni)}`:''}</small></div>`};
   return head+tabs+box+res+(G.length?G.map(card).join(''):'<p class="empty">Todavía no se anotó nadie.</p>')}
-function vCuInv(){const I=S.cuInv;
+function vCuInv(){let I=S.cuInv;
   const alta=`<div class="panel"><h3 style="margin-top:0">Agregar invitado</h3><div class="row" style="gap:8px;flex-wrap:wrap"><label style="flex:1;min-width:120px">Nombre<input id="ciN" autocomplete="off"></label><label style="flex:1;min-width:120px">Apellido<input id="ciA" autocomplete="off"></label></div>
-    <label>Teléfono (WhatsApp)<input id="ciT" inputmode="tel" placeholder="Ej: 223 555 1234" autocomplete="off"></label><button class="pri" style="width:100%;margin-top:10px" data-act="cu4Add">+ Agregar</button>
+    <label>Teléfono (WhatsApp)<input id="ciT" inputmode="tel" placeholder="Ej: 223 555 1234" autocomplete="off"></label>
+    <label>Invitado de</label><div class="rv-fil" style="margin:0">${CU_DE.map(([k,t])=>`<button class="rv-fb${(S.cuAltaDe||cuMiDe())===k?' on':''}" data-act="cu4AltaDe" data-id="${k}">${t}</button>`).join('')}</div><button class="pri" style="width:100%;margin-top:10px" data-act="cu4Add">+ Agregar</button>
     <details style="margin-top:12px"><summary class="meta" style="cursor:pointer">Cargar muchos de una vez</summary><p class="meta">Uno por renglón: nombre, apellido y teléfono. Ej: <b>Juan Pérez 223 555 1234</b></p><textarea id="ciL" rows="6" style="width:100%"></textarea><button style="width:100%;margin-top:8px" data-act="cu4AddL">Cargar lista</button><button style="width:100%;margin-top:8px" data-act="cu4Cmp">🔍 Ver cuáles de esta lista faltan en la app</button></details><button style="width:100%;margin-top:8px" data-act="cu4CopInv">📋 Copiar todos los invitados de la app</button></div>`;
   if(!I)return alta+'<p class="empty">Cargando…</p>';
   if(S.ciErr)return alta+`<p class="note">${esc(S.ciErr)}</p>`;
+  const dF=S.cuDe||(esCumpleRol()?'rochi':'todos'),deOk=x=>dF==='todos'||(dF==='sin'?!x.de:x.de===dF),nd=k=>I.filter(x=>k==='todos'||(k==='sin'?!x.de:x.de===k)).length;
+  const filDe=`<div class="rv-fil" style="margin-bottom:6px">${[['todos','Todos'],...CU_DE.map(([k,t])=>[k,'De '+t]),['sin','Sin asignar']].filter(([k])=>k!=='sin'||nd('sin')).map(([k,t])=>`<button class="rv-fb${dF===k?' on':''}" data-act="cu4De" data-id="${k}">${t} <b>${nd(k)}</b></button>`).join('')}</div>`;
+  const I0=I;I=I.filter(deOk);
   const est=x=>cuConfDe(x)?'conf':x.env?'env':'no',n=k=>I.filter(x=>est(x)===k).length,f=S.cuF||'todos';
-  const fil=`<div class="rv-fil">${[['todos','Todos',I.length],['no','Sin enviar',n('no')],['env','Enviado, sin confirmar',n('env')],['conf','Confirmaron',n('conf')]].map(([k,t,c])=>`<button class="rv-fb${f===k?' on':''}" data-act="cu4F" data-id="${k}">${t} <b>${c}</b></button>`).join('')}</div>`;
+  const fil=filDe+`<div class="rv-fil">${[['todos','Todos',I.length],['no','Sin enviar',n('no')],['env','Enviado, sin confirmar',n('env')],['conf','Confirmaron',n('conf')]].map(([k,t,c])=>`<button class="rv-fb${f===k?' on':''}" data-act="cu4F" data-id="${k}">${t} <b>${c}</b></button>`).join('')}</div>`;
   const L=I.filter(x=>f==='todos'||est(x)===f).sort((a,b)=>(!!a.mod-!!b.mod)||(a.mod&&b.mod?a.mod-b.mod:`${a.apellido} ${a.nombre}`.localeCompare(`${b.apellido} ${b.nombre}`,'es'))),nP=I.reduce((a,x)=>a+cuNoms(x).length,0);
   const B={conf:['b-recibido','Confirmó ✓'],env:['b-enviado','Link enviado'],no:['b-pendiente','Sin enviar']};
   const qq=cuNorm(S.cuQ||''),row=x=>{const e=est(x),[bc,bt]=B[e],tel=cuTel(x.tel),g=e==='conf'?cuConfDe(x):null;
-    return `<div class="panel ci-row" data-q="${esc(cuNorm(cuNoms(x).join(' ')))}"${qq&&!cuNorm(cuNoms(x).join(' ')).includes(qq)?' hidden':''}><div class="row" style="justify-content:space-between;gap:8px;align-items:flex-start"><span><b>${esc(cuTit(x))}</b>${(x.con||[]).length?` <small class="meta">(${cuNoms(x).length} en un link)</small>`:''}<small class="ci-mod ${x.mod?'si':'no'}">${x.mod?'Modificado':'Sin modificar'}</small><small class="meta" style="display:block">${x.tel?esc(x.tel):'Sin teléfono cargado'}${x.env?` · enviado ${esc(fecha(x.env))}`:''}${g&&(g.personas||[]).length>1?` · confirmó ${g.personas.length} personas`:''}</small></span><span class="badge ${bc}">${bt}</span></div>
-    <a class="btn ${e==='no'?'pri':''}" style="display:block;width:100%;text-align:center;margin:10px 0 0;padding:10px;font-size:15px" href="https://wa.me/${tel}?text=${encodeURIComponent(cuMsg(x))}" target="_blank" rel="noopener" data-act="cu4Env" data-id="${esc(x.id)}">📲 ${x.env?'Reenviar':'Enviar'} link${tel?'':' · elegís el contacto en WhatsApp'}</a><div class="ci-acts"><button data-act="cu4Junt" data-id="${esc(x.id)}">🔗 Juntar</button>${(x.con||[]).length?`<button data-act="cu4Sep" data-id="${esc(x.id)}">Separar</button>`:''}<button data-act="cu4Edit" data-id="${esc(x.id)}">Editar</button><button data-act="cu4Del" data-id="${esc(x.id)}" style="color:#b42318">Quitar</button></div></div></div>`};
-  return alta+(I.length?`<p class="meta" style="margin:0 0 8px">${I.length} link${I.length===1?'':'s'} · ${nP} personas invitadas</p>`:'')+fil+(I.length?`<input id="ciQ" placeholder="Buscar invitado" value="${esc(S.cuQ||'')}" style="width:100%;margin-bottom:10px">`:'')+(L.length?L.map(row).join(''):`<p class="empty">${I.length?'No hay invitados acá.':'Todavía no cargaste invitados.'}</p>`)}
+    return `<div class="panel ci-row" data-q="${esc(cuNorm(cuNoms(x).join(' ')))}"${qq&&!cuNorm(cuNoms(x).join(' ')).includes(qq)?' hidden':''}><div class="row" style="justify-content:space-between;gap:8px;align-items:flex-start"><span><b>${esc(cuTit(x))}</b>${(x.con||[]).length?` <small class="meta">(${cuNoms(x).length} en un link)</small>`:''}<small class="ci-mod ${x.mod?'si':'no'}">${x.mod?'Modificado':'Sin modificar'}</small><small class="ci-de ${x.de||'sin'}">${x.de?'De '+esc(cuDeN(x.de)):'Sin asignar'}</small><small class="meta" style="display:block">${x.tel?esc(x.tel):'Sin teléfono cargado'}${x.env?` · enviado ${esc(fecha(x.env))}`:''}${g&&(g.personas||[]).length>1?` · confirmó ${g.personas.length} personas`:''}</small></span><span class="badge ${bc}">${bt}</span></div>
+    <a class="btn ${e==='no'?'pri':''}" style="display:block;width:100%;text-align:center;margin:10px 0 0;padding:10px;font-size:15px" href="https://wa.me/${tel}?text=${encodeURIComponent(cuMsg(x))}" target="_blank" rel="noopener" data-act="cu4Env" data-id="${esc(x.id)}">📲 ${x.env?'Reenviar':'Enviar'} link${tel?'':' · elegís el contacto en WhatsApp'}</a><div class="ci-acts">${CU_DE.filter(([k])=>k!==x.de).map(([k,t])=>`<button data-act="cu4SetDe" data-id="${esc(x.id)}" data-de="${k}">→ De ${t}</button>`).join('')}<button data-act="cu4Junt" data-id="${esc(x.id)}">🔗 Juntar</button>${(x.con||[]).length?`<button data-act="cu4Sep" data-id="${esc(x.id)}">Separar</button>`:''}<button data-act="cu4Edit" data-id="${esc(x.id)}">Editar</button><button data-act="cu4Del" data-id="${esc(x.id)}" style="color:#b42318">Quitar</button></div></div></div>`};
+  return alta+(I0.length?`<p class="meta" style="margin:0 0 8px">${I.length} link${I.length===1?'':'s'} · ${nP} personas invitadas${dF!=='todos'?` (de ${I0.length} links en total)`:''}</p>`:'')+fil+(I0.length?`<input id="ciQ" placeholder="Buscar invitado" value="${esc(S.cuQ||'')}" style="width:100%;margin-bottom:10px">`:'')+(L.length?L.map(row).join(''):`<p class="empty">${I0.length?'No hay invitados acá.':'Todavía no cargaste invitados.'}</p>`)}
 async function cuAccion(a,b,id){
   if(a==='cu4Tab'){S.cuTab=id;render(true);return}
   if(a==='cu4F'){S.cuF=id;render(true);return}
-  if(a==='cu4Add'){const v=k=>String($(k)?.value||'').trim(),x={nombre:v('#ciN'),apellido:v('#ciA'),tel:v('#ciT')};if(!x.nombre){alert('Poné el nombre.');return}
+  if(a==='cu4De'){S.cuDe=id;render(true);return}
+  if(a==='cu4AltaDe'){S.cuAltaDe=id;document.querySelectorAll('[data-act="cu4AltaDe"]').forEach(x=>x.classList.toggle('on',x.dataset.id===id));return}
+  if(a==='cu4SetDe'){const de=b.dataset.de;await updateDoc(doc(db,'cumpleInv',id),{de});const x=(S.cuInv||[]).find(w=>w.id===id);if(x)x.de=de;render(true);toast(`Ahora es invitado de ${cuDeN(de)}.`);return}
+  if(a==='cu4Add'){const v=k=>String($(k)?.value||'').trim(),x={nombre:v('#ciN'),apellido:v('#ciA'),tel:v('#ciT'),de:S.cuAltaDe||cuMiDe()};if(!x.nombre){alert('Poné el nombre.');return}
     if(x.tel&&!cuTel(x.tel)&&!confirm('El teléfono no parece válido para WhatsApp. ¿Lo guardo igual?'))return;
     await addDoc(collection(db,'cumpleInv'),{...x,t:Date.now(),mod:Date.now()});render(true);toast(`${x.nombre} agregado.`);['#ciN','#ciA','#ciT'].forEach(k=>{if($(k))$(k).value=''});$('#ciN')?.focus();return}
   if(a==='cu4AddL'){const L=String($('#ciL')?.value||'').split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{const m=l.match(/^(.*?)[\s,;:\-–]*((?:\+?\d[\d\s().\-]{6,}\d))?\s*$/),nom=(m?m[1]:l).replace(/[,;:]+/g,' ').trim().split(/\s+/),tel=m&&m[2]?m[2].trim():'';return {nombre:nom.length>1?nom.slice(0,-1).join(' '):nom[0]||'',apellido:nom.length>1?nom[nom.length-1]:'',tel}}).filter(x=>x.nombre);
     if(!L.length){alert('No encontré nombres en la lista.');return}const ya=new Set((S.cuInv||[]).flatMap(x=>cuNoms(x).map(cuNorm))),N=L.filter(x=>!ya.has(cuNorm(x.nombre+' '+x.apellido)));
     if(!confirm(`Voy a cargar ${N.length} invitado${N.length===1?'':'s'}${L.length>N.length?` (${L.length-N.length} ya estaban)`:''}. ¿Sigo?`))return;
-    const t=Date.now();for(const x of N)await addDoc(collection(db,'cumpleInv'),{...x,t});$('#ciL').value='';render(true);toast(`${N.length} invitados cargados.`);return}
+    const t=Date.now(),de=S.cuAltaDe||cuMiDe();for(const x of N)await addDoc(collection(db,'cumpleInv'),{...x,de,t});$('#ciL').value='';render(true);toast(`${N.length} invitados cargados.`);return}
   if(a==='cu4Cmp'){const L=String($('#ciL')?.value||'').split('\n').map(l=>l.replace(/\+?\d[\d\s().\-]{6,}\d/g,'').trim()).filter(Boolean);if(!L.length){alert('Pegá tu lista en el cuadro de arriba y tocá de nuevo.');return}
     const A=(S.cuInv||[]).flatMap(x=>cuNoms(x)),K=new Set(A.map(cuNorm)),fal=L.filter(l=>!K.has(cuNorm(l)));
     const LK=new Set(L.map(cuNorm)),sob=A.filter(n=>!LK.has(cuNorm(n)));
@@ -2727,8 +2740,8 @@ async function cuAccion(a,b,id){
   if(a==='cu4CopInv'){const A=(S.cuInv||[]).flatMap(x=>cuNoms(x)).sort((p,q)=>p.localeCompare(q,'es')),t=A.join('\n');try{await navigator.clipboard.writeText(t);toast(`${A.length} invitados copiados.`)}catch(e){prompt('Copiá la lista:',t)}return}
   if(a==='cu4Env'){updateDoc(doc(db,'cumpleInv',id),{env:Date.now()}).catch(e=>console.warn(e));return}
   if(a==='cu4Edit'){const x=(S.cuInv||[]).find(v=>v.id===id);if(!x)return;document.activeElement?.blur?.();
-    $('#sheet').innerHTML=`<div class="sheet" data-act="closeSheet"><div><h3>Editar invitado</h3><label>Nombre<input id="ceN" value="${esc(x.nombre||'')}" autocomplete="off"></label><label>Apellido<input id="ceA" value="${esc(x.apellido||'')}" autocomplete="off"></label><label>Teléfono (WhatsApp)<input id="ceT" inputmode="tel" value="${esc(x.tel||'')}" autocomplete="off"></label>${(x.con||[]).length?`<label>Juntos en el mismo link (uno por renglón)<textarea id="ceC" rows="3" style="width:100%">${esc(x.con.join('\n'))}</textarea></label>`:''}<button class="pri" style="width:100%;margin-top:12px" data-act="cu4EditOk" data-id="${esc(x.id)}">Guardar</button><button style="width:100%;margin-top:8px" data-act="closeSheet">Cancelar</button></div></div>`;return}
-  if(a==='cu4EditOk'){const v=k=>String($(k)?.value||'').trim(),upd={nombre:v('#ceN'),apellido:v('#ceA'),tel:v('#ceT')};if(!upd.nombre){alert('Poné el nombre.');return}
+    $('#sheet').innerHTML=`<div class="sheet" data-act="closeSheet"><div><h3>Editar invitado</h3><label>Nombre<input id="ceN" value="${esc(x.nombre||'')}" autocomplete="off"></label><label>Apellido<input id="ceA" value="${esc(x.apellido||'')}" autocomplete="off"></label><label>Teléfono (WhatsApp)<input id="ceT" inputmode="tel" value="${esc(x.tel||'')}" autocomplete="off"></label><label>Invitado de<select id="ceD"><option value="">Sin asignar</option>${CU_DE.map(([k,t])=>`<option value="${k}" ${x.de===k?'selected':''}>${t}</option>`).join('')}</select></label>${(x.con||[]).length?`<label>Juntos en el mismo link (uno por renglón)<textarea id="ceC" rows="3" style="width:100%">${esc(x.con.join('\n'))}</textarea></label>`:''}<button class="pri" style="width:100%;margin-top:12px" data-act="cu4EditOk" data-id="${esc(x.id)}">Guardar</button><button style="width:100%;margin-top:8px" data-act="closeSheet">Cancelar</button></div></div>`;return}
+  if(a==='cu4EditOk'){const v=k=>String($(k)?.value||'').trim(),upd={nombre:v('#ceN'),apellido:v('#ceA'),tel:v('#ceT'),de:v('#ceD')};if(!upd.nombre){alert('Poné el nombre.');return}
     upd.mod=Date.now();if($('#ceC'))upd.con=v('#ceC').split('\n').map(t=>t.trim()).filter(Boolean);
     if(upd.tel&&!cuTel(upd.tel)&&!confirm('El teléfono no parece válido para WhatsApp. ¿Lo guardo igual?'))return;
     await updateDoc(doc(db,'cumpleInv',id),upd);const x=(S.cuInv||[]).find(w=>w.id===id);if(x)Object.assign(x,upd);$('#sheet').innerHTML='';render(true);toast('Guardado.');return}
@@ -2736,10 +2749,10 @@ async function cuAccion(a,b,id){
     $('#sheet').innerHTML=`<div class="sheet" data-act="closeSheet"><div><h3>Juntar a ${esc(cuTit(x))} con…</h3><p class="meta" style="margin-top:-4px">Quedan los dos en un mismo link. Elegí a quién:</p><input id="cjQ" placeholder="Buscar" autocomplete="off" style="width:100%;margin:6px 0 8px"><div style="max-height:52vh;overflow:auto">${O.map(v=>`<button class="cj-op" data-q="${esc(cuNorm(cuNoms(v).join(' ')))}" data-act="cu4JuntCon" data-id="${esc(v.id)}" data-e="${esc(x.id)}" style="display:block;width:100%;text-align:left;margin:0 0 6px">${esc(cuTit(v))}</button>`).join('')}</div><button style="width:100%;margin-top:8px" data-act="closeSheet">Cancelar</button></div></div>`;setTimeout(()=>$('#cjQ')?.focus(),50);return}
   if(a==='cu4JuntCon'){const I=S.cuInv||[],dst=I.find(v=>v.id===id),src=I.find(v=>v.id===b.dataset.e);if(!dst||!src)return;
     if(!confirm(`¿Juntar a ${cuTit(src)} con ${cuTit(dst)}? Van a quedar en un solo link.`))return;
-    const con=[...(dst.con||[]),...cuNoms(src)],upd={con,mod:Date.now()};if(!cuTel(dst.tel)&&cuTel(src.tel))upd.tel=src.tel;if(!dst.env&&src.env)upd.env=src.env;
+    const con=[...(dst.con||[]),...cuNoms(src)],upd={con,mod:Date.now()};if(!cuTel(dst.tel)&&cuTel(src.tel))upd.tel=src.tel;if(!dst.env&&src.env)upd.env=src.env;if(!dst.de&&src.de)upd.de=src.de;
     await updateDoc(doc(db,'cumpleInv',dst.id),upd);await deleteDoc(doc(db,'cumpleInv',src.id));$('#sheet').innerHTML='';render(true);toast(`Listo: ${cuTit({...dst,con})}`);return}
   if(a==='cu4Sep'){const x=(S.cuInv||[]).find(v=>v.id===id);if(!x||!(x.con||[]).length)return;if(!confirm(`¿Separar a ${x.con.join(', ')} de ${x.nombre} ${x.apellido}? Cada uno vuelve a tener su propio link.`))return;
-    const t=Date.now();for(const n of x.con){const w=n.trim().split(/\s+/);await addDoc(collection(db,'cumpleInv'),{nombre:w.length>1?w.slice(0,-1).join(' '):w[0],apellido:w.length>1?w[w.length-1]:'',tel:'',t,mod:t})}
+    const t=Date.now();for(const n of x.con){const w=n.trim().split(/\s+/);await addDoc(collection(db,'cumpleInv'),{nombre:w.length>1?w.slice(0,-1).join(' '):w[0],apellido:w.length>1?w[w.length-1]:'',tel:'',...(x.de?{de:x.de}:{}),t,mod:t})}
     await updateDoc(doc(db,'cumpleInv',id),{con:[],mod:t});render(true);toast('Separados.');return}
   if(a==='cu4Del'){const x=(S.cuInv||[]).find(v=>v.id===id);if(!x||!confirm(`¿Quitar a ${cuTit(x)} de los invitados?`))return;await deleteDoc(doc(db,'cumpleInv',id));render(true);toast('Quitado.');return}
   if(a==='cu4Copiar'){try{await navigator.clipboard.writeText(cuLink());toast('Link copiado.')}catch(e){prompt('Copiá el link:',cuLink())}return}
@@ -3312,7 +3325,7 @@ function ensureChat(room){
 const lastRead=room=>{try{return +localStorage.getItem('cocina.chat.'+room)||0}catch(e){return 0}};
 function markRead(room){const m=S.chat[room]||[];const t=m.length?m[m.length-1].t:Date.now();try{localStorage.setItem('cocina.chat.'+room,String(t))}catch(e){}}
 function updChatBadge(){const b=$('#chatBadge');if(!b)return;const n=(S.local==='todos'?['villa','mara']:[S.local]).reduce((a,room)=>a+(S.chat[room]||[]).filter(m=>m.uid!==S.uid&&m.t>lastRead(room)).length,0);b.hidden=!n||location.hash==='#chat';b.textContent=n>9?'9+':n}
-const chatGente=room=>Object.entries(S.equipo).filter(([id,m])=>m.activo&&(id===S.ownerUid||m.local===room||m.local==='todos')).map(([id,m])=>({id,nombre:m.nombre,rol:id===S.ownerUid?'Administrador':m.rol})).sort((a,b)=>a.nombre.localeCompare(b.nombre));
+const chatGente=room=>Object.entries(S.equipo).filter(([id,m])=>m.activo&&m.rol!==CU_ROL&&(id===S.ownerUid||m.local===room||m.local==='todos')).map(([id,m])=>({id,nombre:m.nombre,rol:id===S.ownerUid?'Administrador':m.rol})).sort((a,b)=>a.nombre.localeCompare(b.nombre));
 function marcarMenciones(html,room){
   const g=chatGente(room).sort((a,b)=>b.nombre.length-a.nombre.length);
   for(const p of g){const n='@'+esc(p.nombre);html=html.split(n).join(`<span class="men${p.id===S.uid?' yo':''}">${n}</span>`)}
@@ -3566,7 +3579,7 @@ function vEquipo(){
   return `<div class="head"><div><h2>Equipo</h2><p class="sub">Tocá una persona para cambiarle el puesto o el local. Si alguien se va, lo eliminás y no entra más.</p></div><button class="pri" data-act="eqAlta">+ Dar de alta</button></div>
   <details class="panel" style="margin-bottom:16px"><summary><b>Qué puede hacer cada puesto</b></summary><ul class="meta" style="margin:8px 0 0;padding-left:18px">
   <li><b>Administrador (vos):</b> todo, en los dos locales.</li><li><b>Gerente:</b> ve todo de los dos locales juntos (pedidos, solicitudes, stock, catálogo, mantenimiento), sin modificar nada.</li><li><b>Encargado/a y Administración:</b> Panel, mandar pedidos a proveedores, recibir, stock y editar proveedores y precios.</li>
-  <li><b>Jefe/a de cocina y Jefe/a de pedidos:</b> mandar pedidos a proveedores (con las solicitudes del equipo), recibir, stock y conteos. Ve el catálogo pero no lo edita.</li><li><b>Cocinero/a y Bartender:</b> le piden al jefe (solicitudes) y reciben mercadería.</li><li><b>Recepción:</b> solo Reservas, del local que le elijas (Villa o Mara).</li><li><b>Mantenimiento:</b> ve los trabajos que cargan vos y los encargados, y los marca como empezados y hechos.</li></ul></details>
+  <li><b>Jefe/a de cocina y Jefe/a de pedidos:</b> mandar pedidos a proveedores (con las solicitudes del equipo), recibir, stock y conteos. Ve el catálogo pero no lo edita.</li><li><b>Cocinero/a y Bartender:</b> le piden al jefe (solicitudes) y reciben mercadería.</li><li><b>Recepción:</b> solo Reservas, del local que le elijas (Villa o Mara).</li><li><b>Cumple 40:</b> solo ve la lista de invitados y confirmados de tu cumple (para Rochi). Nada más de la app.</li><li><b>Mantenimiento:</b> ve los trabajos que cargan vos y los encargados, y los marca como empezados y hechos.</li></ul></details>
   <div><section><div class="list">${ms.map(([id,m])=>`<div class="li" style="flex-wrap:wrap"><div style="flex:1 1 180px">${esc(m.nombre)}${m.activo?'':' <span class="badge">Desactivado</span>'}<small>${usuarioDe(m)?`Usuario: <b>${esc(usuarioDe(m))}</b> · Contraseña: ${S.verClave===id?`<b>${esc(S.claves?.[id]||'(no guardada)')}</b>`:`<button class="linkbtn" data-act="verClave" data-id="${id}">ver</button>`}`:esc(m.email)}</small></div>
   <div class="row" style="flex:2 1 300px"><select style="flex:1 1 140px" aria-label="Puesto" data-eq="${id}" data-f="rol">${ROLES.map(r=>`<option ${m.rol===r?'selected':''}>${r}</option>`).join('')}</select><select style="flex:1 1 120px" aria-label="Local" data-eq="${id}" data-f="local">${locOpts(m.local)}</select>
   <button data-act="eqNombre" data-id="${id}">✏️ Nombre</button>${usuarioDe(m)?`<button data-act="eqUsuario" data-id="${id}">✏️ Usuario</button>`:''}<button data-act="eqElim" data-id="${id}" style="color:#b42318">Eliminar</button>${usuarioDe(m)?'':`<button data-act="reset" data-id="${id}">Mail para cambiar clave</button>`}</div></div>`).join('')||'<p class="empty">Todavía no diste de alta a nadie.</p>'}</div></section>
@@ -3590,6 +3603,8 @@ function render(force){
   {const pb=$('#perfilBtn');pb.hidden=!inApp;if(inApp)pb.innerHTML=avatarIn(S.uid)}
   const so=$('#soporte');so.hidden=true;so.href=sopLink();
   $('#who').textContent=me()?.nombre||'';
+  if(inApp&&esCumpleRol()){document.body.dataset.sec='';$('#tabs').hidden=true;$('#chatBtn').hidden=true;$('#brandImg').hidden=true;$('#brandTxt').hidden=false;document.querySelector('#brand .back').hidden=true;
+    if(location.hash!=='#cumple')history.replaceState(null,'','#cumple');S.view='cumple';$('#main').innerHTML=(S.note?`<p class="note">${esc(S.note)}</p>`:'')+vCumple();return}
   if(inApp&&uniUser()){S.local='todos';if(!location.hash||location.hash==='#inicio')history.replaceState(null,'','#panel')}
   else if(inApp&&S.equipo[S.uid]||S.owner){const ok=myLocs();if(S.local&&!ok.includes(S.local))S.local='';if(ok.length===1&&(!S.local||location.hash==='#inicio'||!location.hash)){S.local=ok[0];if(location.hash==='#inicio'||!location.hash)history.replaceState(null,'','#'+('panel'))}}
   if(inApp&&location.hash.startsWith('#chat-')){const r=location.hash.slice(6);if(uni())S.vLoc=r;else if(myLocs().includes(r))S.local=r;history.replaceState(null,'','#chat')}
@@ -4048,16 +4063,17 @@ function subscribe(){
   const done=()=>{if(timer){clearTimeout(timer);timer=null;if(S.note.startsWith('Está tardando'))S.note=''}};
   const err=e=>{done();console.error(e);if(e.code==='permission-denied'){S.stage='blocked'}else{S.note='Se cortó la conexión con los datos. Recargá la página.'}render(true)};
   S.subs.push(onSnapshot(doc(db,'cfg','catalogo'),s=>{S.cat=marafy(s.exists()?s.data():{...SEED,proveedores:[],productos:[]});if(S.catDraft&&S.view!=='catalogo')S.catDraft=null;done();render()},err));
-  S.subs.push(onSnapshot(query(collection(db,'pedidos'),orderBy('creado','desc'),limit(300)),s=>{S.pedidos=s.docs.map(d=>({id:d.id,...d.data()}));render()},err));
-  S.subs.push(onSnapshot(query(collection(db,'solicitudes'),orderBy('creado','desc'),limit(300)),s=>{S.sols=s.docs.map(d=>({id:d.id,...d.data()}));render()},e=>console.warn('sols',e)));
+  const soloCu=!S.dueno&&S.rolLogin===CU_ROL;
+  if(!soloCu)S.subs.push(onSnapshot(query(collection(db,'pedidos'),orderBy('creado','desc'),limit(300)),s=>{S.pedidos=s.docs.map(d=>({id:d.id,...d.data()}));render()},err));
+  if(!soloCu)S.subs.push(onSnapshot(query(collection(db,'solicitudes'),orderBy('creado','desc'),limit(300)),s=>{S.sols=s.docs.map(d=>({id:d.id,...d.data()}));render()},e=>console.warn('sols',e)));
   if(S.owner)S.subs.push(onSnapshot(collection(db,'claves'),s=>{S.claves={};s.docs.forEach(d=>S.claves[d.id]=d.data().clave);render()},e=>console.warn('claves',e)));
-  S.subs.push(onSnapshot(collection(db,'stock'),s=>{S.stock={};s.docs.forEach(d=>S.stock[d.id]=d.data());render()},err));
+  if(!soloCu)S.subs.push(onSnapshot(collection(db,'stock'),s=>{S.stock={};s.docs.forEach(d=>S.stock[d.id]=d.data());render()},err));
   S.subs.push(onSnapshot(collection(db,'equipo'),s=>{S.equipo={};s.docs.forEach(d=>S.equipo[d.id]=d.data());
     const m=S.equipo[S.uid];if(!S.owner&&(!m||!m.activo)){S.stage='blocked'}render()},err));
 }
 try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')}catch(e){}
 // Versión de la app: si se publica una nueva, aparece el aviso para actualizar
-const APP_V='2026.12.16f';
+const APP_V='2026.12.16g';
 async function chequearVersion(){
   try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const APP_V='([^']+)'/);
     if(m&&m[1]!==APP_V&&!document.querySelector('#nuevaV')){const d=document.createElement('button');d.id='nuevaV';d.dataset.act='recargar';d.innerHTML='✨ Hay una versión nueva de la app · <b>Actualizar</b>';document.body.appendChild(d)}}catch(e){}
@@ -4085,7 +4101,7 @@ onAuthStateChanged(auth,async u=>{
       await claim(u);o=await getDoc(doc(db,'cfg','owner'));
     }
     S.owner=o.data().uid===u.uid;S.dueno=S.owner;S.ownerUid=o.data().uid;
-    if(!S.owner){const m=await getDoc(doc(db,'equipo',u.uid));if(!m.exists()||!m.data().activo){S.stage='blocked';render(true);return}
+    S.rolLogin='';if(!S.owner){const m=await getDoc(doc(db,'equipo',u.uid));if(!m.exists()||!m.data().activo){S.stage='blocked';render(true);return}S.rolLogin=m.data().rol||'';
       if(m.data().rol==='Administración')S.owner=true} // Administración tiene el mismo acceso que el dueño
     S.stage='app';{const vv=DESDE_AVISO?null:leerVolver();if(vv){if(vv.rvLoc)S.rvLoc=vv.rvLoc;if(vv.rvTipo)S.rvTipo=vv.rvTipo;if(vv.rvDia)S.rvDia=vv.rvDia;history.replaceState(null,'',vv.h)}else if(!DESDE_AVISO||!location.hash||location.hash==='#')history.replaceState(null,'',S.local?'#panel':'#inicio')}subscribe();render(true);setTimeout(limpiarFotosViejas,8000);if(S.owner)carpeta().then(h=>{if(h)S.carpetaNom=h.name});if(S.owner)setTimeout(()=>{autoCopia().catch(e=>console.warn('autoCopia',e));copiaCarpetaAuto().catch(e=>console.warn('carpeta',e))},15000);
   }catch(e){console.error(e);if(e.code==='permission-denied'){S.stage='blocked'}else{S.stage='error';S.note=errMsg(e)+(e.code?` (${e.code})`:'')}render(true)}
