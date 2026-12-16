@@ -1599,7 +1599,7 @@ function rvJuevesTxt(dia){const R=rvLista('resto',dia),A=rvActivas(R),llego=r=>!
     const det=ks.length===1&&!M['']?mlbl(ks[0],2):ks.map(k=>`${M[k]} ${mlbl(k,M[k])}`).join(' - ');return `• ${nom}: ${pax} pax${det?` (${det})`:''}`};
   const rr=Object.keys(grp).filter(k=>RV_RRPP.includes(k)).sort((a,b)=>RV_RRPP.indexOf(a)-RV_RRPP.indexOf(b)),gral=Object.keys(grp).filter(k=>RV_RES_GRAL.includes(k)),otros=Object.keys(grp).filter(k=>!RV_RRPP.includes(k)&&!RV_RES_GRAL.includes(k));
   const tR=A.reduce((s,r)=>s+num(r.personas),0),tI=A.reduce((s,r)=>s+ing(r),0);
-  const L=[`*Resumen cena ${rvDiaNom(dia)} ${dia.slice(8,10)}-${dia.slice(5,7)}*`,`Reservas en Mara: ${tR}`,`Vinieron a Mara: ${tI}`,'','*Detalle:*',...rr.map(k=>linea(rvQuienTxt(k),grp[k])).filter(Boolean),'———————————————',...otros.map(k=>linea(rvQuienTxt(k),grp[k])).filter(Boolean),...(gral.length?[linea('Reservas',gral.flatMap(k=>grp[k]))].filter(Boolean):[]),'———————————————'];
+  const L=[`*Resumen cena ${rvDiaNom(dia)} ${dia.slice(8,10)}-${dia.slice(5,7)}*`,`Reservas en Mara: ${tR}`,`Vinieron a Mara: ${tI}`,'','*Grupo La Causa*',...rr.map(k=>linea(rvQuienTxt(k),grp[k])).filter(Boolean),'———————————————','*Mara*',...otros.map(k=>linea(rvQuienTxt(k),grp[k])).filter(Boolean),...(gral.length?[linea('Reservas',gral.flatMap(k=>grp[k]))].filter(Boolean):[]),'———————————————'];
   const noV=A.filter(r=>!llego(r)),anul=R.filter(r=>r.estado==='cancelada'&&r.anuladaT&&dayKey(r.anuladaT)===dia);
   const nv=r=>{const ks=Object.keys(rvMC(r)).filter(k=>rvMC(r)[k]>0);return `${String(r.nombre).trim()} x${num(r.personas)}.${ks.length?' '+ks.map(k=>mlbl(k,1).replace(/^./,c=>c.toUpperCase())).join(' y ')+'.':''}${r.de&&!RV_RES_GRAL.includes(r.de)?' Ref. '+rvQuienTxt(r.de)+'.':''}`};
   if(noV.length||anul.length)L.push('','*No vinieron:*','',...noV.map(nv).flatMap(x=>[x,'']),...anul.map(r=>nv(r)+` (Anulada: ${String(r.motivo||'').trim()})`).flatMap(x=>[x,'']));
@@ -4305,7 +4305,7 @@ function subscribe(){
 }
 try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')}catch(e){}
 // Versión de la app: si se publica una nueva, aparece el aviso para actualizar
-const APP_V='2026.12.16y4';
+const APP_V='2026.12.16y5';
 async function chequearVersion(){
   try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const APP_V='([^']+)'/);
     if(m&&m[1]!==APP_V&&!document.querySelector('#nuevaV')){const d=document.createElement('button');d.id='nuevaV';d.dataset.act='recargar';d.innerHTML='✨ Hay una versión nueva de la app · <b>Actualizar</b>';document.body.appendChild(d)}}catch(e){}
