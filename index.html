@@ -774,6 +774,7 @@ function rvCard(r){
   const nN=rvNombres(r).length,p=num(r.personas),pg=rvPagado(r),ob=rvObjetivo(r),np=rvPagos(r).length,kP=vip?'pagoOk':'senaOk',okP=!!r[kP]&&(!ob||pg>=ob||!np);
   // Botones: todos del mismo tamaño. Lo que se usa poco va en «⋯»
   let acts='';
+  if(can&&(S.owner||S.dueno||me()?.resDel))acts=`<div class="rc-acts rc-acts2"><button class="rc-b" style="color:#b42318;grid-column:1/-1" data-act="rvBorrar" data-id="${r.id}">🗑️ Eliminar reserva</button></div>`;
   if(!can){
     const B=(cls,inner,attrs)=>`<button class="rc-b${cls?' '+cls:''}" ${attrs}>${inner}</button>`;
     const llegB=B(`rc-lleg${r.llego?' ok':''}`,r.llego?`✓ Llegaron ${rvIngN(r)}${rvIngN(r)!==rvPersRes(r)?' de '+rvPersRes(r):''}`:'Llegó',`data-act="rvLlego" data-id="${r.id}"`);
@@ -4449,7 +4450,7 @@ function subscribe(){
 }
 try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')}catch(e){}
 // Versión de la app: si se publica una nueva, aparece el aviso para actualizar
-const APP_V='2026.12.16z6';
+const APP_V='2026.12.16z7';
 async function chequearVersion(){
   try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const APP_V='([^']+)'/);
     if(m&&m[1]!==APP_V&&!document.querySelector('#nuevaV')){const d=document.createElement('button');d.id='nuevaV';d.dataset.act='recargar';d.innerHTML='✨ Hay una versión nueva de la app · <b>Actualizar</b>';document.body.appendChild(d)}}catch(e){}
