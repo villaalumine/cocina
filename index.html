@@ -844,10 +844,10 @@ function rvForm(){
 function rvFormPagosHTML(d){const prev=S.rvId?rvPagos(d):[],N=S.rvPN||[],tot=[...prev,...N].reduce((a,x)=>a+num(x.m),0),pr=num(d.precio);
   return `<p class="rv-lbl">Pagos de la mesa ${pr?`<small class="meta">(pagado ${money(tot)} de ${money(pr)}${tot<pr?` · falta ${money(pr-tot)}`:' ✓'})</small>`:''}</p>
   ${prev.length||N.length?`<div class="rv-pagos">${prev.map(x=>`<div class="rv-pago"><span><b>${money(x.m)}</b> · ${esc(x.forma||'')}</span><small class="meta">${x.comp?'📎 con comprobante':'ya cargado'}</small></div>`).join('')}${N.map((x,i)=>`<div class="rv-pago"><span><b>${money(x.m)}</b> · ${esc(x.forma)}${x.file?` · 📎 ${esc(x.file.name||'comprobante')}`:''}</span><button class="pe-x" data-act="rvFpDel" data-i="${i}" aria-label="Quitar">✕</button></div>`).join('')}</div>`:''}
-  <div class="rv-pago-new"><div class="row" style="gap:8px;align-items:flex-end;flex-wrap:wrap"><label style="flex:1;min-width:120px">Monto<input id="rvFpM" inputmode="numeric" data-money placeholder="$"></label></div>
+  <div class="rv-pago-new"><div class="row" style="gap:8px;align-items:flex-end;flex-wrap:wrap"><label style="flex:1;min-width:120px">Monto<input id="rvFpM" inputmode="numeric" data-money placeholder="$" value="${esc(S.rvFpMonto||'')}"></label></div>
   <div class="rv-chs" style="margin-top:6px">${MV_FORMAS.map(f=>`<button class="rv-ch ${S.rvFpForma===f?'ok':''}" data-act="rvFpForma" data-id="${f}">${f}</button>`).join('')}</div>
   ${S.rvFpForma&&S.rvFpForma!=='Efectivo'?`<label class="btn" style="cursor:pointer;margin-top:8px">${S.rvFpFile?'📎 '+esc(S.rvFpFile.name||'comprobante'):'📎 Adjuntar comprobante'} <small class="drop-h">foto o PDF</small><input type="file" accept="image/*,application/pdf,.pdf" data-rvfpfile hidden></label>`:''}
-  <button style="width:100%;margin-top:8px" data-act="rvFpAdd">+ Agregar este pago</button></div>`}
+  <button style="width:100%;margin-top:8px" data-act="rvFpAdd">+ Agregar este pago</button><p class="meta" style="margin:4px 0 0">Si cargás un solo pago, podés tocar directamente Guardar: se agrega solo.</p></div>`}
 async function rvPagoReg(r,m,forma,file){const id=r.id,t=Date.now(),vip=r.tipo==='vip';let cid='';
   if(file){const {data,tipo,nombre}=await rvArchivoData(file);cid='c_'+id+'_'+t;await setDoc(doc(db,'reservas',cid),{fecha:'0000',rid:id,data,tipo,...(nombre?{nombre}:{}),t,por:S.uid,m,forma})}
   const P=[...rvPagos(r).map(({viejo,...x})=>x),{m,forma,t,por:S.uid,comp:!!file,cid}];
@@ -1900,8 +1900,8 @@ async function rvAccion(a,b,id){
     if(a==='rvListaEd'){const r=S.res.find(x=>x.id===id);if(!r)return;listaEdSheet('rv',id,r.nombre||'',alfaTxt(r.invitados));return}
     if(a==='rvListaOk'){const r=S.res.find(x=>x.id===id),v=alfaTxt($('#lst-ta')?.value);if(!r)return;$('#sheet').innerHTML='';r.invitados=v;render(true);
       updateDoc(doc(db,'reservas',id),{invitados:v,editado:Date.now(),editadoPor:S.uid}).then(()=>{toast('Lista guardada.');mvCambio({cat:rvCat(r),col:'reservas',ref:id,local:r.local,nombre:r.nombre,detalle:`Lista de invitados (${rvNombres({invitados:v}).length} nombres)`})}).catch(er=>{S.note=errMsg(er);render(true)});return}
-    if(a==='rvNueva'){S.rvCompFile=null;S.rvPN=[];S.rvFpForma=null;S.rvFpFile=null;const T=S.rvTipo||'resto';S.rvD={tipo:T,precioPP:T==='an'?AN_PRECIOS[AN_PRECIOS.length-1]:'',fecha:rvDia()<dayKey(Date.now())?dayKey(Date.now()):rvDia(),hora:'',menu:'',nombre:'',personas:T==='vip'?'10':'',tel:'',sena:'',precio:'',consumo:'',de:esRecep()?(rvLoc()==='villa'?'Reservas Villa Aluminé':'Mara Reservas'):S.owner?'Matías Cochi':(RV_QUIEN.find(n=>n.toLowerCase().startsWith(String(me()?.nombre||'~').toLowerCase()))||''),nota:''};S.rvId=null;location.hash='reservas';render(true);scrollTo(0,0);setTimeout(()=>$('[data-rv=nombre]')?.focus(),60);return}
-    if(a==='rvEdit'){if(b.closest('#sheet'))$('#sheet').innerHTML='';S.rvCompFile=null;S.rvPN=[];S.rvFpForma=null;S.rvFpFile=null;setTimeout(()=>{const d=S.rvD;if(d&&!d.menuCant&&d.menu){d.menuCant={[d.menu]:num(d.personas)||1};render(true)}},0);setTimeout(()=>{const d=S.rvD;if(d&&d.tipo==='an'&&num(d.sena)&&num(d.sena)!==Math.round(anTotal(d)/2))d.senaMan=true},0);const r=S.res.find(x=>x.id===id);S.rvD=JSON.parse(JSON.stringify(r));delete S.rvD.id;S.rvId=id;render(true);scrollTo(0,0);return}
+    if(a==='rvNueva'){S.rvCompFile=null;S.rvPN=[];S.rvFpForma=null;S.rvFpFile=null;S.rvFpMonto='';const T=S.rvTipo||'resto';S.rvD={tipo:T,precioPP:T==='an'?AN_PRECIOS[AN_PRECIOS.length-1]:'',fecha:rvDia()<dayKey(Date.now())?dayKey(Date.now()):rvDia(),hora:'',menu:'',nombre:'',personas:T==='vip'?'10':'',tel:'',sena:'',precio:'',consumo:'',de:esRecep()?(rvLoc()==='villa'?'Reservas Villa Aluminé':'Mara Reservas'):S.owner?'Matías Cochi':(RV_QUIEN.find(n=>n.toLowerCase().startsWith(String(me()?.nombre||'~').toLowerCase()))||''),nota:''};S.rvId=null;location.hash='reservas';render(true);scrollTo(0,0);setTimeout(()=>$('[data-rv=nombre]')?.focus(),60);return}
+    if(a==='rvEdit'){if(b.closest('#sheet'))$('#sheet').innerHTML='';S.rvCompFile=null;S.rvPN=[];S.rvFpForma=null;S.rvFpFile=null;S.rvFpMonto='';setTimeout(()=>{const d=S.rvD;if(d&&!d.menuCant&&d.menu){d.menuCant={[d.menu]:num(d.personas)||1};render(true)}},0);setTimeout(()=>{const d=S.rvD;if(d&&d.tipo==='an'&&num(d.sena)&&num(d.sena)!==Math.round(anTotal(d)/2))d.senaMan=true},0);const r=S.res.find(x=>x.id===id);S.rvD=JSON.parse(JSON.stringify(r));delete S.rvD.id;S.rvId=id;render(true);scrollTo(0,0);return}
     if(a==='rvMedio'){S.rvD.medioSena=S.rvD.medioSena===id?'':id;render(true);return}
     if(a==='rvMC'){const p=num(S.rvD.personas),tot=Object.values(S.rvD.menuCant||{}).reduce((x,v)=>x+num(v),0);if(+b.dataset.n>0&&p&&tot>=p){toast(`La reserva es de ${p} personas. Cambiá la cantidad de personas para sumar más.`);return}const mc=S.rvD.menuCant={...(S.rvD.menuCant||{})};mc[id]=Math.max(0,num(mc[id])+ +b.dataset.n);if(!mc[id])delete mc[id];render(true);return}
     if(a==='rvDiet'&&+b.dataset.n>0&&RV_SUSHI.some(x=>x[0]===id)){const q=num((S.rvD.menuCant||{}).sushi),t=RV_SUSHI.reduce((x,[k])=>x+num(S.rvD[k]),0);if(q&&t>=q){toast(`Son ${q} de sushi. Sumá más en Menú sushi para agregar.`);return}}
@@ -1910,10 +1910,13 @@ async function rvAccion(a,b,id){
     if(a==='rvFpForma'){S.rvFpForma=id;if(id==='Efectivo')S.rvFpFile=null;const v=$('#rvFpM')?.value||'',y=scrollY;render(true);scrollTo(0,y);const i=$('#rvFpM');if(i)i.value=v;return}
     if(a==='rvFpAdd'){const m=num(String($('#rvFpM')?.value||'').replace(/\./g,'').replace(/\D/g,''));if(!m){alert('Poné el monto del pago.');return}if(!S.rvFpForma){alert('Elegí cómo pagó.');return}
       if(S.rvFpForma!=='Efectivo'&&!S.rvFpFile&&!confirm('¿Agregar el pago sin comprobante?'))return;
-      (S.rvPN=S.rvPN||[]).push({m,forma:S.rvFpForma,file:S.rvFpFile||null});S.rvFpForma=null;S.rvFpFile=null;const y=scrollY;render(true);scrollTo(0,y);toast('Pago agregado. Se guarda al tocar Guardar.');return}
+      (S.rvPN=S.rvPN||[]).push({m,forma:S.rvFpForma,file:S.rvFpFile||null});S.rvFpForma=null;S.rvFpFile=null;S.rvFpMonto='';const y=scrollY;render(true);scrollTo(0,y);toast('Pago agregado. Se guarda al tocar Guardar.');return}
     if(a==='rvFpDel'){(S.rvPN||[]).splice(+b.dataset.i,1);const y=scrollY;render(true);scrollTo(0,y);return}
     if(a==='rvGuardar'){if(S.rvSaving)return;const d=S.rvD;
       if(!d.nombre.trim()){alert('Falta el nombre.');return}if(!d.fecha){alert('Falta el día.');return}
+      // Si cargaron un pago (monto y forma) pero no tocaron «+ Agregar este pago», se agrega solo
+      {const mi=$('#rvFpM'),m=num(String(mi?.value||S.rvFpMonto||'').replace(/\./g,'').replace(/\D/g,''));if(m){if(!S.rvFpForma){alert('Elegí cómo pagó ese pago (Efectivo, Transferencia, Débito o Crédito).');return}(S.rvPN=S.rvPN||[]).push({m,forma:S.rvFpForma,file:S.rvFpFile||null});S.rvFpForma=null;S.rvFpFile=null;S.rvFpMonto='';if(mi)mi.value=''}
+       else if(S.rvFpForma&&!(S.rvPN||[]).length&&!confirm('Elegiste cómo pagó pero no pusiste el monto. ¿Guardar la mesa sin ese pago?'))return}
       S.rvSaving=true;const bt0=b.textContent;b.disabled=true;b.textContent='Guardando…';
       try{
       if(d.tipo==='an'){d.fecha=AN_F;d.hora='';d.precioPP=num(d.precioPP)||AN_PRECIOS[AN_PRECIOS.length-1];d.adultos=num(d.adultos);d.men413=num(d.men413);d.men03=num(d.men03);d.personas=String(d.adultos+d.men413+d.men03);d.sena=d.senaMan&&num(d.sena)?num(d.sena):Math.round(anTotal(d)/2)}
@@ -4184,7 +4187,7 @@ function mencionar(nombre){
   t.value=antes+t.value.slice(pos);t.focus();t.setSelectionRange(antes.length,antes.length);$('#mentions').hidden=true;
 }
 document.addEventListener('input',e=>{const t=e.target;if(t.id==='cjQ'){const q=cuNorm(t.value);document.querySelectorAll('#sheet .cj-op').forEach(r=>r.hidden=!!q&&!r.dataset.q.includes(q));return}if(t.id==='ciQ'){S.cuQ=t.value;const q=cuNorm(t.value);document.querySelectorAll('#main .ci-row').forEach(r=>r.hidden=!!q&&!r.dataset.q.includes(q));return}});
-document.addEventListener('input',e=>{const t=e.target;if(!t.matches||!t.matches('input[data-money]'))return;const v=fmtPesos(t.value);if(v!==t.value){t.value=v;try{t.setSelectionRange(v.length,v.length)}catch(x){}}},true);
+document.addEventListener('input',e=>{const t=e.target;if(t&&t.id==='rvFpM')setTimeout(()=>{S.rvFpMonto=t.value},0);if(!t.matches||!t.matches('input[data-money]'))return;const v=fmtPesos(t.value);if(v!==t.value){t.value=v;try{t.setSelectionRange(v.length,v.length)}catch(x){}}},true);
 {const fmtAll=root=>root.querySelectorAll?.('input[data-money]').forEach(i=>{if(document.activeElement!==i)i.value=numAPesos(i.value)});
  const mo=new MutationObserver(ms=>ms.forEach(m=>m.addedNodes.forEach(n=>{if(n.nodeType===1){if(n.matches('input[data-money]'))fmtAll(n.parentNode);else fmtAll(n)}})));
  ['#main','#sheet'].forEach(q=>{const el=document.querySelector(q);if(el)mo.observe(el,{childList:true,subtree:true})});}
@@ -4322,7 +4325,7 @@ function subscribe(){
 }
 try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')}catch(e){}
 // Versión de la app: si se publica una nueva, aparece el aviso para actualizar
-const APP_V='2026.12.16y8';
+const APP_V='2026.12.16y9';
 async function chequearVersion(){
   try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const APP_V='([^']+)'/);
     if(m&&m[1]!==APP_V&&!document.querySelector('#nuevaV')){const d=document.createElement('button');d.id='nuevaV';d.dataset.act='recargar';d.innerHTML='✨ Hay una versión nueva de la app · <b>Actualizar</b>';document.body.appendChild(d)}}catch(e){}
