@@ -320,8 +320,9 @@ const minOf=(p,loc)=>num(p.min?.[loc]);
 const lowList=loc=>prods().filter(p=>minOf(p,loc)>0&&stockOf(loc,p.id)<minOf(p,loc));
 const inLocal=p=>uni()?(!S.fLoc||S.fLoc==='todos'||p.local===S.fLoc):p.local===workLocal();
 
+const holaProv=p=>{const n=String(prov(p.prov)?.nombre||'').trim();return `Hola${n?' '+n:''}! Te escribo de ${locName(p.local)}.`};
 function msgText(p){
-  const L=[`*Pedido ${locName(p.local)}* · ${fecha(p.creado)}`,'Hola! Te paso el pedido:',...p.items.map(i=>`• ${fmt(i.cant)} ${uFull(i.unidad,i.cant)} ${i.nombre}`)];
+  const L=[`*Pedido ${locName(p.local)}* · ${fecha(p.creado)}`,holaProv(p)+' Te paso el pedido:',...p.items.map(i=>`• ${fmt(i.cant)} ${uFull(i.unidad,i.cant)} ${i.nombre}`)];
   if(p.nota)L.push('','Nota: '+p.nota);
   L.push('','Gracias! '+nameOf(p.por));return L.join('\n');
 }
@@ -3359,7 +3360,7 @@ async function agregarItems(id){
     <button style="margin-top:10px;width:100%" data-act="closeSheet">Listo</button></div></div>`;
   }else if(p.estado==='enviado'){
     const t=String(prov(p.prov)?.tel||'').replace(/\D/g,'');
-    const msg=[`*Agregado al pedido de ${locName(p.local)}* · ${fecha(p.creado)}`,'Hola! Me olvidé de esto, ¿lo podés sumar al pedido?',...nuevos.map(n=>`• ${fmt(n.cant)} ${n.unidad} ${n.nombre}`),'','Gracias! '+nameOf(S.uid)].join('\n');
+    const msg=[`*Agregado al pedido de ${locName(p.local)}* · ${fecha(p.creado)}`,holaProv(p)+' Me olvidé de esto, ¿lo podés sumar al pedido?',...nuevos.map(n=>`• ${fmt(n.cant)} ${n.unidad} ${n.nombre}`),'','Gracias! '+nameOf(S.uid)].join('\n');
     $('#sheet').innerHTML=`<div class="sheet"><div><h3>Agregado al pedido</h3><p class="sub">Ahora avisale al proveedor. El mensaje ya está armado.</p><pre>${esc(msg)}</pre>
     <a class="btn wa" style="width:100%" href="${esc('https://wa.me/'+t+'?text='+encodeURIComponent(msg))}" target="_blank" rel="noopener" data-act="closeSheet">Mandar por WhatsApp</a>
     <button style="margin-top:10px;width:100%" data-act="closeSheet">Lo mando después</button></div></div>`;
@@ -3393,7 +3394,7 @@ async function modificarPedido(id){
     $('#sheet').innerHTML=`<div class="sheet"><div><h3>Pedido modificado</h3><p class="sub">Corregilo también en ${esc(appNom(pv))}. Así quedó:</p><pre>${esc(listaApp(np))}</pre><p class="sub">Cambios:</p><pre>${esc(cambios.join('\n'))}</pre>
     ${appLink(pv)?`<a class="btn app" style="width:100%" href="${esc(appLink(pv))}" target="_blank" rel="noopener" data-act="closeSheet">📲 Abrir ${esc(appNom(pv))}</a>`:''}<button style="margin-top:10px;width:100%" data-act="closeSheet">Listo</button></div></div>`}
   else if(p.estado==='enviado'){const t=String(prov(p.prov)?.tel||'').replace(/\D/g,'');
-    const msg=[`*Corrección del pedido de ${locName(p.local)}* · ${fecha(p.creado)}`,'Hola! Te corrijo el pedido que te mandé:',...cambios.map(c=>'• '+c),'','*Queda así:*',...items.map(i=>`• ${fmt(i.cant)} ${uFull(i.unidad,i.cant)} ${i.nombre}`),'','Perdón y gracias! '+nameOf(S.uid)].join('\n');
+    const msg=[`*Corrección del pedido de ${locName(p.local)}* · ${fecha(p.creado)}`,holaProv(p)+' Te corrijo el pedido que te mandé:',...cambios.map(c=>'• '+c),'','*Queda así:*',...items.map(i=>`• ${fmt(i.cant)} ${uFull(i.unidad,i.cant)} ${i.nombre}`),'','Perdón y gracias! '+nameOf(S.uid)].join('\n');
     $('#sheet').innerHTML=`<div class="sheet"><div><h3>Pedido modificado</h3><p class="sub">Avisale al proveedor. El mensaje ya está armado.</p><pre>${esc(msg)}</pre>
     <a class="btn wa" style="width:100%" href="${esc('https://wa.me/'+t+'?text='+encodeURIComponent(msg))}" target="_blank" rel="noopener" data-act="closeSheet">Mandar por WhatsApp</a>
     <button style="margin-top:10px;width:100%" data-act="closeSheet">Lo mando después</button></div></div>`}
@@ -4162,7 +4163,7 @@ function subscribe(){
 }
 try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')}catch(e){}
 // Versión de la app: si se publica una nueva, aparece el aviso para actualizar
-const APP_V='2026.12.16g';
+const APP_V='2026.12.16h';
 async function chequearVersion(){
   try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const APP_V='([^']+)'/);
     if(m&&m[1]!==APP_V&&!document.querySelector('#nuevaV')){const d=document.createElement('button');d.id='nuevaV';d.dataset.act='recargar';d.innerHTML='✨ Hay una versión nueva de la app · <b>Actualizar</b>';document.body.appendChild(d)}}catch(e){}
