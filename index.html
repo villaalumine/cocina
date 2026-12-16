@@ -2696,7 +2696,7 @@ function vCumple(){ensureCumple();ensureCuInv();const head=`<div class="head"><d
 function vCuInv(){const I=S.cuInv;
   const alta=`<div class="panel"><h3 style="margin-top:0">Agregar invitado</h3><div class="row" style="gap:8px;flex-wrap:wrap"><label style="flex:1;min-width:120px">Nombre<input id="ciN" autocomplete="off"></label><label style="flex:1;min-width:120px">Apellido<input id="ciA" autocomplete="off"></label></div>
     <label>Teléfono (WhatsApp)<input id="ciT" inputmode="tel" placeholder="Ej: 223 555 1234" autocomplete="off"></label><button class="pri" style="width:100%;margin-top:10px" data-act="cu4Add">+ Agregar</button>
-    <details style="margin-top:12px"><summary class="meta" style="cursor:pointer">Cargar muchos de una vez</summary><p class="meta">Uno por renglón: nombre, apellido y teléfono. Ej: <b>Juan Pérez 223 555 1234</b></p><textarea id="ciL" rows="6" style="width:100%"></textarea><button style="width:100%;margin-top:8px" data-act="cu4AddL">Cargar lista</button></details></div>`;
+    <details style="margin-top:12px"><summary class="meta" style="cursor:pointer">Cargar muchos de una vez</summary><p class="meta">Uno por renglón: nombre, apellido y teléfono. Ej: <b>Juan Pérez 223 555 1234</b></p><textarea id="ciL" rows="6" style="width:100%"></textarea><button style="width:100%;margin-top:8px" data-act="cu4AddL">Cargar lista</button><button style="width:100%;margin-top:8px" data-act="cu4Cmp">🔍 Ver cuáles de esta lista faltan en la app</button></details><button style="width:100%;margin-top:8px" data-act="cu4CopInv">📋 Copiar todos los invitados de la app</button></div>`;
   if(!I)return alta+'<p class="empty">Cargando…</p>';
   if(S.ciErr)return alta+`<p class="note">${esc(S.ciErr)}</p>`;
   const est=x=>cuConfDe(x)?'conf':x.env?'env':'no',n=k=>I.filter(x=>est(x)===k).length,f=S.cuF||'todos';
@@ -2717,6 +2717,14 @@ async function cuAccion(a,b,id){
     if(!L.length){alert('No encontré nombres en la lista.');return}const ya=new Set((S.cuInv||[]).flatMap(x=>cuNoms(x).map(cuNorm))),N=L.filter(x=>!ya.has(cuNorm(x.nombre+' '+x.apellido)));
     if(!confirm(`Voy a cargar ${N.length} invitado${N.length===1?'':'s'}${L.length>N.length?` (${L.length-N.length} ya estaban)`:''}. ¿Sigo?`))return;
     const t=Date.now();for(const x of N)await addDoc(collection(db,'cumpleInv'),{...x,t});$('#ciL').value='';render(true);toast(`${N.length} invitados cargados.`);return}
+  if(a==='cu4Cmp'){const L=String($('#ciL')?.value||'').split('\n').map(l=>l.replace(/\+?\d[\d\s().\-]{6,}\d/g,'').trim()).filter(Boolean);if(!L.length){alert('Pegá tu lista en el cuadro de arriba y tocá de nuevo.');return}
+    const A=(S.cuInv||[]).flatMap(x=>cuNoms(x)),K=new Set(A.map(cuNorm)),fal=L.filter(l=>!K.has(cuNorm(l)));
+    const LK=new Set(L.map(cuNorm)),sob=A.filter(n=>!LK.has(cuNorm(n)));
+    $('#sheet').innerHTML=`<div class="sheet" data-act="closeSheet"><div><h3>Comparación</h3><p class="meta" style="margin-top:-4px">Tu lista: ${L.length} · En la app: ${A.length} personas</p>
+      <h4 style="margin:10px 0 4px">Faltan en la app (${fal.length})</h4>${fal.length?`<ul style="margin:0;padding-left:18px">${fal.map(n=>`<li>${esc(n)}</li>`).join('')}</ul>`:'<p class="meta">Ninguno 🙌</p>'}
+      <h4 style="margin:12px 0 4px">Están en la app pero no en tu lista (${sob.length})</h4>${sob.length?`<ul style="margin:0;padding-left:18px">${sob.map(n=>`<li>${esc(n)}</li>`).join('')}</ul><p class="meta">Suelen ser nombres que editaste (por ejemplo, les agregaste el apellido).</p>`:'<p class="meta">Ninguno</p>'}
+      <button style="width:100%;margin-top:12px" data-act="closeSheet">Cerrar</button></div></div>`;return}
+  if(a==='cu4CopInv'){const A=(S.cuInv||[]).flatMap(x=>cuNoms(x)).sort((p,q)=>p.localeCompare(q,'es')),t=A.join('\n');try{await navigator.clipboard.writeText(t);toast(`${A.length} invitados copiados.`)}catch(e){prompt('Copiá la lista:',t)}return}
   if(a==='cu4Env'){updateDoc(doc(db,'cumpleInv',id),{env:Date.now()}).catch(e=>console.warn(e));return}
   if(a==='cu4Edit'){const x=(S.cuInv||[]).find(v=>v.id===id);if(!x)return;document.activeElement?.blur?.();
     $('#sheet').innerHTML=`<div class="sheet" data-act="closeSheet"><div><h3>Editar invitado</h3><label>Nombre<input id="ceN" value="${esc(x.nombre||'')}" autocomplete="off"></label><label>Apellido<input id="ceA" value="${esc(x.apellido||'')}" autocomplete="off"></label><label>Teléfono (WhatsApp)<input id="ceT" inputmode="tel" value="${esc(x.tel||'')}" autocomplete="off"></label>${(x.con||[]).length?`<label>Juntos en el mismo link (uno por renglón)<textarea id="ceC" rows="3" style="width:100%">${esc(x.con.join('\n'))}</textarea></label>`:''}<button class="pri" style="width:100%;margin-top:12px" data-act="cu4EditOk" data-id="${esc(x.id)}">Guardar</button><button style="width:100%;margin-top:8px" data-act="closeSheet">Cancelar</button></div></div>`;return}
@@ -4049,7 +4057,7 @@ function subscribe(){
 }
 try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')}catch(e){}
 // Versión de la app: si se publica una nueva, aparece el aviso para actualizar
-const APP_V='2026.12.16c';
+const APP_V='2026.12.16d';
 async function chequearVersion(){
   try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const APP_V='([^']+)'/);
     if(m&&m[1]!==APP_V&&!document.querySelector('#nuevaV')){const d=document.createElement('button');d.id='nuevaV';d.dataset.act='recargar';d.innerHTML='✨ Hay una versión nueva de la app · <b>Actualizar</b>';document.body.appendChild(d)}}catch(e){}
