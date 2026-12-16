@@ -1700,14 +1700,15 @@ function lpCalc(l){const N=lpNoms(l),k=N.filter(n=>lpIn(l,n)).length,C=lpCombos(
   if(l.tipo==='combo'){const tot=C.reduce((s,c)=>s+lpP(c.p),0),cob=C.filter(c=>c.ok).reduce((s,c)=>s+lpP(c.p),0),pers=C.reduce((s,c)=>s+num(c.pers),0);return {N:N.length,k,tot,cob,pers,nb:C.length}}
   const p=l.tipo==='entrada'?lpP(l.precio):0;return {N:N.length,k,tot:p*N.length,cob:p*k,pers:N.length,p}}
 const lpLista=d=>(S.lp||[]).filter(l=>l.fecha===d).sort((a,b)=>Object.keys(LP_TIPOS).indexOf(a.tipo)-Object.keys(LP_TIPOS).indexOf(b.tipo)||String(a.nombre||'').localeCompare(String(b.nombre||''),'es'));
-function lpTxt(d){const L=lpLista(d),[y,m,dd]=d.split('-').map(Number),dn=new Date(y,m-1,dd).toLocaleDateString('es-AR',{weekday:'long'}),mil=v=>'$'+Math.round(num(v)).toLocaleString('es-AR');
-  const T=[`*Listas en puerta · Mara*`,`${dn[0].toUpperCase()+dn.slice(1)} ${String(dd).padStart(2,'0')}-${String(m).padStart(2,'0')}`];
-  Object.entries(LP_TIPOS).forEach(([k,[i,t]])=>{const X=L.filter(l=>l.tipo===k);if(!X.length)return;T.push('',`*${i} ${t}*`);
-    X.forEach(l=>{const c=lpCalc(l),ref=l.de?` · Ref. ${l.de}`:'';
-      if(k==='combo'){T.push(`${l.nombre}${ref}`);lpCombos(l).forEach(b=>T.push(`  • ${b.b} ${mil(lpP(b.p))}${num(b.pers)?' · '+num(b.pers)+' pers.':''}${b.ok?' ✓ cobrado':''}`));T.push(`  Total ${mil(c.tot)} · cobrado ${mil(c.cob)}${c.N?` · vinieron ${c.k} de ${c.N}`:''}`)}
-      else T.push(`${l.nombre}${k==='entrada'?` · ${mil(c.p)} c/u`:''} · ${c.N} pers. · vinieron ${c.k}${k==='entrada'?` · cobrado ${mil(c.cob)}`:''}${ref}`)})});
-  if(!L.length)T.push('','Sin listas cargadas.');
-  else{const a=L.map(lpCalc);T.push('','———————————————',`Personas en listas: ${a.reduce((s,c)=>s+c.N,0)} · vinieron ${a.reduce((s,c)=>s+c.k,0)}`,`Cobrado: ${mil(a.reduce((s,c)=>s+c.cob,0))}`)}
+function lpTxt(d){const L=lpLista(d),[y,m,dd]=d.split('-').map(Number),dn=new Date(y,m-1,dd).toLocaleDateString('es-AR',{weekday:'long'});
+  const T=[`*Listas en puerta · Mara*`,`${dn[0].toUpperCase()+dn.slice(1)} ${String(dd).padStart(2,'0')}-${String(m).padStart(2,'0')}`];let tA=0,tV=0;
+  const pv=l=>{const c=lpCalc(l);if(l.tipo!=='combo')return [c.N,c.k];const C=lpCombos(l),okP=C.filter(b=>b.ok).reduce((s,b)=>s+num(b.pers),0);return [Math.max(c.N,c.pers),Math.max(c.k,okP)]};
+  Object.entries(LP_TIPOS).forEach(([k,[i,t]])=>{const X=L.filter(l=>l.tipo===k);if(!X.length)return;const G={};
+    X.forEach(l=>{const r=String(l.de||'').trim()||'Sin referente',[a,v]=pv(l);G[r]=G[r]||[0,0];G[r][0]+=a;G[r][1]+=v});
+    const ga=Object.values(G).reduce((s,x)=>s+x[0],0),gv=Object.values(G).reduce((s,x)=>s+x[1],0);tA+=ga;tV+=gv;
+    T.push('',`*${i} ${t}*`);Object.entries(G).sort((a,b)=>b[1][0]-a[1][0]||a[0].localeCompare(b[0],'es')).forEach(([r,[a,v]])=>T.push(`${r}: ${a} ${k==='free'?'anotado'+(a===1?'':'s'):'persona'+(a===1?'':'s')} · vinieron ${v}`));
+    T.push(`Total: ${ga} · vinieron ${gv}`)});
+  if(!L.length)T.push('','Sin listas cargadas.');else T.push('','———————————————',`Total en listas: ${tA} · vinieron ${tV}`);
   return T.join('\n')}
 function lpFormHTML(){const f=S.lpF,t=f.tipo,N=lpNoms(f).length;
   return `<div class="head"><div><h2>${S.lpId?'Editar lista':'Nueva lista'}</h2><p class="sub">Listas en puerta · Mara</p></div></div>
@@ -4450,7 +4451,7 @@ function subscribe(){
 }
 try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')}catch(e){}
 // Versión de la app: si se publica una nueva, aparece el aviso para actualizar
-const APP_V='2026.12.16z7';
+const APP_V='2026.12.16z8';
 async function chequearVersion(){
   try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const APP_V='([^']+)'/);
     if(m&&m[1]!==APP_V&&!document.querySelector('#nuevaV')){const d=document.createElement('button');d.id='nuevaV';d.dataset.act='recargar';d.innerHTML='✨ Hay una versión nueva de la app · <b>Actualizar</b>';document.body.appendChild(d)}}catch(e){}
