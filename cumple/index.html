@@ -74,7 +74,7 @@ const db=getFirestore(app);
 {const F=Date.parse('2026-12-20T13:00:00-03:00'),z=n=>String(n).padStart(2,'0'),tic=()=>{const t=Math.max(0,Math.floor((F-Date.now())/1000)),d=Math.floor(t/86400),h=Math.floor(t%86400/3600),mi=Math.floor(t%3600/60),se=t%60;
   if(F-Date.now()<=0){document.getElementById('cuenta').innerHTML='<div style="min-width:auto;padding:10px 18px"><b style="font-size:22px">¡Hoy es el día! 🎉</b></div>';return}
   document.getElementById('cD').textContent=d;document.getElementById('cH').textContent=z(h);document.getElementById('cM').textContent=z(mi);document.getElementById('cS').textContent=z(se)};tic();setInterval(tic,1000)}
-const REST=['Ninguna','Vegetariano','Vegano','Celíaco','Otra'];
+const REST=['Ninguna','Veggie','Sin TACC','Otra'];
 const INV=(new URLSearchParams(location.search).get('i')||'').replace(/[^A-Za-z0-9]/g,'').slice(0,40);
 const $=q=>document.querySelector(q);
 let P=[{n:'',a:'',r:['Ninguna'],o:'',m:false}];

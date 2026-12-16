@@ -2653,8 +2653,9 @@ function ensureCumple(){if(cuSub||!canCumple())return;
   cuSub=onSnapshot(query(collection(db,'cumple40'),orderBy('t','desc'),limit(1000)),q=>{S.cumple=q.docs.map(d=>({id:d.id,...d.data()}));S.cuErr='';render()},e=>{console.warn('cumple40',e);S.cumple=[];S.cuErr=e.code==='permission-denied'?'Todavía no está habilitado el permiso para ver la lista.':errMsg(e);render()});
   S.subs.push(()=>{cuSub&&cuSub();cuSub=null})}
 const cuPers=()=>(S.cumple||[]).flatMap(g=>(g.personas||[]).map(p=>({...p,gid:g.id,t:g.t})));
-const cuRest=p=>[...(p.rest||[]).filter(r=>r!=='Otra'),p.otra?p.otra:''].filter(Boolean);
-function cuTotales(){const L=cuPers(),R={};L.forEach(p=>cuRest(p).forEach(r=>{const k=['Vegetariano','Vegano','Celíaco'].includes(r)?r:'Otras';R[k]=(R[k]||0)+1}));
+const CU_RM={Vegetariano:'Veggie',Vegano:'Veggie','Celíaco':'Sin TACC'};
+const cuRest=p=>[...new Set((p.rest||[]).filter(r=>r!=='Otra').map(r=>CU_RM[r]||r))].concat(p.otra?[p.otra]:[]);
+function cuTotales(){const L=cuPers(),R={};L.forEach(p=>cuRest(p).forEach(r=>{const k=['Veggie','Sin TACC'].includes(r)?r:'Otras';R[k]=(R[k]||0)+1}));
   return {L,n:L.length,men:L.filter(p=>p.menor).length,R}}
 function cuTxt(){const {L,n,men,R}=cuTotales(),A=[...L].sort((a,b)=>`${a.apellido} ${a.nombre}`.localeCompare(`${b.apellido} ${b.nombre}`,'es'));
   return [`*Cumple 40 · confirmados: ${n}*${men?` (${n-men} adultos · ${men} menores)`:''}`,Object.keys(R).length?'Restricciones: '+Object.entries(R).map(([k,v])=>`${v} ${k.toLowerCase()}`).join(' · '):'',
