@@ -482,7 +482,7 @@ function vPedir(){
   <h3 style="margin:22px 0 8px;font-size:19px">Algo que no está en la lista</h3>
   ${d.extra.map((x,k)=>`<div class="row" style="margin-bottom:8px"><input style="flex:3 1 150px" placeholder="Producto" data-xn="${k}" value="${esc(x.n)}"><input style="flex:1 1 70px" inputmode="decimal" placeholder="Cant." data-xq="${k}" value="${esc(x.q)}"><select style="flex:1 1 84px" data-xu="${k}" aria-label="Unidad">${(loc==='mara'?unidadesDe(loc):[...new Set([x.u||'kg',...UNIDADES])]).map(u=>`<option value="${u}" ${nu(loc,x.u||(loc==='mara'?'botella':'kg'))===u?'selected':''}>${uTxt(u)}</option>`).join('')}</select></div>`).join('')}
   <button data-act="addExtra">+ Agregar otro</button></section>
-  <aside><div class="panel">${d.modo==='sc'&&pvSel?.sinCargo?`<p class="rv-lbl" style="margin-top:0">Condición de compra</p><div class="chips" style="margin-bottom:10px">${SC_CONDS.map(c=>`<button class="chip ${d.cond===c?'on':''}" data-act="pedCond" data-id="${c}">${c}</button>`).join('')}</div>`:''}<label for="pnota">${d.modo==='sc'&&pvSel?.sinCargo?'Nota (opcional)':canSend()?'Nota para el proveedor':'Nota para el '+jefeTxt(loc)}</label><textarea id="pnota" data-pnota placeholder="Entregar antes de las 10, por la puerta de Falucho…">${esc(d.nota)}</textarea>
+  <aside><div class="panel">${d.modo==='sc'&&pvSel?.sinCargo?`<div class="chips" style="margin:0 0 10px">${SC_CONDS.map(c=>`<button class="chip ${d.cond===c?'on':''}" data-act="pedCond" data-id="${c}">${c}</button>`).join('')}</div>`:''}<label for="pnota">${d.modo==='sc'&&pvSel?.sinCargo?'Nota (opcional)':canSend()?'Nota para el proveedor':'Nota para el '+jefeTxt(loc)}</label><textarea id="pnota" data-pnota placeholder="Entregar antes de las 10, por la puerta de Falucho…">${esc(d.nota)}</textarea>
   <p class="meta" id="pcount" style="margin:12px 0">${countPedido()}</p>
   ${d.modo==='sc'&&pvSel?.sinCargo?`<button class="pri" style="width:100%" data-act="guardarSinCargo">🎁 Registrar sin cargo (suma al stock)</button>`:`<button class="pri" style="width:100%" data-act="guardarPedido">${canSend()?(esApp(pvSel)?'Guardar pedido (se carga en '+esc(appNom(pvSel))+')':'Guardar y enviar por WhatsApp'):'📥 Enviar al '+jefeTxt(loc)}</button>`}
   ${prov(d.prov)?.tel||!canSend()||esApp(pvSel)?'':`<p class="sample">Este proveedor no tiene WhatsApp cargado: vas a poder elegir el contacto al abrir WhatsApp.</p>`}</div></aside></div>`;
@@ -3738,9 +3738,9 @@ async function push(title,message,tags){const av=S.cat?.avisos||{};
   if(av.ntfy){try{await fetch('https://ntfy.sh/',{method:'POST',body:JSON.stringify({topic:av.ntfy,title,message,tags})})}catch(e){}}}
 const hist=(p,a)=>{if(p?.id&&!/foto/.test(a))mvCambio({cat:/recib|recepci|faltante|lo que faltaba/.test(a)?'entregas':'pedidos',col:'pedidos',ref:p.id,local:p.local,nombre:`${prov(p.prov)?.nombre||'Proveedor'} · ${locName(p.local)}`,detalle:a.charAt(0).toUpperCase()+a.slice(1)});return [...(p.hist||[]),{t:Date.now(),uid:S.uid,a}].slice(-30)};
 
-const SC_CONDS=['Feed','Activación','Fuera de acuerdo'];
+const SC_CONDS=['Feed','Activación','Fuera de acuerdo','Cuenta corriente'];
 // Mercadería sin cargo de proveedores (Feed / Activación / Fuera de acuerdo): queda como pedido recibido a $0 y suma al stock
-async function guardarSinCargo(){const d=S.pedir;if(!d.cond){S.note='Elegí la condición de compra (Feed, Activación o Fuera de acuerdo).';render(true);return}
+async function guardarSinCargo(){const d=S.pedir;if(!d.cond){S.note='Elegí Feed, Activación, Fuera de acuerdo o Cuenta corriente.';render(true);return}
   const items=pedidoItems().map(i=>({...i,precio:0}));if(!items.length){S.note='Cargá al menos una cantidad.';render(true);return}
   if(S.pedSaving)return;S.pedSaving=true;const loc=pedLoc(),t=Date.now(),id=doc(collection(db,'pedidos')).id;
   const p={local:loc,prov:d.prov,items,nota:String(d.nota||'').trim(),por:S.uid,creado:t,estado:'recibido',sinCargo:true,cond:d.cond,
@@ -4180,7 +4180,7 @@ function subscribe(){
 }
 try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')}catch(e){}
 // Versión de la app: si se publica una nueva, aparece el aviso para actualizar
-const APP_V='2026.12.16o';
+const APP_V='2026.12.16p';
 async function chequearVersion(){
   try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const APP_V='([^']+)'/);
     if(m&&m[1]!==APP_V&&!document.querySelector('#nuevaV')){const d=document.createElement('button');d.id='nuevaV';d.dataset.act='recargar';d.innerHTML='✨ Hay una versión nueva de la app · <b>Actualizar</b>';document.body.appendChild(d)}}catch(e){}
