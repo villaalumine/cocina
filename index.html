@@ -691,7 +691,7 @@ const canListas=()=>S.owner||['Administración','Encargado/a','Recepción','Port
 // Gerentes y jefe/a de cocina: ven reservas y eventos, pero no cargan ni modifican
 const esJefeCoc=()=>!S.owner&&me()?.rol==='Jefe/a de cocina';
 const resSoloVer=()=>!S.owner&&['Gerente','Jefe/a de cocina','Portera'].includes(me()?.rol);
-const RO_OK=/^(rvDiario|rvDiarioCopy|rvLlN|rvLlOk|rvLlNo|rvIng|rvListaEd|rvListaOk|evListaEd|evListaOk|rvCamareros|rvCerrar|rvCompCerrar|rvComps|rvCopiarInfo|rvCopiarRes|rvCopiarVip|rvLlego|rvFil|rvDia|rvListaPDF|rvListaPDF1|rvLoc|rvLocSalir|rvLstRes|rvResumen|rvShare|rvTipo|rvVer|rvVerC|rvVerLista|mpAbrir|mpZoom|mpCompartir|calDia|calM|calPerd|evOpLista|evOpListaWA|evOpObs|evOpPDF|evVer|evListaCopiar|evListaWA)$/;
+const RO_OK=/^(rvDiaFmt|rvDiario|rvDiarioCopy|rvLlN|rvLlOk|rvLlNo|rvIng|rvListaEd|rvListaOk|evListaEd|evListaOk|rvCamareros|rvCerrar|rvCompCerrar|rvComps|rvCopiarInfo|rvCopiarRes|rvCopiarVip|rvLlego|rvFil|rvDia|rvListaPDF|rvListaPDF1|rvLoc|rvLocSalir|rvLstRes|rvResumen|rvShare|rvTipo|rvVer|rvVerC|rvVerLista|mpAbrir|mpZoom|mpCompartir|calDia|calM|calPerd|evOpLista|evOpListaWA|evOpObs|evOpPDF|evVer|evListaCopiar|evListaWA)$/;
 const roBloq=a=>(/^(rv|mp|ev|cal)[A-Z]/.test(a)&&!RO_OK.test(a))||(esPortera()&&/^(mpCompartir|rvListaPDF|rvListaPDF1|evOpListaWA|rvShare|rvCopiarRes|rvCopiarInfo)$/.test(a));
 const canRes=()=>S.owner||RES_ROLES.includes(me()?.rol);
 const canResEd=()=>S.owner||['Administración','Encargado/a','Recepción'].includes(me()?.rol);
@@ -710,7 +710,7 @@ const rvSushiTxt=r=>(rvMC(r).sushi||0)>0?RV_SUSHI.filter(([k])=>num(r[k])>0).map
 const RV_DIET=[['celiaco','','Sin TACC'],['vegetariano','','Vegetariano'],['vegano','','Vegano']];
 const rvMenuTxt=k=>([...RV_MENUS,...RV_MENUS_V,...RV_MENUS_OLD].find(m=>m[0]===k)||[])[1]||'';
 const rvDietTxt=r=>RV_DIET.filter(([k])=>num(r[k])>0).map(([k,i,t])=>`${num(r[k])} ${t.toLowerCase().replace('tacc','TACC')}`).join(' · ');
-const RV_QUIEN=['Mara Reservas','Reservas Villa Aluminé','Mica','Matías Cochi','Mossstro','Quimey','Joni','Fran Ludueña','Manu','Leo Lucente','Fran Cochi','Polaco','Palomo','Cristian Fasiglione','Tato','Jaqueline','Luchoivan','Juan Argibay','Pedro','Trompeta'];
+const RV_QUIEN=['Mara Reservas','Reservas Villa Aluminé','Mica','Matías Cochi','Mossstro','Quimey','Joni','Fran Ludueña','Manu','Leo Lucente','Fran Cochi','Polaco','Palomo','Cristian Fasiglione','Tato','Jaqueline','Luchoivan','Juan Argibay','Pedro','Trompeta','Mati Campagna'];
 const RV_TIPOS={resto:['','Restaurante'],vip:['','Mesas boliche'],an:['','Año Nuevo']};
 const RV_SECT_V=['Salón principal','Deck','Pecera','Chimenea','Mesa 200'];
 const RV_SECT_M=['Salón principal','Deck','Pecera','Chimenea','Barra nueva'];
@@ -1586,9 +1586,29 @@ function rvDiarioTxt(dia){const {AR,grupos}=rvResumenData(dia),orig=r=>(S.res||[
   if(dif.length)L.push('','*Vinieron distinto a lo reservado*',...dif.map(r=>`• ${String(r.nombre).trim()}: ${ing(r)} de ${res(r)}`));
   if(noV.length)L.push('','*No vinieron / sin marcar llegada*',...noV.map(r=>`• ${String(r.nombre).trim()} (${res(r)})`));
   return L.join('\n')}
-function rvDiarioSheet(){const dia=rvDia(),t=rvDiarioTxt(dia);
-  $('#sheet').innerHTML=`<div class="sheet" data-act="closeSheet"><div><h3>Resumen diario</h3><p class="meta">Con lo que marcaron en «Llegó». Las reservas sin marcar figuran como que no vinieron.</p><pre style="white-space:pre-wrap;background:#f6f3ee;border-radius:10px;padding:10px;font-family:inherit;font-size:14px;max-height:50vh;overflow:auto">${esc(t)}</pre>
-  <div class="rv-sh" style="margin-top:10px"><a class="btn wa" href="https://wa.me/?text=${encodeURIComponent(t)}" target="_blank" rel="noopener" data-act="rvShare">Enviar por WhatsApp</a><button data-act="rvDiarioCopy">Copiar</button><button data-act="closeSheet">Cerrar</button></div></div></div>`}
+// ===== Resumen de los jueves (Mara): por RRPP / quién pasó la reserva, con tapeos y sándwiches =====
+const RV_RRPP=['Cristian Fasiglione','Tato','Jaqueline','Luchoivan','Juan Argibay','Pedro','Trompeta','Mati Campagna'];
+const RV_RES_GRAL=['Mara Reservas','Reservas Villa Aluminé',''];
+const rvQuienTxt=n=>({Luchoivan:'Lucho Ivan','Matías Cochi':'Cochi'})[n]||n;
+const RV_MENU_JUE={fingerInv:['tapeo invitación','tapeos invitación'],causa:['sandwich','sandwich'],finger:['finger pago','finger pagos'],pasos:['menú pasos','menú pasos'],carta:['a la carta','a la carta'],sushi:['sushi','sushi']};
+function rvJuevesTxt(dia){const R=rvLista('resto',dia),A=rvActivas(R),llego=r=>!!r.llego,ing=r=>llego(r)?rvIngN(r):0;
+  const mlbl=(k,n)=>{const t=RV_MENU_JUE[k]||[(rvMenus('mara').find(x=>x[0]===k)||[k,k])[1].toLowerCase()];return n===1?t[0]:(t[1]||t[0])};
+  const repart=r=>{const n=ing(r),tot=num(r.personas),MC=rvMC(r),ks=Object.keys(MC).filter(k=>MC[k]>0),M={};if(!n)return M;if(!ks.length){M['']=n;return M}let asig=0;ks.forEach(k=>{M[k]=Math.floor(MC[k]*n/(tot||n));asig+=M[k]});let rest=n-asig;ks.sort((a,b)=>MC[b]-MC[a]);for(let i=0;rest>0;i++,rest--)M[ks[i%ks.length]]++;return M};
+  const grp={};A.forEach(r=>{const k=r.de||'';(grp[k]=grp[k]||[]).push(r)});
+  const linea=(nom,L)=>{const pax=L.reduce((s,r)=>s+ing(r),0);if(!pax)return '';const M={};L.forEach(r=>Object.entries(repart(r)).forEach(([k,v])=>M[k]=(M[k]||0)+v));const ks=Object.keys(M).filter(k=>M[k]>0&&k);
+    const det=ks.length===1&&!M['']?mlbl(ks[0],2):ks.map(k=>`${M[k]} ${mlbl(k,M[k])}`).join(' - ');return `• ${nom}: ${pax} pax${det?` (${det})`:''}`};
+  const rr=Object.keys(grp).filter(k=>RV_RRPP.includes(k)).sort((a,b)=>RV_RRPP.indexOf(a)-RV_RRPP.indexOf(b)),gral=Object.keys(grp).filter(k=>RV_RES_GRAL.includes(k)),otros=Object.keys(grp).filter(k=>!RV_RRPP.includes(k)&&!RV_RES_GRAL.includes(k));
+  const tR=A.reduce((s,r)=>s+num(r.personas),0),tI=A.reduce((s,r)=>s+ing(r),0);
+  const L=[`*Resumen cena ${rvDiaNom(dia)} ${dia.slice(8,10)}-${dia.slice(5,7)}*`,`Reservas en Mara: ${tR}`,`Vinieron a Mara: ${tI}`,'','*Detalle:*',...rr.map(k=>linea(rvQuienTxt(k),grp[k])).filter(Boolean),'———————————————',...otros.map(k=>linea(rvQuienTxt(k),grp[k])).filter(Boolean),...(gral.length?[linea('Reservas',gral.flatMap(k=>grp[k]))].filter(Boolean):[]),'———————————————'];
+  const noV=A.filter(r=>!llego(r)),anul=R.filter(r=>r.estado==='cancelada'&&r.anuladaT&&dayKey(r.anuladaT)===dia);
+  const nv=r=>{const ks=Object.keys(rvMC(r)).filter(k=>rvMC(r)[k]>0);return `${String(r.nombre).trim()} x${num(r.personas)}.${ks.length?' '+ks.map(k=>mlbl(k,1).replace(/^./,c=>c.toUpperCase())).join(' y ')+'.':''}${r.de&&!RV_RES_GRAL.includes(r.de)?' Ref. '+rvQuienTxt(r.de)+'.':''}`};
+  if(noV.length||anul.length)L.push('','*No vinieron:*','',...noV.map(nv).flatMap(x=>[x,'']),...anul.map(r=>nv(r)+` (Anulada: ${String(r.motivo||'').trim()})`).flatMap(x=>[x,'']));
+  return L.join('\n').trim()}
+const rvDiaNom=dia=>{const [y,m,d]=dia.split('-').map(Number);const s=new Date(y,m-1,d).toLocaleDateString('es-AR',{weekday:'long'});return s.charAt(0).toUpperCase()+s.slice(1)};
+const rvEsJueves=dia=>{const [y,m,d]=dia.split('-').map(Number);return new Date(y,m-1,d).getDay()===4};
+function rvDiarioSheet(){const dia=rvDia(),jue=rvLoc()==='mara'&&rvEsJueves(dia)&&S.rvDiaGral!==true,t=jue?rvJuevesTxt(dia):rvDiarioTxt(dia);
+  $('#sheet').innerHTML=`<div class="sheet" data-act="closeSheet"><div><h3>Resumen diario</h3><p class="meta">Con lo que marcaron en «Llegó». Las reservas sin marcar figuran como que no vinieron.</p>${rvLoc()==='mara'&&rvEsJueves(dia)?`<div class="chips" style="margin:6px 0"><button class="chip ${jue?'on':''}" data-act="rvDiaFmt" data-id="jue">Jueves (por RRPP)</button><button class="chip ${jue?'':'on'}" data-act="rvDiaFmt" data-id="gral">General</button></div>`:''}<pre style="white-space:pre-wrap;background:#f6f3ee;border-radius:10px;padding:10px;font-family:inherit;font-size:14px;max-height:50vh;overflow:auto">${esc(t)}</pre>
+  <div class="rv-sh" style="margin-top:10px"><a class="btn wa" href="https://wa.me/?text=${encodeURIComponent(t)}" target="_blank" rel="noopener" data-act="rvShare">Enviar por WhatsApp</a><button data-act="rvDiarioCopy" data-id="${jue?'jue':'gral'}">Copiar</button><button data-act="closeSheet">Cerrar</button></div></div></div>`}
 function rvCocinaTxt(dia){const {A,AR,grupos}=rvResumenData(dia),L=[rvFechaMsg(dia),''],ps=X=>X.reduce((s,r)=>s+num(r.personas),0),hk=r=>rvHK({hora:(String(r.hora||'').match(/\d{1,2}(:\d{2})?/)||[''])[0]});
   // Los eventos sin menú no van a la cocina
   const conMenu=r=>!r.ev||!!r.menu,Rm=AR.filter(r=>!r.salon&&conMenu(r)),Sal=AR.filter(r=>r.salon&&conMenu(r));
@@ -1901,7 +1921,8 @@ async function rvAccion(a,b,id){
     if(a==='rvMas'){rvMasSheet(id);return}
     if(a==='rvEvMas'){rvEvMasSheet(id);return}
     if(a==='rvDiario'){rvDiarioSheet();return}
-    if(a==='rvDiarioCopy'){try{await navigator.clipboard.writeText(rvDiarioTxt(rvDia()));toast('Resumen copiado.')}catch(x){toast('No se pudo copiar.')}return}
+    if(a==='rvDiaFmt'){S.rvDiaGral=id==='gral';rvDiarioSheet();return}
+    if(a==='rvDiarioCopy'){try{await navigator.clipboard.writeText(id==='jue'?rvJuevesTxt(rvDia()):rvDiarioTxt(rvDia()));toast('Resumen copiado.')}catch(x){toast('No se pudo copiar.')}return}
     if(a==='rvLlego'){if(resSoloVer()&&!esPortera())return;rvLlegoSheet(id);return}
     if(a==='rvLlN'){const i=$('#rvLlN');if(i)i.value=Math.max(0,num(i.value)+num(b.dataset.v));return}
     if((a==='rvLlOk'||a==='rvLlNo')&&!S.res.some(x=>x.id===id)){const e=evDrive().find(x=>x.id===id);if(!e)return;const v=a==='rvLlOk',n=v?Math.max(0,Math.round(num($('#rvLlN')?.value))):null,k=evDrvKey(e),M={...(S.evDrvX||{})};M[k]={...(M[k]||{}),llego:v,llegoT:v?Date.now():null,ingresaron:n};S.evDrvX=M;$('#sheet').innerHTML='';render(true);
@@ -4284,7 +4305,7 @@ function subscribe(){
 }
 try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')}catch(e){}
 // Versión de la app: si se publica una nueva, aparece el aviso para actualizar
-const APP_V='2026.12.16y2';
+const APP_V='2026.12.16y3';
 async function chequearVersion(){
   try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const APP_V='([^']+)'/);
     if(m&&m[1]!==APP_V&&!document.querySelector('#nuevaV')){const d=document.createElement('button');d.id='nuevaV';d.dataset.act='recargar';d.innerHTML='✨ Hay una versión nueva de la app · <b>Actualizar</b>';document.body.appendChild(d)}}catch(e){}
