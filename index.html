@@ -462,7 +462,7 @@ function vPedir(){
   if(!pvs.length)return `<div class="head"><h2>Nuevo pedido para ${esc(locName(loc))}</h2></div><p class="empty">${esc(locName(loc))} todavía no tiene proveedores. Cargalos en Catálogo.</p>`;
   if(d.prov&&!pvs.some(p=>p.id===d.prov)){d.prov=null;d.qty={};d.unit={}}
   if(!d.prov)return locChips('fLoc',1)+`<div class="head"><div><h2>${canSend()?'Nuevo pedido':'Pedir al '+jefeTxt(loc)}</h2><p class="sub">${canSend()?'Elegí a qué proveedor le querés pedir.':`Elegí el proveedor, cargá lo que necesitás y se lo mandás al ${jefeTxt(loc)}. Él arma el pedido.`}</p></div></div>
-  <div class="provgrid">${pvs.map(p=>{const n=prods().filter(x=>x.prov===p.id).length,low=prods().filter(x=>x.prov===p.id&&minOf(x,loc)>0&&stockOf(loc,x.id)<minOf(x,loc)).length;const ns=solsPend(loc,p.id).length;const card=`<button class="provbtn" data-act="prov" data-id="${p.id}">${p.sector?`<small>${esc(p.sector)}</small>`:''}<b>${locTag(p.local)}${esc(p.nombre)}</b><span>${n} producto${n===1?'':'s'}${low?` · <span class="lowtag">${low} bajo el mínimo</span>`:''}${ns?` · <span class="soltag">📥 ${ns} solicitud${ns>1?'es':''}</span>`:''}</span>${p.sinCargo&&canSend()?'<small style="margin-top:2px;font-weight:600">🛒 Alta · pedido normal</small>':''}</button>`;return p.sinCargo&&canSend()?`<div class="prov-dual">${card}<button class="prov-sc" data-act="provSC" data-id="${p.id}">🎁 Sin cargo</button></div>`:card}).join('')}</div>`;
+  <div class="provgrid">${pvs.map(p=>{const n=prods().filter(x=>x.prov===p.id).length,low=prods().filter(x=>x.prov===p.id&&minOf(x,loc)>0&&stockOf(loc,x.id)<minOf(x,loc)).length;const ns=solsPend(loc,p.id).length;const card=`<button class="provbtn" data-act="prov" data-id="${p.id}">${p.sector?`<small>${esc(p.sector)}</small>`:''}<b>${locTag(p.local)}${esc(p.nombre)}</b><span>${n} producto${n===1?'':'s'}${low?` · <span class="lowtag">${low} bajo el mínimo</span>`:''}${ns?` · <span class="soltag">📥 ${ns} solicitud${ns>1?'es':''}</span>`:''}</span>${p.sinCargo&&canSend()?'<small style="margin-top:2px;font-weight:600">🛒 Alta · pedido normal</small>':''}</button>`;return p.sinCargo&&canSend()?`<div class="prov-dual">${card}<button class="prov-sc" data-act="provSC" data-id="${p.id}">Sin cargo</button></div>`:card}).join('')}</div>`;
   const list=prods().filter(p=>p.prov===d.prov),pvSel=prov(d.prov);
   const lowN=list.filter(p=>minOf(p,loc)>0&&stockOf(loc,p.id)<minOf(p,loc)).length;
   return `<button data-act="provBack" style="margin-bottom:12px">‹ Proveedores</button>
@@ -4180,7 +4180,7 @@ function subscribe(){
 }
 try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')}catch(e){}
 // Versión de la app: si se publica una nueva, aparece el aviso para actualizar
-const APP_V='2026.12.16n';
+const APP_V='2026.12.16o';
 async function chequearVersion(){
   try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const APP_V='([^']+)'/);
     if(m&&m[1]!==APP_V&&!document.querySelector('#nuevaV')){const d=document.createElement('button');d.id='nuevaV';d.dataset.act='recargar';d.innerHTML='✨ Hay una versión nueva de la app · <b>Actualizar</b>';document.body.appendChild(d)}}catch(e){}
