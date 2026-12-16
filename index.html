@@ -2677,7 +2677,7 @@ const cuTit=x=>cuNoms(x).join(' + ');
 function cuConfDe(x){const G=S.cumple||[],porLink=G.find(g=>g.inv===x.id);if(porLink)return porLink;const K=cuNoms(x).map(cuNorm).filter(Boolean);return K.length?G.find(g=>(g.personas||[]).some(p=>K.includes(cuNorm(p.nombre+' '+p.apellido)))):null}
 // Saludo: solo el primer nombre de cada uno ("Tía Chiche" queda entero; "Novia de…" no se nombra)
 const cuPri=t=>{const w=String(t||'').trim().split(/\s+/);if(/^novi[oa]$/i.test(w[0]||''))return '';if(/^t[ií][oa]$/i.test(w[0]||'')&&w[1])return w[0]+' '+w[1];return w[0]||''};
-const cuMsg=x=>`Hola${(()=>{const n=cuNoms(x).map(cuPri).filter(Boolean);return !n.length?'':' '+(n.length>1?n.slice(0,-1).join(', ')+' y '+n[n.length-1]:n[0])})()}! Confirmá tu asistencia acá:\n${cuLink()}?i=${x.id}`;
+const cuMsg=x=>{const n=cuNoms(x).map(cuPri).filter(Boolean),v=cuNoms(x).length>1;return `Hola${!n.length?'':' '+(n.length>1?n.slice(0,-1).join(', ')+' y '+n[n.length-1]:n[0])}! Necesito que ${v?'confirmen':'confirmes'} tu${v?'s':''} asistencia del domingo 20/12 en el siguiente link.\nAhí ${v?'pueden':'podés'} chequear el dress code, la ubicación y anotar si ${v?'tienen':'tenés'} alguna restricción alimentaria:\n${cuLink()}?i=${x.id}`};
 function vCumple(){ensureCumple();ensureCuInv();const head=`<div class="head"><div><h2>🎂 Mi cumple 40</h2><p class="sub">Invitados, envío del link y confirmaciones al instante. Solo lo ves vos.</p></div></div>`;
   if(!canCumple())return head+'<p class="empty">No tenés acceso.</p>';
   const tab=S.cuTab||'inv',tabs=`<div class="rv-fil">${[['inv','Invitados'],['conf','Confirmados']].map(([k,t])=>`<button class="rv-fb${tab===k?' on':''}" data-act="cu4Tab" data-id="${k}">${t} <b>${k==='inv'?(S.cuInv||[]).length:cuPers().length}</b></button>`).join('')}</div>`;
@@ -4057,7 +4057,7 @@ function subscribe(){
 }
 try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')}catch(e){}
 // Versión de la app: si se publica una nueva, aparece el aviso para actualizar
-const APP_V='2026.12.16d';
+const APP_V='2026.12.16e';
 async function chequearVersion(){
   try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const APP_V='([^']+)'/);
     if(m&&m[1]!==APP_V&&!document.querySelector('#nuevaV')){const d=document.createElement('button');d.id='nuevaV';d.dataset.act='recargar';d.innerHTML='✨ Hay una versión nueva de la app · <b>Actualizar</b>';document.body.appendChild(d)}}catch(e){}
