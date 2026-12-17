@@ -4047,7 +4047,7 @@ async function guardarRec(id){
   await w(()=>updateDoc(doc(db,'pedidos',id),{estado:dif?'diferencias':'recibido',recepcion:rec,hist:hist(p,prev?'editó la recepción':dif?'recibió con diferencias':'recibió todo OK')}));
   const add={};p.items.forEach((i,k)=>{if(!i.pid||(prod(i.pid)&&nu(p.local,prod(i.pid).unidad)!==nu(p.local,i.unidad)))return;const delta=items[k].rec+num(items[k].bon)-num(prev?.items?.[k]?.rec)-num(prev?.items?.[k]?.bon);if(delta)add[i.pid]=stockOf(p.local,i.pid)+delta});
   if(Object.keys(add).length)await w(()=>setDoc(doc(db,'stock',p.local),{items:add,t},{merge:true}));
-  delete S.rec[id];render(true);
+  delete S.rec[id];if(location.hash!=='#pedidos')location.hash='pedidos';render(true);scrollTo(0,0);
   if(!prev)push(`${dif?'⚠️ Llegó con diferencias':'✅ Pedido recibido'} · ${locName(p.local)}`,`${prov(p.prov)?.nombre||'Proveedor'}: recibió ${nameOf(S.uid)}${rec.monto?` · ${varios?rtos.length+' remitos':'remito'} ${money(rec.monto)}`:''}${dif?'\n'+p.items.map((i,k)=>{const x=items[k],df=x.rec-num(i.cant);return df!==0||x.cal!=='bien'?`• ${i.nombre}: ${df<0?'faltó '+fmt(-df)+' '+i.unidad:df>0?'sobró '+fmt(df)+' '+i.unidad:''}${x.cal!=='bien'?' calidad '+x.cal:''}`:''}).filter(Boolean).join('\n'):''}`,[dif?'warning':'white_check_mark']);
   toast(prev?'Cambios guardados.':dif?'Recepción guardada con diferencias.':'Recepción guardada. Stock actualizado.',prev?null:'pedidos');
 }async function guardarConteo(){
@@ -4472,7 +4472,7 @@ function subscribe(){
 }
 try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')}catch(e){}
 // Versión de la app: si se publica una nueva, aparece el aviso para actualizar
-const APP_V='2026.12.17b';
+const APP_V='2026.12.17c';
 async function chequearVersion(){
   try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const APP_V='([^']+)'/);
     if(m&&m[1]!==APP_V&&!document.querySelector('#nuevaV')){const d=document.createElement('button');d.id='nuevaV';d.dataset.act='recargar';d.innerHTML='✨ Hay una versión nueva de la app · <b>Actualizar</b>';document.body.appendChild(d)}}catch(e){}
