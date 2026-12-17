@@ -429,7 +429,10 @@ function recDraft(p){
   if(S.rec[p.id]&&S.rec[p.id]._v===ver)return S.rec[p.id];
   return S.rec[p.id]={_v:ver,items:p.items.map((i,k)=>{const x=r.items?.[k]||{};return {rec:x.rec??i.cant,rem:x.rem??'',cal:x.cal||'bien',nota:x.nota||'',rto:x.rto||0,...(i.bonif?{bon:x.bon??i.bonif}:{})}}),remitos:(r.remitos||[{nro:r.nro||'',monto:r.monto||''}]).map(x=>({nro:x.nro||'',monto:x.monto||''})),monto:r.monto||'',nota:r.nota||'',nro:r.nro||'',pago:r.pago||'',entrego:r.entrego||'',temp:r.temp||''};
 }
-function stLabel2(i,x){const d=num(x.rec)-num(i.cant),parts=[d===0?'Llegó justo':d<0?`Faltó ${fmt(-d)} ${i.unidad}`:`Sobró ${fmt(d)} ${i.unidad}`];if(String(x.rem).trim()!==''&&num(x.rem)!==num(x.rec))parts.push(`remito dice ${fmt(num(x.rem))}`);return parts.join(' · ')}
+function stLabel2(i,x){const u=i.unidad,rec=num(x.rec),ped=num(i.cant),hayRem=String(x.rem??'').trim()!=='',rem=num(x.rem),parts=[];
+  if(hayRem&&rem!==rec){const dr=rec-rem;parts.push(dr<0?`Faltan ${fmt(-dr)} ${u} contra el remito (dice ${fmt(rem)}, llegaron ${fmt(rec)})`:`Llegaron ${fmt(dr)} ${u} más que el remito (dice ${fmt(rem)}, llegaron ${fmt(rec)})`)}
+  const d=rec-ped;parts.push(d===0?(parts.length?'Igual a lo pedido':'Llegó justo'):d<0?`Faltan ${fmt(-d)} ${u} de lo pedido (${fmt(ped)})`:`Llegaron ${fmt(d)} ${u} más de lo pedido (${fmt(ped)})`);
+  return parts.join(' · ')}
 const stOk=(i,x)=>num(x.rec)===num(i.cant)&&(String(x.rem).trim()===''||num(x.rem)===num(x.rec));
 function vRecView(p){
   const r=p.recepcion,pg=r.pago?PAGOS.find(x=>x[0]===r.pago)?.[1]||'':'';
@@ -4469,7 +4472,7 @@ function subscribe(){
 }
 try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')}catch(e){}
 // Versión de la app: si se publica una nueva, aparece el aviso para actualizar
-const APP_V='2026.12.17a';
+const APP_V='2026.12.17b';
 async function chequearVersion(){
   try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const APP_V='([^']+)'/);
     if(m&&m[1]!==APP_V&&!document.querySelector('#nuevaV')){const d=document.createElement('button');d.id='nuevaV';d.dataset.act='recargar';d.innerHTML='✨ Hay una versión nueva de la app · <b>Actualizar</b>';document.body.appendChild(d)}}catch(e){}
