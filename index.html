@@ -3997,6 +3997,9 @@ const hist=(p,a)=>{if(p?.id&&!/foto/.test(a))mvCambio({cat:/recib|recepci|faltan
 
 const SC_CONDS=['Feed','Activación','Fuera de acuerdo','Cuenta corriente'];
 // Mercadería sin cargo de proveedores (Feed / Activación / Fuera de acuerdo): queda como pedido recibido a $0 y suma al stock
+// Un solo guardado aunque toquen muchas veces: bloquea hasta que termina
+async function unaVez(k,b,fn){S.busy=S.busy||{};if(S.busy[k])return;S.busy[k]=1;const tx=b?.textContent;if(b){b.disabled=true;b.textContent='Guardando…'}
+  try{await fn()}catch(e){console.error(e)}finally{setTimeout(()=>{delete S.busy[k]},800);if(b&&b.isConnected){b.disabled=false;b.textContent=tx}}}
 async function guardarSinCargo(){const d=S.pedir;if(!d.cond){S.note='Elegí Feed, Activación, Fuera de acuerdo o Cuenta corriente.';render(true);return}
   const items=pedidoItems().map(i=>({...i,precio:0}));if(!items.length){S.note='Cargá al menos una cantidad.';render(true);return}
   if(S.pedSaving)return;S.pedSaving=true;const loc=pedLoc(),t=Date.now(),id=doc(collection(db,'pedidos')).id;
@@ -4280,8 +4283,8 @@ document.addEventListener('click',e=>{
   if(a==='ccLoc'){S.ccLoc=id;render(true);return}
   if(a==='pedModo'){S.pedir.modo=id;if(id!=='sc')S.pedir.cond='';render(true);return}
   if(a==='pedCond'){S.pedir.cond=id;render(true);return}
-  if(a==='guardarSinCargo'){guardarSinCargo().catch(()=>{});return}
-  if(a==='guardarPedido'){guardarPedido().catch(()=>{});return}
+  if(a==='guardarSinCargo'){unaVez('pedir',b,guardarSinCargo);return}
+  if(a==='guardarPedido'){unaVez('pedir',b,guardarPedido);return}
   if(a==='abrir'){location.hash='p-'+id;return}
   if(a==='volver'){location.hash='pedidos';return}
   if(a==='fdia0'){S.fDia=''}
@@ -4437,7 +4440,7 @@ document.addEventListener('submit',async e=>{
   if(f.dataset.form==='mant'){cargarMant(f);return}
   if(f.dataset.form==='perfilClave'){const c=String(fd.get('clave'));try{await updatePassword(auth.currentUser,c);await setDoc(doc(db,'claves',S.uid),{clave:c,t:Date.now()}).catch(()=>{});$('#sheet').innerHTML='';toast('Contraseña cambiada.')}catch(er){S.note=er?.code==='auth/requires-recent-login'?'Por seguridad, salí y volvé a entrar, y ahí cambiá la contraseña.':errMsg(er);$('#sheet').innerHTML='';render(true)}return}
   if(f.dataset.form==='perfilNombre'){const n=f.nombre.value.trim().slice(0,40);if(!n)return;updateDoc(doc(db,'equipo',S.uid),{nombre:n}).then(()=>{S.equipo[S.uid]={...S.equipo[S.uid],nombre:n};$('#sheet').innerHTML='';toast('Nombre actualizado');render(true)}).catch(err=>{S.note=errMsg(err);render(true)});return}
-  if(f.dataset.form==='rec'){guardarRec(f.dataset.id).catch(()=>{});return}
+  if(f.dataset.form==='rec'){unaVez('rec'+f.dataset.id,f.querySelector('button[type=submit]')||document.querySelector(`button[form="${f.id}"]`),()=>guardarRec(f.dataset.id));return}
   if(f.dataset.form==='alta'){await darAlta(f);return}
   if(f.dataset.form==='cmb'){w(()=>updateDoc(doc(db,'cfg','catalogo'),{avisos:{...(S.cat?.avisos||{}),cmb:String(fd.get('cmb')).trim()}}),'Guardado. Tocá Probar para ver si te llega.').catch(()=>{});return}
   if(f.dataset.form==='avisos'){let tel=String(fd.get('tel')).replace(/\D/g,'');if(tel&&!tel.startsWith('54'))tel='549'+tel;w(()=>updateDoc(doc(db,'cfg','catalogo'),{avisos:{...(S.cat?.avisos||{}),tel,modo:fd.get('modo')}}),'Avisos guardados').catch(()=>{});return}
@@ -4466,7 +4469,7 @@ function subscribe(){
 }
 try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')}catch(e){}
 // Versión de la app: si se publica una nueva, aparece el aviso para actualizar
-const APP_V='2026.12.16zc';
+const APP_V='2026.12.17a';
 async function chequearVersion(){
   try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const APP_V='([^']+)'/);
     if(m&&m[1]!==APP_V&&!document.querySelector('#nuevaV')){const d=document.createElement('button');d.id='nuevaV';d.dataset.act='recargar';d.innerHTML='✨ Hay una versión nueva de la app · <b>Actualizar</b>';document.body.appendChild(d)}}catch(e){}
