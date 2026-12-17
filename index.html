@@ -2876,7 +2876,12 @@ let cuSub=null;
 function ensureCumple(){if(cuSub||!canCumple())return;
   cuSub=onSnapshot(query(collection(db,'cumple40'),orderBy('t','desc'),limit(1000)),q=>{S.cumple=q.docs.map(d=>({id:d.id,...d.data()}));S.cuErr='';render()},e=>{console.warn('cumple40',e);S.cumple=[];S.cuErr=e.code==='permission-denied'?'Todavía no está habilitado el permiso para ver la lista.':errMsg(e);render()});
   S.subs.push(()=>{cuSub&&cuSub();cuSub=null})}
-const cuPers=()=>(S.cumple||[]).flatMap(g=>(g.personas||[]).map(p=>({...p,gid:g.id,t:g.t})));
+// Confirmaciones repetidas: la misma persona (o el mismo link) anotada más de una vez. Se queda la primera; las demás no se cuentan.
+function cuDupIds(){const G=[...(S.cumple||[])].sort((a,b)=>(a.t||0)-(b.t||0)),vistos=new Set(),links=new Set(),D=new Set();
+  for(const g of G){const K=(g.personas||[]).map(p=>cuNorm(p.nombre+' '+p.apellido)).filter(Boolean);
+    if((g.inv&&links.has(g.inv))||(K.length&&K.every(k=>vistos.has(k))))D.add(g.id);else{K.forEach(k=>vistos.add(k));if(g.inv)links.add(g.inv)}}
+  return D}
+const cuPers=()=>{const D=cuDupIds();return (S.cumple||[]).filter(g=>!D.has(g.id)).flatMap(g=>(g.personas||[]).map(p=>({...p,gid:g.id,t:g.t})))};
 const CU_RM={Vegetariano:'Veggie',Vegano:'Veggie','Celíaco':'Sin TACC'};
 const cuRest=p=>[...new Set((p.rest||[]).filter(r=>r!=='Otra').map(r=>CU_RM[r]||r))].concat(p.otra?[p.otra]:[]);
 function cuTotales(){const L=cuPers(),R={};L.forEach(p=>cuRest(p).forEach(r=>{const k=['Veggie','Sin TACC'].includes(r)?r:'Otras';R[k]=(R[k]||0)+1}));
@@ -2915,7 +2920,7 @@ function vCumple(){ensureCumple();ensureCuInv();const head=`<div class="head"><d
     ${Object.keys(R).length?`<p class="rs-dl" style="margin:8px 0 0">${Object.entries(R).map(([k,v])=>`${esc(k)}: <b>${v}</b>`).join(' · ')}</p>`:'<p class="meta" style="margin:8px 0 0">Sin restricciones alimentarias por ahora.</p>'}
     <div class="row" style="gap:8px;margin-top:12px;flex-wrap:wrap"><button style="flex:1" data-act="cu4Txt" ${n?'':'disabled'}>Copiar listado</button><button style="flex:1" data-act="cu4Csv" ${n?'':'disabled'}>Descargar Excel</button></div></div>`;
   const nomInv=id=>{const x=(S.cuInv||[]).find(v=>v.id===id);return x?cuTit(x)+(x.de?` (de ${cuDeN(x.de)})`:''):''};
-  const card=g=>{const L=g.personas||[],ni=g.inv?nomInv(g.inv):'';return `<div class="panel"><div class="row" style="justify-content:space-between;gap:8px;align-items:flex-start"><span>${L.map(p=>`<b style="display:block">${esc(p.nombre)} ${esc(p.apellido)}${p.menor?' <small class="meta">(menor)</small>':''}</b>${cuRest(p).length?`<small class="rv-diet" style="display:block">${esc(cuRest(p).join(' · '))}</small>`:''}`).join('')}</span>
+  const DD=cuDupIds(),card=g=>{const L=g.personas||[],ni=g.inv?nomInv(g.inv):'';return `<div class="panel"${DD.has(g.id)?' style="border:2px solid #b42318"':''}>${DD.has(g.id)?'<span class="badge" style="background:#fee2e2;color:#b42318;margin-bottom:6px;display:inline-block">Repetida · no se cuenta</span>':''}<div class="row" style="justify-content:space-between;gap:8px;align-items:flex-start"><span>${L.map(p=>`<b style="display:block">${esc(p.nombre)} ${esc(p.apellido)}${p.menor?' <small class="meta">(menor)</small>':''}</b>${cuRest(p).length?`<small class="rv-diet" style="display:block">${esc(cuRest(p).join(' · '))}</small>`:''}`).join('')}</span>
     <button class="linkbtn" data-act="cu4Borrar" data-id="${esc(g.id)}" style="color:#b42318">Borrar</button></div><small class="meta">Confirmó ${esc(fecha(g.t))} ${esc(hora(g.t))}${L.length>1?` · ${L.length} personas juntas`:''}${ni?` · desde el link de ${esc(ni)}`:''}</small></div>`};
   return head+tabs+box+res+(G.length?G.map(card).join(''):'<p class="empty">Todavía no se anotó nadie.</p>')}
 function vCuInv(){let I=S.cuInv;
@@ -2930,7 +2935,10 @@ function vCuInv(){let I=S.cuInv;
   const I0=I;I=I.filter(deOk);
   const est=x=>cuConfDe(x)?'conf':x.env?'env':'no',okF=(x,k)=>k==='todos'||(k==='falta'?est(x)!=='conf':est(x)===k),n=k=>sumP(I.filter(x=>okF(x,k))),f=['todos','falta','conf','no'].includes(S.cuF)?S.cuF:'todos';
   const tot=n('todos'),conf=n('conf'),falta=n('falta'),sinE=n('no');
-  const resumen=`<div class="panel ci-res"><div><b>${tot}</b><small>en la lista</small></div><div class="ok"><b>${conf}</b><small>confirmaron</small></div><div class="fa"><b>${falta}</b><small>faltan confirmar</small></div></div>${sinE?`<p class="meta" style="margin:-4px 0 10px">De los que faltan, ${sinE} todavía no tienen el link enviado.</p>`:''}`;
+  const D=cuDupIds(),dupP=(S.cumple||[]).filter(g=>D.has(g.id)).reduce((a,g)=>a+(g.personas||[]).length,0),VP=cuPers(),vienen=VP.length,LN=new Set((S.cuInv||[]).flatMap(x=>cuNoms(x).map(cuNorm))),extra=VP.filter(p=>!LN.has(cuNorm(p.nombre+' '+p.apellido)));
+  const todosF=dF==='todos';
+  const resumen=`<div class="panel ci-res"><div><b>${tot}</b><small>en la lista</small></div><div class="ok"><b>${todosF?vienen:conf}</b><small>${todosF?'vienen':'confirmaron'}</small></div><div class="fa"><b>${falta}</b><small>faltan confirmar</small></div></div>
+  ${todosF?`<div class="note" style="margin:-4px 0 10px;font-size:13px;line-height:1.45"><b>Vienen</b> = personas anotadas (por la página o por vos).${extra.length?` Son ${extra.length} más que tu lista porque se sumaron acompañantes o nombres escritos distinto: <i>${esc(extra.slice(0,12).map(p=>`${p.nombre} ${p.apellido}`.trim()).join(', '))}${extra.length>12?'…':''}</i>.`:''}${dupP?`<br>⚠️ Hay <b>${D.size} confirmaci${D.size===1?'ón repetida':'ones repetidas'}</b> (${dupP} personas) que no se cuentan. Borralas en <b>Confirmados</b> (dicen <b>Repetida</b>).`:''}<br><b>Faltan confirmar</b> = personas de tu lista cuyo link todavía no confirmó.</div>`:''}${sinE?`<p class="meta" style="margin:-4px 0 10px">De los que faltan, ${sinE} todavía no tienen el link enviado.</p>`:''}`;
   const fil=filDe+`<p class="meta" style="margin:0 0 4px;font-weight:600">Mostrar</p><div class="rv-fil">${[['todos','Todos',tot],['falta','Faltan confirmar',falta],['conf','Confirmaron',conf],...(sinE?[['no','Sin enviar',sinE]]:[])].map(([k,t,c])=>`<button class="rv-fb${f===k?' on':''}" data-act="cu4F" data-id="${k}">${t} <b>${c}</b></button>`).join('')}</div>`;
   const L=I.filter(x=>okF(x,f)).sort((a,b)=>(!!a.mod-!!b.mod)||(a.mod&&b.mod?a.mod-b.mod:`${a.apellido} ${a.nombre}`.localeCompare(`${b.apellido} ${b.nombre}`,'es'))),nP=I.reduce((a,x)=>a+cuNoms(x).length,0);
   const B={conf:['b-recibido','Confirmó ✓'],env:['b-enviado','Link enviado'],no:['b-pendiente','Sin enviar']};
@@ -4501,7 +4509,7 @@ function subscribe(){
 }
 try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')}catch(e){}
 // Versión de la app: si se publica una nueva, aparece el aviso para actualizar
-const APP_V='2026.12.17c1';
+const APP_V='2026.12.17d1';
 async function chequearVersion(){
   try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const APP_V='([^']+)'/);
     if(m&&m[1]!==APP_V&&!document.querySelector('#nuevaV')){const d=document.createElement('button');d.id='nuevaV';d.dataset.act='recargar';d.innerHTML='✨ Hay una versión nueva de la app · <b>Actualizar</b>';document.body.appendChild(d)}}catch(e){}
