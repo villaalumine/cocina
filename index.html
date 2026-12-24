@@ -3258,9 +3258,17 @@ function leerVolver(){try{const v=JSON.parse(localStorage.getItem('cocina.volver
 async function guardarPDF(pdf,nombre){
   marcarVolver();
   const blob=pdf.output('blob'),file=new File([blob],nombre,{type:'application/pdf'});
-  if(esCelu()&&navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:nombre});return}catch(e){if(e.name==='AbortError')return}}
+  if(esCelu()){
+    // En el celu, si tardó en armarse (número de recibo, logo) el teléfono no deja compartir solo: mostramos un botón para tocar
+    if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:nombre});return}catch(e){if(e.name==='AbortError')return;console.warn('share',e)}}
+    pdfListoSheet(blob,file,nombre);return}
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=nombre;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);
 }
+function pdfListoSheet(blob,file,nombre){if(S.pdfListo?.url)URL.revokeObjectURL(S.pdfListo.url);const url=URL.createObjectURL(blob);S.pdfListo={file,url,nombre};const sh=!!(navigator.canShare&&navigator.canShare({files:[file]}));
+  $('#sheet').innerHTML=`<div class="sheet" data-act="closeSheet"><div><h3>${/^Recibo/i.test(nombre)?'El recibo está listo':'El PDF está listo'}</h3><p class="meta">${esc(nombre)}</p>
+  ${sh?'<button class="pri" style="width:100%;margin-top:10px" data-act="pdfShare">Compartir por WhatsApp, mail…</button>':''}
+  <a class="btn" style="display:block;text-align:center;width:100%;margin-top:10px" href="${url}" target="_blank" rel="noopener" download="${esc(nombre)}">Abrir / descargar el PDF</a>
+  <button style="width:100%;margin-top:10px" data-act="closeSheet">Cerrar</button></div></div>`}
 async function cartaSeccion(){
   const n=(prompt('Nombre de la nueva sección (ej: Parrilla, Entradas, Postres):')||'').trim();if(!n)return;
   const loc=workLocal(),D=JSON.parse(JSON.stringify(S.cartas[loc])),ci=Math.min(S.cartaSel?.[loc]||0,D.cartas.length-1);
@@ -4150,6 +4158,7 @@ function abrirWA(u){marcarVolver();
   if(esMovil){location.href=u;return}
   window.open(u,'_blank','noopener');
 }
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-act="pdfShare"]');if(!b||!S.pdfListo)return;e.preventDefault();e.stopImmediatePropagation();navigator.share({files:[S.pdfListo.file],title:S.pdfListo.nombre}).catch(er=>{if(er.name!=='AbortError')alert('No se pudo compartir. Probá con «Abrir / descargar el PDF».')})},true);
 document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[href^="https://wa.me/"]');if(!a)return;e.preventDefault();abrirWA(a.href)},true);
 // Doble toque: el mismo botón tocado dos veces seguidas cuenta una sola vez (así nada se guarda dos veces).
 // Los botones de sumar/restar (+ / −) y de agregar renglones sí se pueden tocar seguido.
@@ -4522,7 +4531,7 @@ function subscribe(){
 }
 try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')}catch(e){}
 // Versión de la app: si se publica una nueva, aparece el aviso para actualizar
-const APP_V='2026.12.22a';
+const APP_V='2026.12.24a';
 async function chequearVersion(){
   try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const APP_V='([^']+)'/);
     if(m&&m[1]!==APP_V&&!document.querySelector('#nuevaV')){const d=document.createElement('button');d.id='nuevaV';d.dataset.act='recargar';d.innerHTML='✨ Hay una versión nueva de la app · <b>Actualizar</b>';document.body.appendChild(d)}}catch(e){}
