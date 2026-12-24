@@ -1334,7 +1334,7 @@ async function gcExcel(b){const t=b.textContent;b.disabled=true;b.textContent='A
     const ws=X.utils.json_to_sheet(rows,{cellDates:true});ws['!cols']=[10,22,20,14,18,9,18,11,11,18,11,16,11,11,11,16,30].map(w=>({wch:w}));Object.keys(ws).forEach(k=>{const c=ws[k];if(c&&c.t==='d')c.z='dd/mm/yyyy'});ws['!autofilter']={ref:ws['!ref']};
     const wb=X.utils.book_new();X.utils.book_append_sheet(wb,ws,'Gift cards');const out=X.write(wb,{bookType:'xlsx',type:'array'});
     const nom=`Gift cards ${{todas:'todas',espera:'en espera',confirmada:'confirmadas',usada:'usadas',vencida:'vencidas',nose:'no se hicieron'}[S.gcF]||'busqueda'} ${dayKey(Date.now())}.xlsx`,blob=new Blob([out],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),file=new File([blob],nom,{type:blob.type});marcarVolver();
-    if(esCelu()&&navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:nom})}catch(e){}}
+    if(esCelu()&&navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:nom})}catch(e){if(e.name!=='AbortError')pdfListoSheet(file,file,nom)}}
     else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=nom;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000)}
   }catch(e){console.error(e);S.note=e.message||'No se pudo armar el Excel.';render(true)}b.disabled=false;b.textContent=t}
 function vGcForm(){const d=S.gcD;
@@ -2396,7 +2396,7 @@ async function pePrev(){
 async function pePDF(b){
   const t=b.textContent;b.textContent='Armando PDF…';
   try{const m=await PR(),pdf=await m.presupPDF(S.pe,S.presLogos||{}),nom=m.nombrePDF(S.pe),blob=pdf.output('blob'),file=new File([blob],nom,{type:'application/pdf'});
-    if(esCelu()&&navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:nom})}catch(e){}}
+    if(esCelu()&&navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:nom})}catch(e){if(e.name!=='AbortError')pdfListoSheet(file,file,nom)}}
     else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=nom;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000)}
   }catch(e){console.error(e);S.note='No se pudo armar el PDF.';render(true)}b.textContent=t;
 }
@@ -2426,7 +2426,7 @@ async function peExcel(b){const t=b.textContent;b.disabled=true;b.textContent='A
     Object.keys(ws).forEach(k=>{const c=ws[k];if(c&&c.t==='d')c.z=/^[LM]/.test(k)?'dd/mm/yyyy hh:mm':'dd/mm/yyyy'});ws['!autofilter']={ref:ws['!ref']};
     const wb=X.utils.book_new();X.utils.book_append_sheet(wb,ws,'Eventos');const out=X.write(wb,{bookType:'xlsx',type:'array'});
     const nom=`Eventos ${{todos:'todos',enviado:'en espera',borrador:'borradores',confirmado:'confirmados',perdido:'no se hicieron'}[S.peF]||'busqueda'} ${dayKey(Date.now())}.xlsx`,blob=new Blob([out],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),file=new File([blob],nom,{type:blob.type});marcarVolver();
-    if(esCelu()&&navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:nom})}catch(e){}}
+    if(esCelu()&&navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:nom})}catch(e){if(e.name!=='AbortError')pdfListoSheet(file,file,nom)}}
     else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=nom;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000)}
   }catch(e){console.error(e);S.note=e.message||'No se pudo armar el Excel.';render(true)}b.disabled=false;b.textContent=t}
 function msgGrupo(p){
@@ -3265,9 +3265,9 @@ async function guardarPDF(pdf,nombre){
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=nombre;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);
 }
 function pdfListoSheet(blob,file,nombre){if(S.pdfListo?.url)URL.revokeObjectURL(S.pdfListo.url);const url=URL.createObjectURL(blob);S.pdfListo={file,url,nombre};const sh=!!(navigator.canShare&&navigator.canShare({files:[file]}));
-  $('#sheet').innerHTML=`<div class="sheet" data-act="closeSheet"><div><h3>${/^Recibo/i.test(nombre)?'El recibo está listo':'El PDF está listo'}</h3><p class="meta">${esc(nombre)}</p>
+  $('#sheet').innerHTML=`<div class="sheet" data-act="closeSheet"><div><h3>${/^Recibo/i.test(nombre)?'El recibo está listo':/\.pdf$/i.test(nombre)?'El PDF está listo':'El archivo está listo'}</h3><p class="meta">${esc(nombre)}</p>
   ${sh?'<button class="pri" style="width:100%;margin-top:10px" data-act="pdfShare">Compartir por WhatsApp, mail…</button>':''}
-  <a class="btn" style="display:block;text-align:center;width:100%;margin-top:10px" href="${url}" target="_blank" rel="noopener" download="${esc(nombre)}">Abrir / descargar el PDF</a>
+  <a class="btn" style="display:block;text-align:center;width:100%;margin-top:10px" href="${url}" target="_blank" rel="noopener" download="${esc(nombre)}">${/\.pdf$/i.test(nombre)?'Abrir / descargar el PDF':'Abrir / descargar el archivo'}</a>
   <button style="width:100%;margin-top:10px" data-act="closeSheet">Cerrar</button></div></div>`}
 async function cartaSeccion(){
   const n=(prompt('Nombre de la nueva sección (ej: Parrilla, Entradas, Postres):')||'').trim();if(!n)return;
@@ -3396,7 +3396,7 @@ async function armarCopia(prog){
 }
 function bajarCopia(out){
   const blob=new Blob([JSON.stringify(out,null,1)],{type:'application/json'}),nom=`cocina-copia-${dayKey(new Date(out.fecha).getTime())}.json`,file=new File([blob],nom,{type:'application/json'});
-  if(esCelu()&&navigator.canShare&&navigator.canShare({files:[file]})){return navigator.share({files:[file],title:nom}).catch(()=>{})}
+  if(esCelu()&&navigator.canShare&&navigator.canShare({files:[file]})){return navigator.share({files:[file],title:nom}).catch(e=>{if(e.name!=='AbortError')pdfListoSheet(file,file,nom)})}
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=nom;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);
 }
 // Carpeta en la compu (Chrome/Edge): se elige una vez y la copia se pisa siempre en el mismo archivo
@@ -3460,7 +3460,7 @@ async function backup(b){
   try{if(await escribirCarpeta(out,true)){b.textContent='Descargar copia de seguridad';toast(`Copia guardada en "${S.carpetaNom||'tu carpeta'}": ${cant} registros.`);render(true);return out}}catch(e){console.warn(e)}
   const blob=new Blob([JSON.stringify(out,null,1)],{type:'application/json'}),nom=`cocina-copia-${dayKey(Date.now())}.json`,file=new File([blob],nom,{type:'application/json'});
   try{localStorage.setItem('cocina.backup',Date.now())}catch(e){}
-  if(esCelu()&&navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:nom})}catch(e){}}
+  if(esCelu()&&navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:nom})}catch(e){if(e.name!=='AbortError')pdfListoSheet(file,file,nom)}}
   else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=nom;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000)}
   b.textContent='Descargar copia de seguridad';toast(`Copia lista: ${cant} registros.`);render(true);return out;
 }
@@ -4531,7 +4531,7 @@ function subscribe(){
 }
 try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')}catch(e){}
 // Versión de la app: si se publica una nueva, aparece el aviso para actualizar
-const APP_V='2026.12.24c';
+const APP_V='2026.12.24d';
 async function chequearVersion(){
   try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const APP_V='([^']+)'/);
     if(m&&m[1]!==APP_V&&!document.querySelector('#nuevaV')){const d=document.createElement('button');d.id='nuevaV';d.dataset.act='recargar';d.innerHTML='✨ Hay una versión nueva de la app · <b>Actualizar</b>';document.body.appendChild(d)}}catch(e){}
