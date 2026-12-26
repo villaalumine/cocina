@@ -391,8 +391,7 @@ function accesos(nPend){
   const CJB=['cajas','💰','Cajas diarias','Villa y Mara'];
   if(esPortera())return `<div class="accesos">${[RB,...NBs(),EB,MVB].map(([v,i,t,n])=>`<a class="acc2" href="#${v}"><span class="ai">${i}</span><b>${t}</b>${n?`<small>${n}</small>`:''}</a>`).join('')}</div>`;
   const RHB=['rrhh','🧑‍🍳','Búsqueda de personal',(()=>{if(!canRRHH())return '';ensureRRHH();const n=(S.posts||[]).filter(x=>(x.estado||'nuevo')==='nuevo').length;return n?`${n} nueva${n===1?'':'s'}`:'Postulaciones'})()];
-  const CUB=['cumple','🎂','Mi cumple 40',(()=>{if(!canCumple())return '';ensureCumple();const n=cuPers().length;return n?`${n} confirmado${n===1?'':'s'}`:'Confirmaciones'})()];
-  const B=[...(canCumple()?[CUB]:[]),...(canRRHH()?[RHB]:[]),...(canMovs()?[MVB]:[]),...(canCajaVer()&&(!esAdm()||soloVer())?[CJB]:[]),...(canRes()?[RB,...NBs()]:[]),...(canEv()?[EB]:[]),...(canPeVer()?[PB]:[]),...(canGift()?[GB]:[]),...(canRRPP()?[RPB]:[]),...(canCons()&&(!S.owner||esAdm())?[['consumos','🥂','Consumos de socios',(()=>{ensureCons();const n=(S.cons||[]).filter(x=>!x.estado||x.estado==='pendiente').length;return n?`${n} para revisar`:'Tickets por socio'})()]]:[]),...(canStaff()?[['staff','img:rrpp/staff-day-logo.jpg','Staff Day','Lista de invitados']]:[]),...(soloVer()?[]:[['ped','📦','Mercadería',nPend?`${nPend} por recibir`:''],L<=2?['avisos','🔔','Solicitudes',nav?`${nav} pendiente${nav>1?'s':''}`:'Todo al día']:['solicitudes','📥','Solicitudes',ns?`${ns} pendiente${ns>1?'s':''}`:'']]),
+  const B=[...(canRRHH()?[RHB]:[]),...(canMovs()?[MVB]:[]),...(canCajaVer()&&(!esAdm()||soloVer())?[CJB]:[]),...(canRes()?[RB,...NBs()]:[]),...(canEv()?[EB]:[]),...(canPeVer()?[PB]:[]),...(canGift()?[GB]:[]),...(canRRPP()?[RPB]:[]),...(canCons()&&(!S.owner||esAdm())?[['consumos','🥂','Consumos de socios',(()=>{ensureCons();const n=(S.cons||[]).filter(x=>!x.estado||x.estado==='pendiente').length;return n?`${n} para revisar`:'Tickets por socio'})()]]:[]),...(canStaff()?[['staff','img:rrpp/staff-day-logo.jpg','Staff Day','Lista de invitados']]:[]),...(soloVer()?[]:[['ped','📦','Mercadería',nPend?`${nPend} por recibir`:''],L<=2?['avisos','🔔','Solicitudes',nav?`${nav} pendiente${nav>1?'s':''}`:'Todo al día']:['solicitudes','📥','Solicitudes',ns?`${ns} pendiente${ns>1?'s':''}`:'']]),
     ...(esAdm()&&!soloVer()?[['admin','🏢','Administración','']]:soloVer()?[]:L<=3?[['stock','📊','Stock',''],['catalogo','📒','Catálogo','']]:[]),...(canMant()?[MB]:[]),...(S.owner?[['equipo','👥','Equipo','']]:[])];
   return `<div class="accesos">${B.map(([v,i,t,n])=>String(i).startsWith('img:')?`<a class="acc2 acc-img" href="#${v}"><img src="${i.slice(4)}" alt="${esc(t)}"><b>${t}</b>${n?`<small>${n}</small>`:''}</a>`:`<a class="acc2" href="#${v}"><span class="ai">${i}</span><b>${t}</b>${n?`<small>${n}</small>`:''}</a>`).join('')}</div>`;
 }
@@ -4531,7 +4530,7 @@ function subscribe(){
 }
 try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')}catch(e){}
 // Versión de la app: si se publica una nueva, aparece el aviso para actualizar
-const APP_V='2026.12.24d';
+const APP_V='2026.12.26a';
 async function chequearVersion(){
   try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const APP_V='([^']+)'/);
     if(m&&m[1]!==APP_V&&!document.querySelector('#nuevaV')){const d=document.createElement('button');d.id='nuevaV';d.dataset.act='recargar';d.innerHTML='✨ Hay una versión nueva de la app · <b>Actualizar</b>';document.body.appendChild(d)}}catch(e){}
