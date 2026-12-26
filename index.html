@@ -747,8 +747,12 @@ function anResTxt0(){const A=rvActivas(rvLista('an','2026-12-31')).sort((a,b)=>S
   const L=['*Cena de Año Nuevo · jueves 31-12*','',`Reservas: ${A.length} · Personas: ${pp(A)}`,`Adultos ${ad}${m4?` · Menores 4 a 13: ${m4}`:''}${m0?` · Menores 0 a 3: ${m0}`:''}`,`Confirmadas: ${cf.length} (${pp(cf)} pers.)${A.length-cf.length?` · Sin confirmar: ${A.length-cf.length} (${pp(A)-pp(cf)} pers.)`:''}`,
     '','*Platos*',...tP.map(([n,v])=>`${n}: ${v}`),...(tN>tA?[`Sin elegir: ${tN-tA}`]:[])];
   if(Object.keys(dt).length)L.push('','*Dietas*',...Object.entries(dt).map(([t,v])=>`${t.replace('tacc','TACC')}: ${v}`));
-  L.push('','*Reservas*');A.forEach(r=>{const pl=anPlTxt(r).replace(/ · /g,', '),dd=rvDietTxt(r).replace(/ · /g,', '),ms=[num(r.adultos)?`${num(r.adultos)} adultos`:'',num(r.men413)?`${num(r.men413)} de 4-13`:'',num(r.men03)?`${num(r.men03)} de 0-3`:''].filter(Boolean).join(', ');
-    L.push(`${String(r.nombre||'').trim()} · ${num(r.personas)} pers.${ms?` (${ms})`:''}${r.conf?'':' · sin confirmar'}${pl?` · ${pl}${anPlAsig(r)<anComens(r)?` (faltan ${anComens(r)-anPlAsig(r)})`:''}`:' · plato sin elegir'}${dd?` · ${dd}`:''}${String(r.notas||r.nota||'').trim()?` · ${String(r.notas||r.nota).trim()}`:''}`)});
+  // Por tamaño de mesa (sin nombres): cuántas reservas de cada cantidad y qué come cada una
+  const G={};A.forEach(r=>{const k=num(r.personas)||0;(G[k]=G[k]||[]).push(r)});
+  L.push('','*Mesas*',...Object.keys(G).map(Number).sort((a,b)=>a-b).map(k=>`De ${k}: ${G[k].length} mesa${G[k].length===1?'':'s'}`));
+  Object.keys(G).map(Number).sort((a,b)=>a-b).forEach(k=>{L.push('',`*Mesas de ${k} (${G[k].length})*`);
+    G[k].forEach((r,ix)=>{const pl=anPlTxt(r).replace(/ · /g,', '),fa=anComens(r)-anPlAsig(r),dd=rvDietTxt(r).replace(/ · /g,', '),mn=[num(r.men413)?`${num(r.men413)} menor${num(r.men413)===1?'':'es'} de 4-13`:'',num(r.men03)?`${num(r.men03)} de 0-3`:''].filter(Boolean).join(', ');
+      L.push(`${ix+1}. ${pl?pl+(fa>0?` (faltan ${fa})`:''):'Plato sin elegir'}${mn?` · ${mn}`:''}${dd?` · ${dd}`:''}`)})});
   return L.join('\n')}
 const anResTxt=()=>serio(anResTxt0());
 const anTotal=r=>num(r.precioPP)*(num(r.adultos)+num(r.men413)*.5);
@@ -4569,7 +4573,7 @@ function subscribe(){
 }
 try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')}catch(e){}
 // Versión de la app: si se publica una nueva, aparece el aviso para actualizar
-const APP_V='2026.12.26d';
+const APP_V='2026.12.26e';
 async function chequearVersion(){
   try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const APP_V='([^']+)'/);
     if(m&&m[1]!==APP_V&&!document.querySelector('#nuevaV')){const d=document.createElement('button');d.id='nuevaV';d.dataset.act='recargar';d.innerHTML='✨ Hay una versión nueva de la app · <b>Actualizar</b>';document.body.appendChild(d)}}catch(e){}
