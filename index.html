@@ -707,7 +707,7 @@ const canListas=()=>S.owner||['Administración','Encargado/a','Recepción','Port
 // Gerentes y jefe/a de cocina: ven reservas y eventos, pero no cargan ni modifican
 const esJefeCoc=()=>!S.owner&&me()?.rol==='Jefe/a de cocina';
 const resSoloVer=()=>!S.owner&&['Gerente','Jefe/a de cocina','Portera'].includes(me()?.rol);
-const RO_OK=/^(rvDiaFmt|rvDiario|rvDiarioCopy|rvLlN|rvLlOk|rvLlNo|rvIng|rvListaEd|rvListaOk|evListaEd|evListaOk|rvCamareros|rvCerrar|rvCompCerrar|rvComps|rvCopiarInfo|rvCopiarRes|rvCopiarVip|rvLlego|rvFil|rvDia|rvListaPDF|rvListaPDF1|rvLoc|rvLocSalir|rvLstRes|rvResumen|rvShare|rvTipo|rvVer|rvVerC|rvVerLista|mpAbrir|mpZoom|mpCompartir|calDia|calM|calPerd|evOpLista|evOpListaWA|evOpObs|evOpPDF|evVer|evListaCopiar|evListaWA)$/;
+const RO_OK=/^(rvDiaFmt|rvDiario|rvDiarioCopy|rvLlN|rvLlOk|rvLlNo|rvIng|rvListaEd|rvListaOk|evListaEd|evListaOk|rvCamareros|rvCerrar|rvCompCerrar|rvComps|rvCopiarInfo|rvCopiarAnRes|rvCopiarRes|rvCopiarVip|rvLlego|rvFil|rvDia|rvListaPDF|rvListaPDF1|rvLoc|rvLocSalir|rvLstRes|rvResumen|rvShare|rvTipo|rvVer|rvVerC|rvVerLista|mpAbrir|mpZoom|mpCompartir|calDia|calM|calPerd|evOpLista|evOpListaWA|evOpObs|evOpPDF|evVer|evListaCopiar|evListaWA)$/;
 const roBloq=a=>(/^(rv|mp|ev|cal)[A-Z]/.test(a)&&!RO_OK.test(a))||(esPortera()&&/^(mpCompartir|rvListaPDF|rvListaPDF1|evOpListaWA|rvShare|rvCopiarRes|rvCopiarInfo)$/.test(a));
 const canRes=()=>S.owner||RES_ROLES.includes(me()?.rol);
 const canResEd=()=>S.owner||['Administración','Encargado/a','Recepción'].includes(me()?.rol);
@@ -739,6 +739,18 @@ const AN_PLATOS=[['carne','Carne'],['risotto','Risotto']];
 const anComens=r=>(num(r.adultos)+num(r.men413))||num(r.personas);
 const anPlAsig=r=>AN_PLATOS.reduce((t,[k])=>t+num((r.platos||{})[k]),0);
 const anPlTxt=r=>AN_PLATOS.filter(([k])=>num((r.platos||{})[k])).map(([k,n])=>`${n} ${num(r.platos[k])}`).join(' · ');
+// Resumen de Año Nuevo para cocina u otros: sin precios ni pagos
+function anResTxt0(){const A=rvActivas(rvLista('an','2026-12-31')).sort((a,b)=>String(a.nombre||'').localeCompare(String(b.nombre||''),'es'));const pp=L=>L.reduce((s,r)=>s+num(r.personas),0);
+  const ad=A.reduce((s,r)=>s+(num(r.adultos)||(num(r.men413)||num(r.men03)?0:num(r.personas))),0),m4=A.reduce((s,r)=>s+num(r.men413),0),m0=A.reduce((s,r)=>s+num(r.men03),0),cf=A.filter(r=>r.conf);
+  const tN=A.reduce((t,r)=>t+anComens(r),0),tP=AN_PLATOS.map(([k,n])=>[n,A.reduce((t,r)=>t+num((r.platos||{})[k]),0)]),tA=tP.reduce((t,x)=>t+x[1],0);
+  const dt={};A.forEach(r=>RV_DIET.forEach(([k,i,t])=>{if(num(r[k]))dt[t]=(dt[t]||0)+num(r[k])}));
+  const L=['*Cena de Año Nuevo · jueves 31-12*','',`Reservas: ${A.length} · Personas: ${pp(A)}`,`Adultos ${ad}${m4?` · Menores 4 a 13: ${m4}`:''}${m0?` · Menores 0 a 3: ${m0}`:''}`,`Confirmadas: ${cf.length} (${pp(cf)} pers.)${A.length-cf.length?` · Sin confirmar: ${A.length-cf.length} (${pp(A)-pp(cf)} pers.)`:''}`,
+    '','*Platos*',...tP.map(([n,v])=>`${n}: ${v}`),...(tN>tA?[`Sin elegir: ${tN-tA}`]:[])];
+  if(Object.keys(dt).length)L.push('','*Dietas*',...Object.entries(dt).map(([t,v])=>`${t.replace('tacc','TACC')}: ${v}`));
+  L.push('','*Reservas*');A.forEach(r=>{const pl=anPlTxt(r).replace(/ · /g,', '),dd=rvDietTxt(r).replace(/ · /g,', '),ms=[num(r.adultos)?`${num(r.adultos)} adultos`:'',num(r.men413)?`${num(r.men413)} de 4-13`:'',num(r.men03)?`${num(r.men03)} de 0-3`:''].filter(Boolean).join(', ');
+    L.push(`${String(r.nombre||'').trim()} · ${num(r.personas)} pers.${ms?` (${ms})`:''}${r.conf?'':' · sin confirmar'}${pl?` · ${pl}${anPlAsig(r)<anComens(r)?` (faltan ${anComens(r)-anPlAsig(r)})`:''}`:' · plato sin elegir'}${dd?` · ${dd}`:''}${String(r.notas||r.nota||'').trim()?` · ${String(r.notas||r.nota).trim()}`:''}`)});
+  return L.join('\n')}
+const anResTxt=()=>serio(anResTxt0());
 const anTotal=r=>num(r.precioPP)*(num(r.adultos)+num(r.men413)*.5);
 const anTot2=r=>anTotal({...r,adultos:num(r.adultos)||(num(r.men413)||num(r.men03)?0:num(r.personas))});
 const anSaldo=r=>Math.max(0,anTot2(r)-num(r.sena)); // lo que falta pagar después de la seña
@@ -1861,7 +1873,7 @@ function vReservas(){
     ${tP.map(([n,v])=>rf(n,v,'plato principal')).join('')}${tN>tA?rf('Sin elegir plato',tN-tA,'',' #b42318'.trim()):''}</div>
     <div class="rs-tot"><span class="rs-tot-p">${A.length} reserva${A.length===1?'':'s'} · ${p} de ${AN_CUPO} lugares</span><span>Total <b>${p}</b> personas</span></div>
     ${canResCfg()&&tot?`<div class="rs-d"><span>Total <b>${money(tot)}</b></span><span>Señas cobradas <b>${money(sen)}</b></span><span>Saldo a cobrar <b>${money(tot-sen)}</b></span></div>`:''}</div>
-    <div class="rv-chs" style="margin:-4px 0 12px"><a class="rv-ch wa" href="https://wa.me/?text=${encodeURIComponent(anInfoMsg())}" target="_blank" rel="noopener" data-act="rvShare">Enviar info para reservar</a><button class="rv-ch" data-act="rvCopiarInfo">Copiar info</button></div>`})():`<div class="rv-dia"><button data-act="rvDia" data-id="${rvMas(dia,-1)}">‹</button><label class="rv-dt"><b>${esc(rvDiaTxt(dia))}</b><input type="date" data-rvdia value="${dia}"></label><button data-act="rvDia" data-id="${rvMas(dia,1)}">›</button></div>`}
+    <div class="rv-chs" style="margin:-4px 0 12px"><a class="rv-ch wa" href="https://wa.me/?text=${encodeURIComponent(anResTxt())}" target="_blank" rel="noopener" data-act="rvShare">Resumen sin precios por WhatsApp</a><button class="rv-ch" data-act="rvCopiarAnRes">Copiar resumen</button><a class="rv-ch wa" href="https://wa.me/?text=${encodeURIComponent(anInfoMsg())}" target="_blank" rel="noopener" data-act="rvShare">Enviar info para reservar</a><button class="rv-ch" data-act="rvCopiarInfo">Copiar info</button></div>`})():`<div class="rv-dia"><button data-act="rvDia" data-id="${rvMas(dia,-1)}">‹</button><label class="rv-dt"><b>${esc(rvDiaTxt(dia))}</b><input type="date" data-rvdia value="${dia}"></label><button data-act="rvDia" data-id="${rvMas(dia,1)}">›</button></div>`}
   ${T==='an'?'':`<div class="rv-sem">${prox.map(([f,l])=>{const [y,m,d]=f.split('-').map(Number);return `<button class="${f===dia?'on':''}" data-act="rvDia" data-id="${f}"><small>${new Date(y,m-1,d).toLocaleDateString('es-AR',{weekday:'short'})}</small><b>${d}</b><small>${l.length?l.length+(T==='vip'?' m':' r'):'–'}</small></button>`}).join('')}</div>`}
   <div class="rv-res"><span><b>${A.length}</b> ${T==='vip'?'mesa'+(A.length===1?'':'s'):'reserva'+(A.length===1?'':'s')}</span>${EV.length?`<span><b>${EV.length}</b> evento${EV.length===1?'':'s'}</span>`:''}<span><b>${pers}</b> personas</span>${pend?`<span class="rv-pend"><b>${pend}</b> por confirmar</span>`:A.length?'<span class="rv-allok">Todo confirmado ✓</span>':''}${T==='vip'&&tot&&canResCfg()?`<span>Mesas <b>${money(tot)}</b> · ganancia <b>${money(gan)}</b></span>`:''}</div>
   ${T==='vip'?'':rvEvHTML(dia)}
@@ -2119,6 +2131,7 @@ async function rvAccion(a,b,id){
     if(a==='rvListaPDF'){const t=b.textContent;b.textContent='Armando PDF…';try{await rvListaPDF(rvDia(),null,S.rvTipo==='vip')}finally{b.textContent=t}return}
     if(a==='rvVerLista'){S.rvVL=true;render(true);scrollTo(0,0);return}
     if(a==='rvResumen'){S.rvRes=true;render(true);scrollTo(0,0);return}
+    if(a==='rvCopiarAnRes'){try{await navigator.clipboard.writeText(anResTxt());toast('Resumen copiado (sin precios).')}catch(x){toast('No se pudo copiar.')}return}
     if(a==='rvCopiarInfo'){try{await navigator.clipboard.writeText(anInfoMsg());toast('Mensaje copiado. Pegalo en el chat del cliente.')}catch(x){toast('No se pudo copiar.')}return}
     if(a==='rvCopiarVip'){try{await navigator.clipboard.writeText(rvVipTxt(rvDia()));toast('Resumen de mesas copiado.')}catch(x){toast('No se pudo copiar.')}return}
     if(a==='rvCopiarRes'){try{await navigator.clipboard.writeText(esJefeCoc()?rvCocinaTxt(rvDia()):rvResumenTxt(rvDia()));toast('Resumen copiado.')}catch(x){toast('No se pudo copiar.')}return}
@@ -4556,7 +4569,7 @@ function subscribe(){
 }
 try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')}catch(e){}
 // Versión de la app: si se publica una nueva, aparece el aviso para actualizar
-const APP_V='2026.12.26c';
+const APP_V='2026.12.26d';
 async function chequearVersion(){
   try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const APP_V='([^']+)'/);
     if(m&&m[1]!==APP_V&&!document.querySelector('#nuevaV')){const d=document.createElement('button');d.id='nuevaV';d.dataset.act='recargar';d.innerHTML='✨ Hay una versión nueva de la app · <b>Actualizar</b>';document.body.appendChild(d)}}catch(e){}
