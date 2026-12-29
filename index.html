@@ -729,7 +729,7 @@ const rvMenuTxt=k=>([...RV_MENUS,...RV_MENUS_V,...RV_MENUS_OLD].find(m=>m[0]===k
 const rvDietTxt=r=>RV_DIET.filter(([k])=>num(r[k])>0).map(([k,i,t])=>`${num(r[k])} ${t.toLowerCase().replace('tacc','TACC')}`).join(' · ');
 const RV_QUIEN=['Mara Reservas','Reservas Villa Aluminé','Mica','Matías Cochi','Mossstro','Quimey','Joni','Fran Ludueña','Manu','Leo Lucente','Fran Cochi','Polaco','Palomo','Cristian Fasiglione','Tato','Jaqueline','Luchoivan','Juan Argibay','Pedro','Trompeta','Mati Campagna'];
 const RV_TIPOS={resto:['','Restaurante'],vip:['','Mesas boliche'],an:['','Año Nuevo']};
-const RV_SECT_V=['Salón principal','Deck','Pecera','Chimenea','Mesa 200'];
+const RV_SECT_V=['Salón principal','Deck','Pecera','Chimenea','Mesa 200','Chiquita'];
 const RV_SECT_M=['Salón principal','Deck','Pecera','Chimenea','Barra nueva'];
 const RV_SECT_VIP=['Deck','Salón principal','Escalón'];
 const rvSects=l=>(l||rvLoc())==='villa'?RV_SECT_V:RV_SECT_M;
