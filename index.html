@@ -734,7 +734,7 @@ const RV_SECT_M=['Salón principal','Deck','Pecera','Chimenea','Barra nueva'];
 const RV_SECT_VIP=['Deck','Salón principal','Escalón'];
 const rvSects=l=>(l||rvLoc())==='villa'?RV_SECT_V:RV_SECT_M;
 const RV_MEDIOS=['Efectivo','Crédito','Débito','Transferencia'];
-const AN_F='2026-12-31',AN_CUPO=250,AN_PRECIOS=[260000,360000],AN_ACT=360000; // AN_ACT: precio vigente (el que viene elegido en una reserva nueva y va en la info para clientes)
+const AN_F='2026-12-31',AN_CUPO=250,AN_PRECIOS=[260000,300000,360000],AN_ACT=360000; // AN_ACT: precio vigente (el que viene elegido en una reserva nueva y va en la info para clientes)
 // Año Nuevo: plato principal que elige cada comensal (los de 0-3 no cuentan)
 const AN_PLATOS=[['carne','Carne'],['risotto','Risotto']];
 const anComens=r=>(num(r.adultos)+num(r.men413))||num(r.personas);
@@ -4598,7 +4598,7 @@ function subscribe(){
 }
 try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')}catch(e){}
 // Versión de la app: si se publica una nueva, aparece el aviso para actualizar
-const APP_V='2026.12.26e';
+const APP_V='2026.12.30a';
 async function chequearVersion(){
   try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const APP_V='([^']+)'/);
     if(m&&m[1]!==APP_V&&!document.querySelector('#nuevaV')){const d=document.createElement('button');d.id='nuevaV';d.dataset.act='recargar';d.innerHTML='✨ Hay una versión nueva de la app · <b>Actualizar</b>';document.body.appendChild(d)}}catch(e){}
