@@ -714,6 +714,7 @@ const canRes=()=>S.owner||RES_ROLES.includes(me()?.rol);
 const canResEd=()=>S.owner||['Administración','Encargado/a','Recepción'].includes(me()?.rol);
 const esRecep=()=>!S.owner&&me()?.rol==='Recepción';
 const canResCfg=()=>S.owner||me()?.rol==='Administración';
+const canResPlata=()=>canResCfg()||['Encargado/a','Recepción'].includes(me()?.rol); // ven totales, señas cobradas y saldo
 const RV_MENUS=[['carta','A la carta'],['finger','Finger food'],['fingerInv','Finger food invitación'],['pasos','Menú pasos'],['sushi','Menú sushi'],['causa','Sándwich + trago La Causa']];
 const RV_MENUS_V=[['carta','A la carta'],['granhotel','Desayuno Gran Hotel'],['trattoria','Trattoria']];
 const RV_MENUS_OLD=[['merienda11','Merienda 1+1']]; // ya no se ofrece, pero se lee en reservas viejas
@@ -1863,7 +1864,7 @@ function vReservas(){
   if(S.rvRes)return vRvResumen();
   if(S.rvVL)return vRvLista();
   if(S.rvPlano)return vRvPlano();
-  if(S.rvComps&&canResCfg())return head+vComprobantes();
+  if(S.rvComps&&canResPlata())return head+vComprobantes();
   const q=(S.rvBus||'').trim().toLowerCase();
   if(q){const L=(S.res||[]).filter(r=>r.id!=='_cfg'&&r.tipo!=='evento'&&(r.local||'mara')===rvLoc()&&r.fecha>=hoy&&[r.nombre,r.tel,r.nota,r.de].join(' ').toLowerCase().includes(q)).sort((a,b)=>a.fecha.localeCompare(b.fecha)||rvOrd(a,b));
     return head+`<input type="search" placeholder="Buscar por nombre o teléfono…" value="${esc(S.rvBus)}" data-rvbus style="margin:10px 0">${L.length?L.map(r=>`<p class="meta" style="margin:12px 0 4px">${esc(rvDiaTxt(r.fecha))}</p>`+rvCard(r)).join(''):'<p class="empty">No hay reservas próximas con ese nombre o teléfono.</p>'}`}
@@ -1890,7 +1891,7 @@ function vReservas(){
     ${rf('Adultos',ad)}${m4?rf('Menores 4 a 13',m4,'pagan 50%'):''}${m0?rf('Menores 0 a 3',m0,'sin cargo'):''}
     ${tP.map(([n,v])=>rf(n,v,'plato principal')).join('')}${tN>tA?rf('Sin elegir plato',tN-tA,'',' #b42318'.trim()):''}</div>
     <div class="rs-tot"><span class="rs-tot-p">${A.length} reserva${A.length===1?'':'s'} · ${p} de ${AN_CUPO} lugares</span><span>Total <b>${p}</b> personas</span></div>
-    ${canResCfg()&&tot?`<div class="rs-d"><span>Total <b>${money(tot)}</b></span>${dsT?`<span>Descuentos <b>${money(dsT)}</b></span>`:''}<span>Señas cobradas <b>${money(sen)}</b></span><span>Saldo a cobrar <b>${money(tot-sen)}</b></span></div>`:''}</div>
+    ${canResPlata()&&tot?`<div class="rs-d"><span>Total <b>${money(tot)}</b></span>${dsT?`<span>Descuentos <b>${money(dsT)}</b></span>`:''}<span>Señas cobradas <b>${money(sen)}</b></span><span>Saldo a cobrar <b>${money(tot-sen)}</b></span></div>`:''}</div>
 `})():`<div class="rv-dia"><button data-act="rvDia" data-id="${rvMas(dia,-1)}">‹</button><label class="rv-dt"><b>${esc(rvDiaTxt(dia))}</b><input type="date" data-rvdia value="${dia}"></label><button data-act="rvDia" data-id="${rvMas(dia,1)}">›</button></div>`}
   ${T==='an'?'':`<div class="rv-sem">${prox.map(([f,l])=>{const [y,m,d]=f.split('-').map(Number);return `<button class="${f===dia?'on':''}" data-act="rvDia" data-id="${f}"><small>${new Date(y,m-1,d).toLocaleDateString('es-AR',{weekday:'short'})}</small><b>${d}</b><small>${l.length?l.length+(T==='vip'?' m':' r'):'–'}</small></button>`}).join('')}</div>`}
   <div class="rv-res"${T==='an'?' hidden':''}><span><b>${A.length}</b> ${T==='vip'?'mesa'+(A.length===1?'':'s'):'reserva'+(A.length===1?'':'s')}</span>${EV.length?`<span><b>${EV.length}</b> evento${EV.length===1?'':'s'}</span>`:''}<span><b>${pers}</b> personas</span>${pend?`<span class="rv-pend"><b>${pend}</b> por confirmar</span>`:A.length?'<span class="rv-allok">Todo confirmado ✓</span>':''}${T==='vip'&&tot&&canResCfg()?`<span>Mesas <b>${money(tot)}</b> · ganancia <b>${money(gan)}</b></span>`:''}</div>
@@ -4599,7 +4600,7 @@ function subscribe(){
 }
 try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')}catch(e){}
 // Versión de la app: si se publica una nueva, aparece el aviso para actualizar
-const APP_V='2026.12.30c';
+const APP_V='2026.12.31a';
 async function chequearVersion(){
   try{const t=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const APP_V='([^']+)'/);
     if(m&&m[1]!==APP_V&&!document.querySelector('#nuevaV')){const d=document.createElement('button');d.id='nuevaV';d.dataset.act='recargar';d.innerHTML='✨ Hay una versión nueva de la app · <b>Actualizar</b>';document.body.appendChild(d)}}catch(e){}
